@@ -45,7 +45,7 @@ var AREAS = [
 
   { id: 'dasshi', icon: '🧼', name: '脱脂工程',
     names: { id: 'Degreasing', tl: 'Degreasing', en: 'Degreasing' },
-    x: 460, y: 220, w: 170, h: 130, tools: ['dasshi', 'dasshi-layout'] },
+    x: 460, y: 220, w: 170, h: 130, tools: ['dasshi'] },
 
   { id: 'tosou', icon: '🎨', name: '塗装',
     names: { id: 'Pengecatan', tl: 'Painting', en: 'Painting' },
@@ -58,6 +58,10 @@ var AREAS = [
   { id: 'store', icon: '🗄️', name: 'ストア',
     names: { id: 'Gudang', tl: 'Store', en: 'Store' },
     x: 670, y: 210, w: 150, h: 130, tools: ['zaiko-count'] },
+
+  { id: 'kojo', icon: '🏭', name: '工場レイアウト',
+    names: { id: 'Tata Letak Pabrik', tl: 'Layout ng Pabrika', en: 'Factory Layout' },
+    x: 830, y: 50, w: 140, h: 130, br: 2, tools: ['shukkaba-layout', 'dasshi-layout'] },
 
   { id: 'shukka', icon: '🚚', name: '出荷場',
     names: { id: 'Pengiriman', tl: 'Shipping', en: 'Shipping' },
@@ -202,5 +206,10 @@ var TOOLS = [
   { id: 'dasshi-layout', icon: '🧱', name: '脱脂レイアウト図',
     desc: '脱脂エリアの配置図。ドラッグ＆ドロップで配置を変え、作業者が動く様子を見る',
     names: { id: 'Tata Letak Degreasing', tl: 'Layout ng Degreasing', en: 'Degreasing Layout' },
-    file: 'tools/dasshi-layout.html', extra: ['tools/tejun.html'], ver: '2026-11-28' }
+    file: 'tools/dasshi-layout.html', extra: ['tools/tejun.html'], ver: '2026-11-28' },
+
+  { id: 'shukkaba-layout', icon: '🏗️', name: '出荷場建屋レイアウト図',
+    desc: '出荷場建屋の配置図。ドラッグ＆ドロップで配置を変え、スタッフ・リフト・トラックが動く様子を見る',
+    names: { id: 'Tata Letak Gedung Pengiriman', tl: 'Layout ng Gusali ng Pagpapadala', en: 'Shipping Building Layout' },
+    file: BASE + 'shukkaba-layout/', ver: '2026-11-30b' }
 ];

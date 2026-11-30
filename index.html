@@ -329,19 +329,21 @@ var lang = load('lang','ja'), view = load('view','map');
 /* 標準の並び（tools.js）を控えておき、この端末で変えた並びを上にかぶせる */
 var STD = {}; AREAS.forEach(function(a){ STD[a.id] = (a.tools||[]).slice(); });
 var layout = load('layoutOverride', null);
-/* あとから表紙に足したツールが、並びを変えた端末でも標準の工程に出るようにする（2026-11-30）。
-   端末の並び（layoutOverride）を作ったときに知っていたツール（layoutKnown）に無いものは、標準の工程の末尾へ足す */
+/* 標準の並び（tools.js）が変わったとき（ツールを足した・別の工程へ移した）に、並びを変えた端末にも反映する（2026-11-30b）。
+   端末の並び（layoutOverride）を作ったときの標準（layoutStd）と、いまの標準の差だけを反映する。
+   ＝ 新しく標準に入ったツールは足し、標準から外れたツールは外す。この端末で自分で変えた並びは、そのまま残る */
 if(layout){
-  var known = load('layoutKnown', null) || TOOLS.map(function(t){ return t.id; }).filter(function(id){ return id!=='dasshi-layout'; });
-  var added = false;
-  TOOLS.forEach(function(t){
-    if(known.indexOf(t.id)>=0) return;
-    AREAS.forEach(function(a){
-      if((STD[a.id]||[]).indexOf(t.id)>=0 && layout[a.id] && layout[a.id].indexOf(t.id)<0){ layout[a.id].push(t.id); added = true; }
-    });
+  var oldStd = load('layoutStd', null);
+  if(!oldStd){ oldStd = JSON.parse(JSON.stringify(STD)); oldStd.dasshi = ['dasshi','dasshi-layout']; oldStd.kojo = []; }   /* layoutStd がない端末（2026-11-30 より前に並びを変えた）は、そのときの標準とみなす */
+  var changed = false;
+  AREAS.forEach(function(a){
+    if(!layout[a.id]) return;
+    var was = oldStd[a.id]||[], now = STD[a.id]||[];
+    was.forEach(function(id){ if(now.indexOf(id)<0 && layout[a.id].indexOf(id)>=0){ layout[a.id] = layout[a.id].filter(function(x){ return x!==id; }); changed = true; } });
+    now.forEach(function(id){ if(was.indexOf(id)<0 && layout[a.id].indexOf(id)<0){ layout[a.id].push(id); changed = true; } });
   });
-  save('layoutKnown', TOOLS.map(function(t){ return t.id; }));
-  if(added) save('layoutOverride', layout);
+  save('layoutStd', STD);
+  if(changed) save('layoutOverride', layout);
 }
 if(layout){ AREAS.forEach(function(a){ if(layout[a.id]) a.tools = layout[a.id].filter(function(id){ return TOOLS.some(function(t){ return t.id===id; }); }); }); }
 var seen = load('seenVer', null);
@@ -587,7 +589,7 @@ function saveLayout(){
   var cur={}, same=true;
   AREAS.forEach(function(a){ cur[a.id]=(a.tools||[]).slice(); if(cur[a.id].join()!==(STD[a.id]||[]).join()) same=false; });
   layout = same ? null : cur;
-  try{ if(layout){ localStorage.setItem('layoutOverride',JSON.stringify(layout)); save('layoutKnown', TOOLS.map(function(t){ return t.id; })); } else { localStorage.removeItem('layoutOverride'); localStorage.removeItem('layoutKnown'); } }catch(e){}
+  try{ if(layout){ localStorage.setItem('layoutOverride',JSON.stringify(layout)); save('layoutStd', STD); } else { localStorage.removeItem('layoutOverride'); localStorage.removeItem('layoutStd'); } }catch(e){}
 }
 function renderCustom(){
   var c=document.getElementById('custom'), t=T[lang];

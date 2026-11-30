@@ -26,6 +26,12 @@ GitHub Pages（main / root）で公開：https://overbridge038-lnk.github.io/gyo
 | 出荷漏れ照合（閲覧用） | overbridge038-lnk/shukka-more-view |
 以下の表の4行（sango-zaiko・shukka-more-auto・shogo-matome・shukka-more-view）は、移す前の経緯の記録。ファイルはこのリポジトリの tools/ から消した。
 
+## 工場レイアウト（2026-11-30 追加・出荷場の上の工程 `kojo`）
+- 工場の配置図をまとめる工程。ここに2つ入れた：
+  - **出荷場建屋レイアウト図**：別リポジトリ overbridge038-lnk/shukkaba-layout（Public・Pages: https://overbridge038-lnk.github.io/shukkaba-layout/）。Claude Code で開発する。表紙は `BASE + 'shukkaba-layout/'` でつなぎ、ver は画面から自動で読む。作業手順 `tejun.html` もそのリポジトリの中にある（こちらの `tools/tejun.html` は脱脂用で別物）。
+  - **脱脂レイアウト図**：昨日（2026-11-28）脱脂工程に入れたものを、この工程へ移した（ユーザー決定）。ファイルは今までどおり `tools/dasshi-layout.html`（`tools/tejun.html` も）。脱脂工程には「脱脂内示データ抽出」だけが残る。
+- 並びを変えた端末にも、この移動が反映される（標準の並びが変わったとき、並びを変えた端末へ差だけを反映する：localStorage `layoutStd`。`layoutKnown` は廃止）。
+
 ## tools/ に入れたツール（2026-11-17）
 | ファイル | ツール | 元 |
 |---|---|---|
