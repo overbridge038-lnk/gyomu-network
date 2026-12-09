@@ -122,26 +122,37 @@ details.paste-more textarea{margin-top:8px}
 }
 .empty-state{padding:18px 14px;color:var(--muted);font-size:13px;margin:0}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+.cols2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.col{border:1px solid var(--line);border-radius:5px;padding:10px 12px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.col h3{margin:0;font-size:14px;font-weight:700}
+.col .mx-wrap{max-height:460px;overflow:auto}
+@media (max-width:860px){.cols2{grid-template-columns:minmax(0,1fr)}}
+.drive-btn{background:#2f7a4a;border-color:#2f7a4a;color:#fff;font-weight:500}
+.linkish{border:none;background:none;padding:2px 4px;color:var(--muted);text-decoration:underline;font-size:12.5px}
+.drive-line{font-size:12.5px;color:var(--muted)}
+
 </style>
 
 </head><body style="margin:0">
 <div class="wrap">
   <header>
-    <h1>早見表／eかんばん・EDI受注数の統合 <span class="ver">版 2026-11-26c（⑨脱脂品番の山積み：背番号・A4横1枚印刷）</span></h1>
-    <p>早見表（照合元）を「仕入先発ルート日付・仕入先発便＃」の範囲で絞り、受注データ（抽出元）と8項目で照合して、一致した行だけを取り出します。例：10/1 1便 〜 10/2 4便。</p>
+    <h1>早見表／eかんばん・EDI受注数の統合 <span class="ver">版 2026-12-09（早見表2種類：シェアパネル／花本・GOOGLE DRIVEへ保存）</span></h1>
+    <p>早見表（照合元）を「仕入先発ルート日付・仕入先発便＃」の範囲で絞り、受注データ（抽出元）と8項目で照合して、一致した行だけを取り出します。早見表は2種類（シェアパネル＝元町／協豊五和花本）を同時に読み込めて、結果もそれぞれ別に出ます。例：10/1 1便 〜 10/2 4便。</p>
   </header>
 
   <section class="panel" aria-labelledby="h-file">
     <h2 id="h-file">① ファイル</h2>
     <div class="drop" id="drop">
       <div class="slots">
-        <div class="slot emptyslot" id="slotA"><button class="slot-x" type="button" hidden aria-label="読み込んだデータを消す" title="読み込んだデータを消す">×</button><span class="role">照合元：早見表</span><span class="fname">未読み込み</span><span class="meta"></span><div class="restore" hidden></div></div>
+        <div class="slot emptyslot" id="slotAS"><button class="slot-x" type="button" hidden aria-label="読み込んだデータを消す" title="読み込んだデータを消す">×</button><span class="role">照合元：早見表（シェアパネル／元町）</span><span class="fname">未読み込み</span><span class="meta"></span><div class="restore" hidden></div></div>
+        <div class="slot emptyslot" id="slotAH"><button class="slot-x" type="button" hidden aria-label="読み込んだデータを消す" title="読み込んだデータを消す">×</button><span class="role">照合元：早見表（協豊五和花本）</span><span class="fname">未読み込み</span><span class="meta"></span><div class="restore" hidden></div></div>
         <div class="slot emptyslot" id="slotB"><button class="slot-x" type="button" hidden aria-label="読み込んだデータを消す" title="読み込んだデータを消す">×</button><span class="role">抽出元：受注データ</span><span class="fname">未読み込み</span><span class="meta"></span><div class="restore" hidden></div></div>
       </div>
       <div class="row">
         <label class="btn primary" for="file">ファイルを選ぶ<input type="file" id="file" accept=".xlsx,.xls,.xlsm,.csv,.txt,.tsv" multiple hidden></label>
-        <span class="note">2つ同時に選んでも、欄やこの枠へのドラッグ＆ドロップでも可。空いている欄をクリックしてもファイルを選べます。どちらのファイルかは中身で判断します。</span>
+        <span class="note">まとめて選んでも、欄やこの枠へのドラッグ＆ドロップでも可。空いている欄をクリックしてもファイルを選べます。早見表がシェアパネル（元町）か花本かは、中身（納入先名称）で自動判断します。両方とも記憶するので、次回は「前回のデータを再読み込み」で戻せます。</span>
       </div>
+      <input type="file" id="fileAS" accept=".xlsx,.xls,.xlsm,.csv,.txt,.tsv" multiple hidden><input type="file" id="fileAH" accept=".xlsx,.xls,.xlsm,.csv,.txt,.tsv" multiple hidden>
       <div class="toast" id="toastF" role="status"></div>
     </div>
     <div class="paste">
@@ -157,56 +168,114 @@ details.paste-more textarea{margin-top:8px}
 
   <section class="panel" aria-labelledby="h-range">
     <h2 id="h-range">② 早見表の抽出範囲（開始と終了を含む）</h2>
-    <div class="ranges" id="ranges"></div>
-    <div class="row">
-      <button id="addRange">範囲を追加</button>
-      <button id="clearRanges">すべて解除</button>
+    <div class="cols2">
+    <div class="col" id="S_col">
+      <h3>シェアパネル（元町）</h3>
+      <div class="ranges" id="S_ranges"></div>
+      <div class="row">
+        <button id="S_addRange">範囲を追加</button>
+        <button id="S_clearRanges">すべて解除</button>
+      </div>
+      <p class="hint" id="S_mxHint"></p>
+      <div class="mx-wrap"><div class="mx" id="S_mx"></div></div>
     </div>
-    <p class="hint" id="mxHint"></p>
-    <div class="mx-wrap"><div class="mx" id="mx"></div></div>
+    <div class="col" id="H_col">
+      <h3>協豊五和花本</h3>
+      <div class="ranges" id="H_ranges"></div>
+      <div class="row">
+        <button id="H_addRange">範囲を追加</button>
+        <button id="H_clearRanges">すべて解除</button>
+      </div>
+      <p class="hint" id="H_mxHint"></p>
+      <div class="mx-wrap"><div class="mx" id="H_mx"></div></div>
+    </div>
+    </div>
   </section>
 
   <section class="panel" aria-labelledby="h-res">
     <h2 id="h-res">③ 結果</h2>
+    <div class="row drive-line"><span id="driveInfo">GOOGLE DRIVEの保存先：確認中…</span><button id="driveChange" type="button" class="linkish">保存先フォルダーを選ぶ・変更</button></div>
     <div class="tabs" role="tablist">
-      <button class="tab" role="tab" id="tabM" aria-controls="paneM" aria-selected="true">照合結果（一致）<span class="badge" id="badgeM"></span></button>
-      <button class="tab" role="tab" id="tabA" aria-controls="paneA" aria-selected="false">早見表の範囲抽出<span class="badge" id="badgeA"></span></button>
+      <button class="tab" role="tab" id="S_tabM" data-t="S_M" aria-controls="S_paneM" aria-selected="true">照合結果（一致）シェアパネル<span class="badge" id="S_badgeM"></span></button>
+      <button class="tab" role="tab" id="H_tabM" data-t="H_M" aria-controls="H_paneM" aria-selected="false">照合結果（一致）花本<span class="badge" id="H_badgeM"></span></button>
+      <button class="tab" role="tab" id="S_tabA" data-t="S_A" aria-controls="S_paneA" aria-selected="false">早見表の範囲抽出 シェアパネル<span class="badge" id="S_badgeA"></span></button>
+      <button class="tab" role="tab" id="H_tabA" data-t="H_A" aria-controls="H_paneA" aria-selected="false">早見表の範囲抽出 花本<span class="badge" id="H_badgeA"></span></button>
     </div>
 
-    <div class="pane" id="paneM" role="tabpanel" aria-labelledby="tabM">
+    <div class="pane" id="S_paneM" role="tabpanel" aria-labelledby="S_tabM">
       <div class="opts">
-        <label><input type="checkbox" id="optAll"> 範囲で絞らず、早見表の全行で照合</label>
-        <label><input type="checkbox" id="optToday"> 追加条件：メインルート日付が</label>
-        <input type="date" id="todayDate" aria-label="メインルート日付">
+        <label><input type="checkbox" id="S_optAll"> 範囲で絞らず、早見表の全行で照合</label>
+        <label><input type="checkbox" id="S_optToday"> 追加条件：メインルート日付が</label>
+        <input type="date" id="S_todayDate" aria-label="メインルート日付">
         <span>の行のみ</span>
       </div>
-      <div class="sum" id="sumM"></div>
-      <p class="judge" id="judge"></p>
-      <details class="miss" id="missBox" hidden><summary id="missSum"></summary><div class="tbl-wrap" id="missWrap"></div></details>
+      <div class="sum" id="S_sumM"></div>
+      <p class="judge" id="S_judge"></p>
+      <details class="miss" id="S_missBox" hidden><summary id="S_missSum"></summary><div class="tbl-wrap" id="S_missWrap"></div></details>
       <div class="row">
-        <button id="copyAllM" class="primary">結果をすべてコピー</button>
-        <button id="copySelM" disabled>選択範囲をコピー</button>
-        <button id="dlM" class="dl-btn" hidden>Excel（.xlsx）で保存</button>
-        <label class="opts"><input type="checkbox" id="withHeadM" checked> 見出しも一緒にコピー</label>
+        <button id="S_copyAllM" class="primary">結果をすべてコピー</button>
+        <button id="S_copySelM" disabled>選択範囲をコピー</button>
+        <button id="S_dlM" class="dl-btn" hidden>Excel（.xlsx）で保存</button>
+        <label class="opts"><input type="checkbox" id="S_withHeadM" checked> 見出しも一緒にコピー</label>
+        <button id="S_drvM" class="drive-btn" disabled>GOOGLE DRIVEへ保存</button>
       </div>
-      <div class="toast" id="toastM" role="status"></div>
-      <div class="tbl-wrap" id="tblM"></div>
-      <p class="note" id="noteM"></p>
+      <div class="toast" id="toastS_M" role="status"></div>
+      <div class="tbl-wrap" id="S_tblM"></div>
+      <p class="note" id="S_noteM"></p>
     </div>
 
-    <div class="pane" id="paneA" role="tabpanel" aria-labelledby="tabA" hidden>
-      <div class="sum" id="sumA"></div>
-      <div class="breakdown" id="breakdown"></div>
-      <div class="row">
-        <button id="copyAllA" class="primary">結果をすべてコピー</button>
-        <button id="copySelA" disabled>選択範囲をコピー</button>
-        <button id="dlA" class="dl-btn" hidden>Excel（.xlsx）で保存</button>
-        <label class="opts"><input type="checkbox" id="withHeadA" checked> 見出しも一緒にコピー</label>
-        <label class="opts"><input type="checkbox" id="sortKey" checked> 日付・便の順に並べ替え</label>
+    <div class="pane" id="H_paneM" role="tabpanel" aria-labelledby="H_tabM" hidden>
+      <div class="opts">
+        <label><input type="checkbox" id="H_optAll"> 範囲で絞らず、早見表の全行で照合</label>
+        <label><input type="checkbox" id="H_optToday"> 追加条件：メインルート日付が</label>
+        <input type="date" id="H_todayDate" aria-label="メインルート日付">
+        <span>の行のみ</span>
       </div>
-      <div class="toast" id="toastA" role="status"></div>
-      <div class="tbl-wrap" id="tblA"></div>
-      <p class="note" id="noteA"></p>
+      <div class="sum" id="H_sumM"></div>
+      <p class="judge" id="H_judge"></p>
+      <details class="miss" id="H_missBox" hidden><summary id="H_missSum"></summary><div class="tbl-wrap" id="H_missWrap"></div></details>
+      <div class="row">
+        <button id="H_copyAllM" class="primary">結果をすべてコピー</button>
+        <button id="H_copySelM" disabled>選択範囲をコピー</button>
+        <button id="H_dlM" class="dl-btn" hidden>Excel（.xlsx）で保存</button>
+        <label class="opts"><input type="checkbox" id="H_withHeadM" checked> 見出しも一緒にコピー</label>
+        <button id="H_drvM" class="drive-btn" disabled>GOOGLE DRIVEへ保存</button>
+      </div>
+      <div class="toast" id="toastH_M" role="status"></div>
+      <div class="tbl-wrap" id="H_tblM"></div>
+      <p class="note" id="H_noteM"></p>
+    </div>
+
+    <div class="pane" id="S_paneA" role="tabpanel" aria-labelledby="S_tabA" hidden>
+      <div class="sum" id="S_sumA"></div>
+      <div class="breakdown" id="S_breakdown"></div>
+      <div class="row">
+        <button id="S_copyAllA" class="primary">結果をすべてコピー</button>
+        <button id="S_copySelA" disabled>選択範囲をコピー</button>
+        <button id="S_dlA" class="dl-btn" hidden>Excel（.xlsx）で保存</button>
+        <label class="opts"><input type="checkbox" id="S_withHeadA" checked> 見出しも一緒にコピー</label>
+        <button id="S_drvA" class="drive-btn" disabled>GOOGLE DRIVEへ保存</button>
+        <label class="opts"><input type="checkbox" id="S_sortKey" checked> 日付・便の順に並べ替え</label>
+      </div>
+      <div class="toast" id="toastS_A" role="status"></div>
+      <div class="tbl-wrap" id="S_tblA"></div>
+      <p class="note" id="S_noteA"></p>
+    </div>
+
+    <div class="pane" id="H_paneA" role="tabpanel" aria-labelledby="H_tabA" hidden>
+      <div class="sum" id="H_sumA"></div>
+      <div class="breakdown" id="H_breakdown"></div>
+      <div class="row">
+        <button id="H_copyAllA" class="primary">結果をすべてコピー</button>
+        <button id="H_copySelA" disabled>選択範囲をコピー</button>
+        <button id="H_dlA" class="dl-btn" hidden>Excel（.xlsx）で保存</button>
+        <label class="opts"><input type="checkbox" id="H_withHeadA" checked> 見出しも一緒にコピー</label>
+        <button id="H_drvA" class="drive-btn" disabled>GOOGLE DRIVEへ保存</button>
+        <label class="opts"><input type="checkbox" id="H_sortKey" checked> 日付・便の順に並べ替え</label>
+      </div>
+      <div class="toast" id="toastH_A" role="status"></div>
+      <div class="tbl-wrap" id="H_tblA"></div>
+      <p class="note" id="H_noteA"></p>
     </div>
   </section>
 
@@ -303,7 +372,7 @@ details.paste-more textarea{margin-top:8px}
 <script>
 (function(){
 const $=id=>document.getElementById(id);
-const TOOL_VER='版 2026-11-26c';
+const TOOL_VER='版 2026-12-09（早見表2種類：シェアパネル／花本・GOOGLE DRIVEへ保存）';
 const DATE_H='仕入先発ルート日付', BIN_H='仕入先発便＃';
 const RENDER_MAX=1500;
 const A_KEYS=['仕入先','仕入先工区','仕入先出荷場','納入先','納入先工区','受入','オーダー日付','オーダーSeq'];
@@ -331,7 +400,6 @@ function cv(v){v=norm(v);if(/^\d+$/.test(v)&&v.length<=15)return Number(v);retur
 function todayStr(){const t=new Date();return t.getFullYear()+'-'+String(t.getMonth()+1).padStart(2,'0')+'-'+String(t.getDate()).padStart(2,'0');}
 
 /* ===== 状態 ===== */
-const A={name:'',sheet:'',hash:'',seen:null,header:[],rows:[],w:0,keys:[],dates:[],bins:[],cnt:{},blank:0,dI:-1,bI:-1,kI:A_FIXED,kSrc:''};
 const B={name:'',hash:'',seen:null,header:[],rows:[],w:0};
 
 /* ===== 前回データの記憶（このパソコンのブラウザ内だけに保存） ===== */
@@ -345,7 +413,7 @@ const memoInfo={};   // k -> {name,at} 記憶済みの前回データ
 async function refreshMemo(k){const v=await memo.get(k);memoInfo[k]=v?{name:v.name,at:v.at,hash:v.hash}:null;renderRestore(k);}
 function renderRestore(k){
   const slot=$('slot'+k);if(!slot)return;const box=slot.querySelector('.restore');const mi=memoInfo[k];
-  const cur=k==='A'?A:k==='B'?B:k==='E'?(window.__ediState||{}):((window.__extState&&window.__extState[k]&&window.__extState[k]())||{});
+  const cur=k==='AS'?KS.A:k==='AH'?KH.A:k==='B'?B:k==='E'?(window.__ediState||{}):((window.__extState&&window.__extState[k]&&window.__extState[k]())||{});
   box.innerHTML='';
   if(!mi||(cur.name&&cur.memoAt===mi.at)){box.hidden=true;return;}
   box.hidden=false;
@@ -363,12 +431,12 @@ async function remember(k,name,aoa,hr,extra){
 }
 async function restore(k){
   const v=await memo.get(k);if(!v){memoInfo[k]=null;renderRestore(k);return;}
-  if(k==='A')loadA(v.name,v.sheet||'',v.aoa,0,v.hash||'',{memoAt:v.at});
+  if(k==='AS')KS.load(v.name,v.sheet||'',v.aoa,0,v.hash||'',{memoAt:v.at});
+  else if(k==='AH')KH.load(v.name,v.sheet||'',v.aoa,0,v.hash||'',{memoAt:v.at});
   else if(k==='B')loadB(v.name,v.aoa,0,v.hash||'',{memoAt:v.at});
   else if(k==='E'){if(window.__edi)window.__edi.load(v.name,v.aoa,v.hash||'',{memoAt:v.at});}
   else if(window.__extLoad&&window.__extLoad[k])window.__extLoad[k](v.name,v.aoa,v.hash||'',{memoAt:v.at});
 }
-let ranges=[],pending=null,aIdx=[];
 
 /* ===== ハッシュ（以前と同じ内容のファイルかの確認） ===== */
 async function sha(buf){try{const h=await crypto.subtle.digest('SHA-256',buf);return [...new Uint8Array(h)].map(b=>b.toString(16).padStart(2,'0')).join('');}catch(e){return '';}}
@@ -486,7 +554,7 @@ function tsumiToHayami(sheets){
   out.sort((x,y)=>{for(const i of [C.dst,C.dstk,C.uke,C.sup,C.supk,C.ship,C.od,C.sq]){if(x[i]<y[i])return -1;if(x[i]>y[i])return 1;}return 0;});
   return {aoa:[header].concat(out),days:sheets.length,warn};
 }
-async function readFile(f){
+async function readFile(f,force){
   const buf=await f.arrayBuffer();
   const hash=await sha(buf.slice(0));
   let found=null;
@@ -503,8 +571,8 @@ async function readFile(f){
     const tk=book?book.sheets.filter(isTsumiSheet):[];
     if(tk.length){
       const r=tsumiToHayami(tk);
-      if(r.aoa.length>1){loadA(f.name+'（積み付け表から逆変換）','',r.aoa,0,hash);
-        toast('F',f.name+' は積み付け表なので、早見表の形に逆変換して照合元にしました（'+r.days+'日分・'+(r.aoa.length-1).toLocaleString()+'行'+(r.warn?'。読めなかった欄 '+r.warn+'件':'')+'）。');return;}
+      if(r.aoa.length>1){const KK=loadAk(force,f.name+'（積み付け表から逆変換）','',r.aoa,0,hash);
+        toast('F',f.name+' は積み付け表なので、早見表の形に逆変換して照合元（'+KK.label+'）にしました（'+r.days+'日分・'+(r.aoa.length-1).toLocaleString()+'行'+(r.warn?'。読めなかった欄 '+r.warn+'件':'')+'）。');return;}
     }
     if(book){for(const s of book.sheets){const c=classify(s.rows);if(c){found={...c,aoa:s.rows,sheet:s.name};break;}}}
     if(!found&&typeof XLSX!=='undefined'){
@@ -516,8 +584,8 @@ async function readFile(f){
 
   if(!found&&isText&&window.__edi&&lastAoa&&lastAoa.slice(0,10).some(r=>r.map(norm).includes('納入指示数'))){await window.__edi.readFile(f);toast('F',f.name+' はEDIの受注実績CSVなので、④に読み込みました。');return;}
   if(!found){toast('F',f.name+'：早見表（「'+DATE_H+'」「オーダー日付」の列あり）とも、受注データ（「オーダーNo」列あり）とも判定できませんでした。積み付け表（.xlsm）の場合は、1枚目のシートA1に「積み付け表」とあるか確認してください。'+(typeof bookErr!=='undefined'&&bookErr?'（Excel読込：'+bookErr+'）':'')+'　['+TOOL_VER+']',true);return;}
-  if(found.type==='A')loadA(f.name,found.sheet,found.aoa,found.hr,hash);else loadB(f.name,found.aoa,found.hr,hash);
-  toast('F',f.name+' を'+(found.type==='A'?'早見表（照合元）':'受注データ（抽出元）')+'として読み込みました。');
+  let KK=null;if(found.type==='A')KK=loadAk(force,f.name,found.sheet,found.aoa,found.hr,hash);else loadB(f.name,found.aoa,found.hr,hash);
+  toast('F',f.name+' を'+(found.type==='A'?'早見表（'+KK.label+'）':'受注データ（抽出元）')+'として読み込みました。');
 }
 async function loadPasted(txt){
   txt=(txt||'').replace(/^\uFEFF/,'');
@@ -528,10 +596,10 @@ async function loadPasted(txt){
   const c=classify(aoa);
   const t=new Date(),hm=String(t.getHours()).padStart(2,'0')+':'+String(t.getMinutes()).padStart(2,'0');
   if(!c){$('pasteInfo').textContent='受注データ（「オーダーNo」の見出し）も早見表（「'+DATE_H+'」の見出し）も見つかりません。見出し行も含めて貼り付けてください。';$('pasteInfo').style.color='var(--warn)';return;}
-  if(c.type==='A')loadA('貼り付けた早見表（'+hm+'）','',aoa,c.hr,hash);
+  let KK=null;if(c.type==='A')KK=loadAk(null,'貼り付けた早見表（'+hm+'）','',aoa,c.hr,hash);
   else loadB('貼り付けた受注データ（'+hm+'）',aoa,c.hr,hash);
   $('pasteInfo').style.color='var(--ok)';
-  $('pasteInfo').textContent=(c.type==='A'?'早見表':'受注データ')+'として読み込みました（'+(aoa.length-c.hr-1).toLocaleString()+'行）。';
+  $('pasteInfo').textContent=(c.type==='A'?'早見表（'+KK.label+'）':'受注データ')+'として読み込みました（'+(aoa.length-c.hr-1).toLocaleString()+'行）。';
   $('pasteBox').value='';
 }
 $('pasteLoad').onclick=()=>loadPasted($('pasteBox').value);
@@ -546,112 +614,31 @@ function fillRows(aoa,hr){
   const rows=aoa.slice(hr+1).filter(r=>r&&r.some(c=>norm(c)!=='')).map(r=>{const o=new Array(w);for(let j=0;j<w;j++)o[j]=r[j]==null?'':String(r[j]);return o;});
   return {header,rows,w};
 }
-function loadA(name,sheet,aoa,hr,hash,opts){
-  opts=opts||{};
-  const {header,rows:all,w}=fillRows(aoa,hr);
-  // 処理コード0 が CUT の行は対象外
-  const pI=header.indexOf('処理コード0');
-  const rows=pI<0?all:all.filter(r=>norm(r[pI]).toUpperCase()!=='CUT');
-  Object.assign(A,{name,sheet,hash,header,rows,w,cut:all.length-rows.length,pI,total:all.length,memoAt:opts.memoAt||null});
-  A.seen=hash&&!opts.memoAt?seenCheck(hash,name):null;
-  A.dI=header.indexOf(DATE_H);A.bI=header.indexOf(BIN_H);
-  const byName=A_KEYS.map(h=>header.indexOf(h));
-  if(byName.every(i=>i>=0)){A.kI=byName;A.kSrc='照合列は見出し名で特定：'+byName.map(colName).join('・')+'列';}
-  else{A.kI=A_FIXED;A.kSrc='見出し名で特定できない列があったため、標準の列位置（G〜L・N・O列）を使用';}
-  computeKeys();defaultRange();renderSlots();renderAll();
-  if(!opts.memoAt&&!opts.sample)remember('A',name,aoa,hr,{sheet,hash}).then(at=>{A.memoAt=at;refreshMemo('A');});else renderRestore('A');
+function putSlot(el,o,meta){
+  el.classList.toggle('emptyslot',!o.name);el.querySelector('.slot-x').hidden=!o.name;
+  el.querySelector('.fname').textContent=o.name||'未読み込み';
+  const m=el.querySelector('.meta');m.textContent='';
+  if(!o.name)return;
+  m.append(document.createTextNode(meta+(o.hash?'　SHA-256 '+o.hash.slice(0,10):'')));
+  if(o.seen){const s=document.createElement('div');s.className='same';s.textContent='以前読み込んだファイルと同じ内容です（'+o.seen.at+'「'+o.seen.name+'」）';m.append(s);}
 }
+function cmpBin(a,b){const x=parseInt(a,10),y=parseInt(b,10);if(!isNaN(x)&&!isNaN(y)&&x!==y)return x-y;return a<b?-1:a>b?1:0;}
+function mkSel(list,val,lab,on){const s=document.createElement('select');list.forEach(v=>{const o=document.createElement('option');o.value=v;o.textContent=lab(v);if(v===val)o.selected=true;s.appendChild(o);});s.addEventListener('change',()=>on(s.value));return s;}
+/* 早見表をどちらの欄に入れるか：forceがあればそれ、なければ中身（納入先名称）で判断 */
+function loadAk(force,name,sheet,aoa,hr,hash,opts){const k=force||kindOfAoa(name,aoa,hr);const KK=k==='S'?KS:KH;KK.load(name,sheet,aoa,hr,hash,opts);return KK;}
 function loadB(name,aoa,hr,hash,opts){
   opts=opts||{};
   const {header,rows,w}=fillRows(aoa,hr);
   Object.assign(B,{name,hash,header,rows,w,memoAt:opts.memoAt||null});
   B.seen=hash&&!opts.memoAt?seenCheck(hash,name):null;
-  renderSlots();renderMatch();tab('M');
+  renderSlots();renderMatchAll();tabFirst();
   if(!opts.memoAt)remember('B',name,aoa,hr,{hash}).then(at=>{B.memoAt=at;refreshMemo('B');});else renderRestore('B');
 }
-function clearA(){Object.assign(A,{name:'',sheet:'',hash:'',seen:null,header:[],rows:[],w:0,keys:[],dates:[],bins:[],cnt:{},blank:0,cut:0,total:0,memoAt:null});ranges=[];pending=null;renderSlots();renderAll();renderRestore('A');toast('F','早見表を消しました。');}
-function clearB(){Object.assign(B,{name:'',hash:'',seen:null,header:[],rows:[],w:0,memoAt:null});renderSlots();renderMatch();renderRestore('B');toast('F','受注データを消しました。');}
-$('slotA').querySelector('.slot-x').onclick=clearA;
+function clearB(){Object.assign(B,{name:'',hash:'',seen:null,header:[],rows:[],w:0,memoAt:null});renderSlots();renderMatchAll();renderRestore('B');toast('F','受注データを消しました。');}
 $('slotB').querySelector('.slot-x').onclick=clearB;
-function renderSlots(){
-  const put=(el,o,meta)=>{
-    el.classList.toggle('emptyslot',!o.name);el.querySelector('.slot-x').hidden=!o.name;
-    el.querySelector('.fname').textContent=o.name||'未読み込み';
-    const m=el.querySelector('.meta');m.textContent='';
-    if(!o.name)return;
-    m.append(document.createTextNode(meta+(o.hash?'　SHA-256 '+o.hash.slice(0,10):'')));
-    if(o.seen){const s=document.createElement('div');s.className='same';s.textContent='以前読み込んだファイルと同じ内容です（'+o.seen.at+'「'+o.seen.name+'」）';m.append(s);}
-  };
-  put($('slotA'),A,A.name?(A.sheet?'シート「'+A.sheet+'」 ':'')+A.total.toLocaleString()+'行 × '+A.w+'列'+(A.pI<0?'（「処理コード0」列なし）':'（処理コード0がCUTの'+A.cut+'行は対象外。使用 '+A.rows.length.toLocaleString()+'行）'):'');
-  put($('slotB'),B,B.name?B.rows.length.toLocaleString()+'行 × '+B.w+'列':'');
-}
-
-/* ===== 早見表：日付・便 ===== */
-function computeKeys(){
-  A.keys=A.rows.map(r=>{const d=normDate(r[A.dI]);const b=A.bI>=0?normBin(r[A.bI]):'';return d?{d,b,k:d+'|'+b}:null;});
-  const dates=new Set(),bins=new Set(),cnt={};
-  A.keys.forEach(k=>{if(!k)return;dates.add(k.d);bins.add(k.b);cnt[k.k]=(cnt[k.k]||0)+1;});
-  A.dates=[...dates].sort();A.bins=[...bins].sort(cmpBin);A.cnt=cnt;A.blank=A.keys.filter(k=>!k).length;
-}
-function cmpBin(a,b){const x=parseInt(a,10),y=parseInt(b,10);if(!isNaN(x)&&!isNaN(y)&&x!==y)return x-y;return a<b?-1:a>b?1:0;}
-const ord=(d,b)=>A.dates.indexOf(d)*1000+A.bins.indexOf(b);
-function defaultRange(){
-  const t=todayStr().replace(/-/g,'');
-  const d=A.dates.find(x=>x>=t)||A.dates[A.dates.length-1];
-  ranges=d?[{sd:d,sb:A.bins[0],ed:d,eb:A.bins[A.bins.length-1]}]:[];pending=null;
-}
-function inRange(k,r){const a=ord(r.sd,r.sb),z=ord(r.ed,r.eb),o=ord(k.d,k.b);return o>=Math.min(a,z)&&o<=Math.max(a,z);}
-function mkSel(list,val,lab,on){const s=document.createElement('select');list.forEach(v=>{const o=document.createElement('option');o.value=v;o.textContent=lab(v);if(v===val)o.selected=true;s.appendChild(o);});s.addEventListener('change',()=>on(s.value));return s;}
-function renderRanges(){
-  const box=$('ranges');box.innerHTML='';
-  if(!A.name){box.innerHTML='<p class="hint">早見表を読み込むと、日付と便を選べます。</p>';return;}
-  if(!ranges.length){const p=document.createElement('p');p.className='hint';p.textContent='範囲が未指定です。「範囲を追加」か、下の表のマスをクリックしてください。';box.appendChild(p);}
-  ranges.forEach((r,i)=>{
-    const el=document.createElement('div');el.className='range';
-    const dl=d=>fmtD(d)+'（'+WD[wd(d)]+'）';
-    const tag=document.createElement('span');tag.className='tag';tag.textContent='範囲'+(i+1);
-    const sd=mkSel(A.dates,r.sd,dl,v=>{r.sd=v;renderAll();});sd.id='sd'+i;sd.setAttribute('aria-label','開始日');
-    const sb=mkSel(A.bins,r.sb,binLabel,v=>{r.sb=v;renderAll();});sb.id='sb'+i;sb.setAttribute('aria-label','開始便');
-    const ar=document.createElement('span');ar.className='arrow';ar.textContent='〜';
-    const ed=mkSel(A.dates,r.ed,dl,v=>{r.ed=v;renderAll();});ed.id='ed'+i;ed.setAttribute('aria-label','終了日');
-    const eb=mkSel(A.bins,r.eb,binLabel,v=>{r.eb=v;renderAll();});eb.id='eb'+i;eb.setAttribute('aria-label','終了便');
-    const c=document.createElement('span');c.className='cnt';c.textContent='早見表 '+A.keys.filter(k=>k&&inRange(k,r)).length+'行';
-    const x=document.createElement('button');x.className='x';x.textContent='×';x.setAttribute('aria-label','範囲'+(i+1)+'を削除');
-    x.onclick=()=>{ranges.splice(i,1);renderAll();};
-    el.append(tag,sd,sb,ar,ed,eb,c,x);box.appendChild(el);
-  });
-}
-$('addRange').onclick=()=>{if(!A.name)return;const last=ranges[ranges.length-1];let d=A.dates[0];if(last){const i=A.dates.indexOf(last.ed);d=A.dates[Math.min(i+1,A.dates.length-1)];}ranges.push({sd:d,sb:A.bins[0],ed:d,eb:A.bins[A.bins.length-1]});renderAll();};
-$('clearRanges').onclick=()=>{ranges=[];pending=null;renderAll();};
-function renderMatrix(){
-  const mx=$('mx');mx.innerHTML='';const h=$('mxHint');
-  if(!A.name){h.textContent='';return;}
-  const n=A.dates.length,cols=A.bins.length;
-  const per=Math.ceil(n/(window.innerWidth>900?3:window.innerWidth>620?2:1));
-  const groups=[];for(let i=0;i<n;i+=per)groups.push(A.dates.slice(i,i+per));
-  mx.style.gridTemplateColumns='repeat('+groups.length+',minmax('+(70+cols*46)+'px,1fr))';mx.style.columnGap='20px';
-  groups.forEach(g=>{
-    const grid=document.createElement('div');grid.className='mx';grid.style.gridTemplateColumns='64px repeat('+cols+',minmax(40px,1fr))';
-    const c0=document.createElement('div');c0.className='h';c0.textContent='発日';grid.appendChild(c0);
-    A.bins.forEach(b=>{const e=document.createElement('div');e.className='h';e.textContent=binLabel(b);grid.appendChild(e);});
-    g.forEach(d=>{
-      const w=wd(d);const dc=document.createElement('div');dc.className='d'+(w===6?' sat':w===0?' sun':'');dc.innerHTML='<b>'+fmtD(d)+'</b>'+WD[w];grid.appendChild(dc);
-      A.bins.forEach(b=>{
-        const k=d+'|'+b,cn=A.cnt[k]||0;const c=document.createElement(cn?'button':'div');
-        c.className='cell'+(cn?'':' empty');c.textContent=cn||'·';
-        if(cn){if(ranges.some(r=>inRange({d,b},r)))c.classList.add('on');
-          if(pending&&pending.d===d&&pending.b===b)c.classList.add('start');
-          c.title=fmtD(d)+' '+binLabel(b)+'：'+cn+'行';c.onclick=()=>cellClick(d,b);}
-        grid.appendChild(c);
-      });
-    });
-    mx.appendChild(grid);
-  });
-  if(pending){h.className='hint pending';h.textContent='開始：'+fmtD(pending.d)+' '+binLabel(pending.b)+'。終了のマスをクリックしてください（同じマスをもう一度押すとその便だけ。Escで取消）。';}
-  else{h.className='hint';h.textContent='表のマスをクリック：開始 → 終了の順に2回押すと範囲が追加されます。数字は早見表のその便の行数です。'+(A.blank?'　発ルート日付が空欄の行が'+A.blank+'行あります（範囲抽出の対象外）。':'');}
-}
-function cellClick(d,b){if(!pending)pending={d,b};else{let a=pending,z={d,b};if(ord(a.d,a.b)>ord(z.d,z.b))[a,z]=[z,a];ranges.push({sd:a.d,sb:a.b,ed:z.d,eb:z.b});pending=null;}renderAll();}
-let rz;window.addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(renderMatrix,150);});
+function renderSlots(){KS.renderSlots();KH.renderSlots();putSlot($('slotB'),B,B.name?B.rows.length.toLocaleString()+'行 × '+B.w+'列':'');}
+function renderMatchAll(){KS.renderMatch();KH.renderMatch();}
+let rz;window.addEventListener('resize',()=>{clearTimeout(rz);rz=setTimeout(()=>{KS.renderMatrix();KH.renderMatrix();},150);});
 
 /* ===== 表（ドラッグ選択・コピー）部品 ===== */
 let activeGrid=null;
@@ -719,15 +706,13 @@ function Grid(p){
   $(g.copyAll).onclick=g.copyAllFn;$(g.copySel).onclick=g.copySelFn;
   return g;
 }
-const gridM=Grid({wrap:'tblM',note:'noteM',copySel:'copySelM',copyAll:'copyAllM',withHead:'withHeadM',toastKey:'M'});
-const gridA=Grid({wrap:'tblA',note:'noteA',copySel:'copySelA',copyAll:'copyAllA',withHead:'withHeadA',toastKey:'A'});
-const GRIDS=[gridM,gridA];
+const GRIDS=[];
 document.addEventListener('mousemove',e=>{GRIDS.forEach(g=>g.move(e));});
 document.addEventListener('mouseup',()=>{GRIDS.forEach(g=>g.drag=false);});
 document.addEventListener('keydown',e=>{
   const ae=document.activeElement,typing=ae&&/INPUT|TEXTAREA|SELECT/.test(ae.tagName)&&ae.type!=='checkbox';
   if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='c'&&activeGrid&&activeGrid.sel&&!typing&&!String(window.getSelection())){e.preventDefault();activeGrid.copySelFn();}
-  if(e.key==='Escape'){if(pending){pending=null;renderMatrix();}else if(activeGrid&&activeGrid.sel){activeGrid.sel=null;activeGrid.paint();activeGrid.upd();}}
+  if(e.key==='Escape'){const pk=[KS,KH].find(k=>k.hasPending());if(pk){pk.cancelPending();}else if(activeGrid&&activeGrid.sel){activeGrid.sel=null;activeGrid.paint();activeGrid.upd();}}
 });
 async function copyText(k,text,msg){
   try{await navigator.clipboard.writeText(text);toast(k,msg+'をコピーしました。Excelに貼り付けできます。');}
@@ -736,74 +721,8 @@ async function copyText(k,text,msg){
 const tts={};function toast(k,m,bad){const t=$('toast'+k);t.textContent=m;t.style.color=bad?'var(--warn)':'var(--accent)';clearTimeout(tts[k]);tts[k]=setTimeout(()=>t.textContent='',bad?12000:5000);}
 function setSum(id,items){const s=$(id);s.innerHTML='';items.forEach(([n,l,cls])=>{const d=document.createElement('div');d.innerHTML='<span class="n"></span> <span class="l"></span>';d.firstChild.textContent=n;if(cls)d.firstChild.classList.add(cls);d.lastChild.textContent=l;s.appendChild(d);});}
 
-/* ===== 早見表の範囲抽出 ===== */
-function renderA(){
-  aIdx=[];
-  A.keys.forEach((k,i)=>{if(k&&ranges.some(r=>inRange(k,r)))aIdx.push(i);});
-  if($('sortKey').checked)aIdx.sort((a,b)=>{const x=A.keys[a],y=A.keys[b];return(ord(x.d,x.b)-ord(y.d,y.b))||(a-b);});
-  const per={};aIdx.forEach(i=>{const k=A.keys[i];per[k.k]=(per[k.k]||0)+1;});
-  const ks=Object.keys(per).sort((a,b)=>{const[x1,x2]=a.split('|'),[y1,y2]=b.split('|');return ord(x1,x2)-ord(y1,y2);});
-  setSum('sumA',A.name?[[aIdx.length.toLocaleString(),'抽出行数'],[ks.length,'便の数'],[A.rows.length.toLocaleString(),'早見表の行数']]:[]);
-  $('breakdown').textContent=ks.length?'内訳：'+ks.map(k=>{const[d,b]=k.split('|');return fmtD(d)+' '+binLabel(b)+' '+per[k];}).join('　'):'';
-  $('badgeA').textContent=A.name?aIdx.length:'';
-  gridA.emptyMsg=A.name?'範囲に該当する行がありません。':'早見表を読み込んでください。';
-  gridA.set(A.header,aIdx.map(i=>A.rows[i]),[A.dI,A.bI]);
-  $('dlA').disabled=!aIdx.length;
-}
-$('sortKey').onchange=()=>{renderA();};
-
-/* ===== 照合 ===== */
-let matchOut={header:[],rows:[]};
 const matchHooks=[];const fireMatch=()=>matchHooks.forEach(fn=>{try{fn();}catch(e){}});
-const Ak=r=>A.kI.map(i=>kn(r[i])).join('\u0001');
 function Bk(r){const on=norm(r[13]);return [r[9],r[10],r[11],r[4],r[5],r[6],on.slice(0,8),on.slice(8)].map(kn).join('\u0001');}
-function renderMatch(){
-  const judge=[];
-  if(A.name)judge.push('照合元＝「'+A.name+'」：「'+DATE_H+'」「オーダー日付」の列があるため早見表と判断（'+A.kSrc+'）');
-  if(B.name){
-    const on=B.header[13]||'';
-    judge.push('抽出元＝「'+B.name+'」：「オーダーNo」列があるため受注データと判断（'+B.w+'列'+(B.w!==39?'。標準の39列と違うので列位置を確認してください':'')+(/オーダーNo/.test(on)?'':'。N列が「オーダーNo」ではないため、列位置がずれている可能性があります')+'）');
-  }
-  $('judge').textContent=judge.join('　／　');$('judge').hidden=!judge.length;
-  if(!A.name||!B.name){
-    setSum('sumM',[]);$('missBox').hidden=true;$('badgeM').textContent='';
-    gridM.emptyMsg=!A.name&&!B.name?'早見表と受注データを読み込むと、一致した受注データの行がここに表示されます。':!B.name?'受注データ（抽出元：「オーダーNo」列がある39列のタブ区切りtxt）を①で読み込むと、②の範囲の早見表と照合します。':'早見表を読み込んでください。';
-    gridM.set([],[]);$('dlM').disabled=true;matchOut={header:[],rows:[]};fireMatch();return;
-  }
-  const useAll=$('optAll').checked;
-  const srcIdx=useAll?A.rows.map((_,i)=>i):aIdx;
-  const Amap=new Map();srcIdx.forEach(i=>Amap.set(Ak(A.rows[i]),A.rows[i]));
-  const bKeys=B.rows.map(Bk);
-  let m=[];B.rows.forEach((r,i)=>{if(Amap.has(bKeys[i]))m.push(i);});
-  const before=m.length;
-  const today=$('optToday').checked;let mmdd='';
-  if(today){const v=$('todayDate').value||todayStr();mmdd=v.slice(5,7)+v.slice(8,10);m=m.filter(i=>{const x=norm(B.rows[i][27]);return x&&x.padStart(4,'0')===mmdd;});}
-  const bSet=new Set(bKeys);
-  const miss=[...Amap.keys()].filter(k=>!bSet.has(k));
-  const header=B.header.concat([DATE_H,BIN_H]);
-  const rows=m.map(i=>{const r=B.rows[i],a=Amap.get(bKeys[i]);return r.map(cv).concat([cv(a[A.dI]),cv(a[A.bI])]);});
-  matchOut={header,rows};
-  const items=[[B.rows.length.toLocaleString(),'抽出元の総行数'],[rows.length.toLocaleString(),'一致行数'],[miss.length.toLocaleString(),'照合元で抽出元に見つからなかった行数',miss.length?'warn':''],[Amap.size.toLocaleString(),'照合元の行数（'+(useAll?'早見表の全行':'②の範囲')+'）']];
-  if(today)items.splice(2,0,[before.toLocaleString(),'追加条件の適用前（メインルート日付 '+(+mmdd.slice(0,2))+'/'+(+mmdd.slice(2))+' 以外を除外）']);
-  setSum('sumM',items);
-  $('badgeM').textContent=rows.length;
-  if(miss.length){
-    $('missBox').hidden=false;$('missSum').textContent='照合元で抽出元に見つからなかった '+miss.length+'行を見る';
-    const t=document.createElement('table');t.style.userSelect='text';
-    const hr=document.createElement('tr');KEY_LABEL.concat([DATE_H,BIN_H]).forEach(h=>{const th=document.createElement('th');th.textContent=h;hr.appendChild(th);});
-    const th=document.createElement('thead');th.appendChild(hr);t.appendChild(th);
-    const tb=document.createElement('tbody');
-    miss.forEach(k=>{const a=Amap.get(k),tr=document.createElement('tr');A.kI.concat([A.dI,A.bI]).forEach(i=>{const td=document.createElement('td');td.textContent=norm(a[i]);tr.appendChild(td);});tb.appendChild(tr);});
-    t.appendChild(tb);const w=$('missWrap');w.innerHTML='';w.appendChild(t);
-  } else $('missBox').hidden=true;
-  gridM.emptyMsg=Amap.size?'一致する行がありません。範囲や追加条件を確認してください。':'照合元が0行です。②で範囲を指定してください。';
-  gridM.set(header,rows,[header.length-2,header.length-1]);
-  $('dlM').disabled=!rows.length;
-  fireMatch();
-}
-$('optAll').onchange=renderMatch;$('optToday').onchange=renderMatch;$('todayDate').onchange=()=>{if($('optToday').checked)renderMatch();};
-$('todayDate').value=todayStr();
-
 /* ===== Excel保存 ===== */
 let downloads=null;
 if(window.claude&&window.claude.use){window.claude.use('downloads').then(d=>{downloads=d;if(d)document.querySelectorAll('.dl-btn').forEach(b=>b.hidden=false);}).catch(()=>{});}
@@ -822,26 +741,259 @@ async function buildXlsx(sheet,header,rows){
   const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,sheet);return XLSX.write(wb,{bookType:'xlsx',type:'array'});
 }
 const stem=n=>n.replace(/（.*?）$/,'').replace(/\.[^.]+$/,'');
-const rangeTag=()=>ranges.map(r=>r.sd.slice(4)+'-'+(+r.sb)+'便_'+r.ed.slice(4)+'-'+(+r.eb)+'便').join('+');
 async function save(k,filename,sheet,header,rows){
   if(!downloads)return;
   try{const buf=await buildXlsx(sheet,header,rows);await downloads.save({filename,data:new Uint8Array(buf)});toast(k,filename+' を保存しました。');}
   catch(e){if(e&&e.code==='declined')return;toast(k,'保存できませんでした（'+(e&&(e.code||e.message)||'unknown')+'）。「結果をすべてコピー」をお使いください。',true);}
 }
-$('dlM').onclick=()=>save('M',stem(B.name)+'照合_一致'+($('optAll').checked?'':'_'+rangeTag())+'.xlsx','一致',matchOut.header,matchOut.rows);
-$('dlA').onclick=()=>save('A','早見表抽出_'+rangeTag()+'.xlsx','抽出',A.header,aIdx.map(i=>A.rows[i]));
 
-/* ===== タブ ===== */
-function tab(which){['M','A'].forEach(k=>{$('tab'+k).setAttribute('aria-selected',String(k===which));$('pane'+k).hidden=k!==which;});}
-$('tabM').onclick=()=>tab('M');$('tabA').onclick=()=>tab('A');
+/* ===== GOOGLE DRIVEへ保存（ドラッグ＆ドロップ不要）：パソコンのGoogleドライブ（G:\マイドライブ）のフォルダーへ、そのまま書き込む =====
+   フォルダーの記憶は「出荷漏れ自動照合」「照合結果まとめ」と同じ場所（IndexedDB shukka-auto の dir）。最初の1回だけフォルダーを選ぶ */
+const drive=(()=>{
+  let dir=null;
+  const idb=()=>new Promise((res,rej)=>{const r=indexedDB.open('shukka-auto',1);r.onupgradeneeded=()=>r.result.createObjectStore('h');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error);});
+  const put=async(k,v)=>{const db=await idb();return new Promise((res,rej)=>{const tx=db.transaction('h','readwrite');tx.objectStore('h').put(v,k);tx.oncomplete=res;tx.onerror=()=>rej(tx.error);});};
+  const get=async k=>{const db=await idb();return new Promise((res,rej)=>{const q=db.transaction('h').objectStore('h').get(k);q.onsuccess=()=>res(q.result);q.onerror=()=>rej(q.error);});};
+  const supported=()=>!!window.showDirectoryPicker;
+  async function paint(){
+    const el=$('driveInfo');if(!el)return;
+    if(!supported()){el.textContent='GOOGLE DRIVEへ保存：このブラウザでは使えません（ChromeかEdgeで開いてください）';return;}
+    if(!dir){try{dir=await get('dir')||null;}catch(e){dir=null;}}
+    el.textContent=dir?'GOOGLE DRIVEの保存先：「'+dir.name+'」（出荷漏れ自動照合と同じフォルダー）':'GOOGLE DRIVEの保存先：未設定（最初の保存のときに、G:\\マイドライブ を選びます）';
+  }
+  async function pick(){dir=await window.showDirectoryPicker({id:'shukka-auto',mode:'readwrite'});await put('dir',dir);await paint();return dir;}
+  async function ensure(){
+    if(!supported())throw new Error('このブラウザでは使えません。ChromeかEdgeで開いてください');
+    if(!dir){try{dir=await get('dir')||null;}catch(e){dir=null;}}
+    if(dir){let p='denied';try{p=await dir.queryPermission({mode:'readwrite'});if(p!=='granted')p=await dir.requestPermission({mode:'readwrite'});}catch(e){}if(p==='granted')return dir;}
+    return pick();
+  }
+  async function write(name,data){
+    const d=await ensure();
+    const fh=await d.getFileHandle(name,{create:true});
+    const w=await fh.createWritable();await w.write(data);await w.close();
+    const f=await fh.getFile();
+    if(f.size!==data.byteLength)throw new Error('保存した大きさが一致しません');
+    return {dir:d.name,size:f.size};
+  }
+  return {paint,pick,write};
+})();
+async function saveDrive(k,filename,sheet,header,rows){
+  try{
+    const buf=await buildXlsx(sheet,header,rows);
+    const r=await drive.write(filename,new Uint8Array(buf));
+    toast(k,'GOOGLE DRIVE（'+r.dir+'）に「'+filename+'」を保存しました（'+Math.max(1,Math.round(r.size/1024))+'KB）。同じ名前のファイルがあれば上書きしています。');
+  }catch(e){
+    if(e&&e.name==='AbortError'){toast(k,'フォルダーを選ばなかったので、保存しませんでした。',true);return;}
+    toast(k,'GOOGLE DRIVEへ保存できませんでした（'+(e&&(e.message||e.name)||'unknown')+'）。同じ名前のExcelを開いている場合は閉じてからもう一度押してください。',true);
+  }
+}
+$('driveChange').onclick=async()=>{try{await drive.pick();}catch(e){if(!e||e.name!=='AbortError')toast('F','フォルダーを選べませんでした：'+(e&&e.message||e),true);}};
+drive.paint();
 
+/* ===== 早見表2種類 ===== */
+/* ===== 早見表1種類ぶんの画面とデータ（シェアパネル用・花本用の2つを作る） ===== */
+function kindOfAoa(name,aoa,hr){
+  const h=(aoa[hr]||[]).map(norm),i=h.indexOf('納入先名称');let m=0,n=0;
+  if(i>=0)for(let j=hr+1;j<aoa.length&&n<400;j++){const row=aoa[j];if(!row||!row.some(c=>norm(c)!==''))continue;n++;if(/元町/.test(norm(row[i])))m++;}
+  if(n)return m*2>n?'S':'H';
+  return /元町|シェアパネル/.test(name)?'S':'H';
+}
+function makeKind(K,label,short,pre){
+  const $=id=>document.getElementById(K+'_'+id);
+  const tk=(k,m,bad)=>toast(K+'_'+k,m,bad);
+  const memoKey='A'+K;
+  const A={name:'',sheet:'',hash:'',seen:null,header:[],rows:[],w:0,keys:[],dates:[],bins:[],cnt:{},blank:0,cut:0,total:0,pI:-1,dI:-1,bI:-1,kI:A_FIXED,kSrc:'',memoAt:null};
+  let ranges=[],pending=null,aIdx=[],matchOut={header:[],rows:[]};
+
+  function load(name,sheet,aoa,hr,hash,opts){
+    opts=opts||{};
+    const {header,rows:all,w}=fillRows(aoa,hr);
+    const pI=header.indexOf('処理コード0');
+    const rows=pI<0?all:all.filter(r=>norm(r[pI]).toUpperCase()!=='CUT');   // 処理コード0 が CUT の行は対象外
+    Object.assign(A,{name,sheet,hash,header,rows,w,cut:all.length-rows.length,pI,total:all.length,memoAt:opts.memoAt||null});
+    A.seen=hash&&!opts.memoAt?seenCheck(hash,name):null;
+    A.dI=header.indexOf(DATE_H);A.bI=header.indexOf(BIN_H);
+    const byName=A_KEYS.map(h=>header.indexOf(h));
+    if(byName.every(i=>i>=0)){A.kI=byName;A.kSrc='照合列は見出し名で特定：'+byName.map(colName).join('・')+'列';}
+    else{A.kI=A_FIXED;A.kSrc='見出し名で特定できない列があったため、標準の列位置（G〜L・N・O列）を使用';}
+    computeKeys();defaultRange();renderSlots();renderAll();
+    if(!opts.memoAt)remember(memoKey,name,aoa,hr,{sheet,hash}).then(at=>{A.memoAt=at;refreshMemo(memoKey);});else renderRestore(memoKey);
+  }
+  function clear(){
+    Object.assign(A,{name:'',sheet:'',hash:'',seen:null,header:[],rows:[],w:0,keys:[],dates:[],bins:[],cnt:{},blank:0,cut:0,total:0,memoAt:null});
+    ranges=[];pending=null;renderSlots();renderAll();renderRestore(memoKey);toast('F',label+'の早見表を消しました。');
+  }
+  function renderSlots(){putSlot(document.getElementById('slot'+memoKey),A,A.name?(A.sheet?'シート「'+A.sheet+'」 ':'')+A.total.toLocaleString()+'行 × '+A.w+'列'+(A.pI<0?'（「処理コード0」列なし）':'（処理コード0がCUTの'+A.cut+'行は対象外。使用 '+A.rows.length.toLocaleString()+'行）'):'');}
+  document.getElementById('slot'+memoKey).querySelector('.slot-x').onclick=clear;
+
+  /* ---- 早見表：日付・便 ---- */
+  function computeKeys(){
+    A.keys=A.rows.map(r=>{const d=normDate(r[A.dI]);const b=A.bI>=0?normBin(r[A.bI]):'';return d?{d,b,k:d+'|'+b}:null;});
+    const dates=new Set(),bins=new Set(),cnt={};
+    A.keys.forEach(k=>{if(!k)return;dates.add(k.d);bins.add(k.b);cnt[k.k]=(cnt[k.k]||0)+1;});
+    A.dates=[...dates].sort();A.bins=[...bins].sort(cmpBin);A.cnt=cnt;A.blank=A.keys.filter(k=>!k).length;
+  }
+  const ord=(d,b)=>A.dates.indexOf(d)*1000+A.bins.indexOf(b);
+  function defaultRange(){
+    const t=todayStr().replace(/-/g,'');
+    const d=A.dates.find(x=>x>=t)||A.dates[A.dates.length-1];
+    ranges=d?[{sd:d,sb:A.bins[0],ed:d,eb:A.bins[A.bins.length-1]}]:[];pending=null;
+  }
+  function inRange(k,r){const a=ord(r.sd,r.sb),z=ord(r.ed,r.eb),o=ord(k.d,k.b);return o>=Math.min(a,z)&&o<=Math.max(a,z);}
+  function renderRanges(){
+    const box=$('ranges');box.innerHTML='';
+    if(!A.name){box.innerHTML='<p class="hint">'+label+'の早見表を読み込むと、日付と便を選べます。</p>';return;}
+    if(!ranges.length){const p=document.createElement('p');p.className='hint';p.textContent='範囲が未指定です。「範囲を追加」か、下の表のマスをクリックしてください。';box.appendChild(p);}
+    ranges.forEach((r,i)=>{
+      const el=document.createElement('div');el.className='range';
+      const dl=d=>fmtD(d)+'（'+WD[wd(d)]+'）';
+      const tag=document.createElement('span');tag.className='tag';tag.textContent='範囲'+(i+1);
+      const sd=mkSel(A.dates,r.sd,dl,v=>{r.sd=v;renderAll();});sd.id=K+'_sd'+i;sd.setAttribute('aria-label','開始日');
+      const sb=mkSel(A.bins,r.sb,binLabel,v=>{r.sb=v;renderAll();});sb.id=K+'_sb'+i;sb.setAttribute('aria-label','開始便');
+      const ar=document.createElement('span');ar.className='arrow';ar.textContent='〜';
+      const ed=mkSel(A.dates,r.ed,dl,v=>{r.ed=v;renderAll();});ed.id=K+'_ed'+i;ed.setAttribute('aria-label','終了日');
+      const eb=mkSel(A.bins,r.eb,binLabel,v=>{r.eb=v;renderAll();});eb.id=K+'_eb'+i;eb.setAttribute('aria-label','終了便');
+      const c=document.createElement('span');c.className='cnt';c.textContent='早見表 '+A.keys.filter(k=>k&&inRange(k,r)).length+'行';
+      const x=document.createElement('button');x.className='x';x.textContent='×';x.setAttribute('aria-label','範囲'+(i+1)+'を削除');
+      x.onclick=()=>{ranges.splice(i,1);renderAll();};
+      el.append(tag,sd,sb,ar,ed,eb,c,x);box.appendChild(el);
+    });
+  }
+  $('addRange').onclick=()=>{if(!A.name)return;const last=ranges[ranges.length-1];let d=A.dates[0];if(last){const i=A.dates.indexOf(last.ed);d=A.dates[Math.min(i+1,A.dates.length-1)];}ranges.push({sd:d,sb:A.bins[0],ed:d,eb:A.bins[A.bins.length-1]});renderAll();};
+  $('clearRanges').onclick=()=>{ranges=[];pending=null;renderAll();};
+  function renderMatrix(){
+    const mx=$('mx');mx.innerHTML='';const h=$('mxHint');
+    if(!A.name){h.textContent='';return;}
+    const n=A.dates.length,cols=A.bins.length;
+    const wpx=mx.parentElement.clientWidth||0;
+    const gn=Math.max(1,Math.min(3,Math.floor((wpx||0)/(110+cols*46))));   // 半分の幅でも収まるように、日付の列の数を幅から決める
+    const per=Math.ceil(n/gn);
+    const groups=[];for(let i=0;i<n;i+=per)groups.push(A.dates.slice(i,i+per));
+    mx.style.gridTemplateColumns='repeat('+groups.length+',minmax('+(70+cols*46)+'px,1fr))';mx.style.columnGap='16px';
+    groups.forEach(g=>{
+      const grid=document.createElement('div');grid.className='mx';grid.style.gridTemplateColumns='64px repeat('+cols+',minmax(40px,1fr))';
+      const c0=document.createElement('div');c0.className='h';c0.textContent='発日';grid.appendChild(c0);
+      A.bins.forEach(b=>{const e=document.createElement('div');e.className='h';e.textContent=binLabel(b);grid.appendChild(e);});
+      g.forEach(d=>{
+        const w=wd(d);const dc=document.createElement('div');dc.className='d'+(w===6?' sat':w===0?' sun':'');dc.innerHTML='<b>'+fmtD(d)+'</b>'+WD[w];grid.appendChild(dc);
+        A.bins.forEach(b=>{
+          const k=d+'|'+b,cn=A.cnt[k]||0;const c=document.createElement(cn?'button':'div');
+          c.className='cell'+(cn?'':' empty');c.textContent=cn||'·';
+          if(cn){if(ranges.some(r=>inRange({d,b},r)))c.classList.add('on');
+            if(pending&&pending.d===d&&pending.b===b)c.classList.add('start');
+            c.title=fmtD(d)+' '+binLabel(b)+'：'+cn+'行';c.onclick=()=>cellClick(d,b);}
+          grid.appendChild(c);
+        });
+      });
+      mx.appendChild(grid);
+    });
+    if(pending){h.className='hint pending';h.textContent='開始：'+fmtD(pending.d)+' '+binLabel(pending.b)+'。終了のマスをクリックしてください（同じマスをもう一度押すとその便だけ。Escで取消）。';}
+    else{h.className='hint';h.textContent='表のマスをクリック：開始 → 終了の順に2回押すと範囲が追加されます。数字は早見表のその便の行数です。'+(A.blank?'　発ルート日付が空欄の行が'+A.blank+'行あります（範囲抽出の対象外）。':'');}
+  }
+  function cellClick(d,b){if(!pending)pending={d,b};else{let a=pending,z={d,b};if(ord(a.d,a.b)>ord(z.d,z.b))[a,z]=[z,a];ranges.push({sd:a.d,sb:a.b,ed:z.d,eb:z.b});pending=null;}renderAll();}
+
+  /* ---- 表（コピー・選択） ---- */
+  const gridM=Grid({wrap:K+'_tblM',note:K+'_noteM',copySel:K+'_copySelM',copyAll:K+'_copyAllM',withHead:K+'_withHeadM',toastKey:K+'_M'});
+  const gridA=Grid({wrap:K+'_tblA',note:K+'_noteA',copySel:K+'_copySelA',copyAll:K+'_copyAllA',withHead:K+'_withHeadA',toastKey:K+'_A'});
+  GRIDS.push(gridM,gridA);
+
+  /* ---- 早見表の範囲抽出 ---- */
+  function renderA(){
+    aIdx=[];
+    A.keys.forEach((k,i)=>{if(k&&ranges.some(r=>inRange(k,r)))aIdx.push(i);});
+    if($('sortKey').checked)aIdx.sort((a,b)=>{const x=A.keys[a],y=A.keys[b];return(ord(x.d,x.b)-ord(y.d,y.b))||(a-b);});
+    const per={};aIdx.forEach(i=>{const k=A.keys[i];per[k.k]=(per[k.k]||0)+1;});
+    const ks=Object.keys(per).sort((a,b)=>{const[x1,x2]=a.split('|'),[y1,y2]=b.split('|');return ord(x1,x2)-ord(y1,y2);});
+    setSum(K+'_sumA',A.name?[[aIdx.length.toLocaleString(),'抽出行数'],[ks.length,'便の数'],[A.rows.length.toLocaleString(),'早見表の行数']]:[]);
+    $('breakdown').textContent=ks.length?'内訳：'+ks.map(k=>{const[d,b]=k.split('|');return fmtD(d)+' '+binLabel(b)+' '+per[k];}).join('　'):'';
+    $('badgeA').textContent=A.name?aIdx.length:'';
+    gridA.emptyMsg=A.name?'範囲に該当する行がありません。':label+'の早見表を読み込んでください。';
+    gridA.set(A.header,aIdx.map(i=>A.rows[i]),[A.dI,A.bI]);
+    $('dlA').disabled=!aIdx.length;$('drvA').disabled=!aIdx.length;
+  }
+  $('sortKey').onchange=renderA;
+
+  /* ---- 照合 ---- */
+  const Ak=r=>A.kI.map(i=>kn(r[i])).join('\u0001');
+  function renderMatch(){
+    const judge=[];
+    if(A.name)judge.push('照合元＝「'+A.name+'」：「'+DATE_H+'」「オーダー日付」の列があるため早見表（'+label+'）と判断（'+A.kSrc+'）');
+    if(B.name){
+      const on=B.header[13]||'';
+      judge.push('抽出元＝「'+B.name+'」：「オーダーNo」列があるため受注データと判断（'+B.w+'列'+(B.w!==39?'。標準の39列と違うので列位置を確認してください':'')+(/オーダーNo/.test(on)?'':'。N列が「オーダーNo」ではないため、列位置がずれている可能性があります')+'）');
+    }
+    $('judge').textContent=judge.join('　／　');$('judge').hidden=!judge.length;
+    if(!A.name||!B.name){
+      setSum(K+'_sumM',[]);$('missBox').hidden=true;$('badgeM').textContent='';
+      gridM.emptyMsg=!A.name&&!B.name?label+'の早見表と受注データを読み込むと、一致した受注データの行がここに表示されます。':!B.name?'受注データ（抽出元：「オーダーNo」列がある39列のタブ区切りtxt）を①で読み込むと、②の範囲の早見表と照合します。':label+'の早見表を読み込んでください。';
+      gridM.set([],[]);$('dlM').disabled=true;$('drvM').disabled=true;matchOut={header:[],rows:[]};fireMatch();return;
+    }
+    const useAll=$('optAll').checked;
+    const srcIdx=useAll?A.rows.map((_,i)=>i):aIdx;
+    const Amap=new Map();srcIdx.forEach(i=>Amap.set(Ak(A.rows[i]),A.rows[i]));
+    const bKeys=B.rows.map(Bk);
+    let m=[];B.rows.forEach((r,i)=>{if(Amap.has(bKeys[i]))m.push(i);});
+    const before=m.length;
+    const today=$('optToday').checked;let mmdd='';
+    if(today){const v=$('todayDate').value||todayStr();mmdd=v.slice(5,7)+v.slice(8,10);m=m.filter(i=>{const x=norm(B.rows[i][27]);return x&&x.padStart(4,'0')===mmdd;});}
+    const bSet=new Set(bKeys);
+    const miss=[...Amap.keys()].filter(k=>!bSet.has(k));
+    const header=B.header.concat([DATE_H,BIN_H]);
+    const rows=m.map(i=>{const r=B.rows[i],a=Amap.get(bKeys[i]);return r.map(cv).concat([cv(a[A.dI]),cv(a[A.bI])]);});
+    matchOut={header,rows};
+    const items=[[B.rows.length.toLocaleString(),'抽出元の総行数'],[rows.length.toLocaleString(),'一致行数'],[miss.length.toLocaleString(),'照合元で抽出元に見つからなかった行数',miss.length?'warn':''],[Amap.size.toLocaleString(),'照合元の行数（'+(useAll?'早見表の全行':'②の範囲')+'）']];
+    if(today)items.splice(2,0,[before.toLocaleString(),'追加条件の適用前（メインルート日付 '+(+mmdd.slice(0,2))+'/'+(+mmdd.slice(2))+' 以外を除外）']);
+    setSum(K+'_sumM',items);
+    $('badgeM').textContent=rows.length;
+    if(miss.length){
+      $('missBox').hidden=false;$('missSum').textContent='照合元で抽出元に見つからなかった '+miss.length+'行を見る';
+      const t=document.createElement('table');t.style.userSelect='text';
+      const hr=document.createElement('tr');KEY_LABEL.concat([DATE_H,BIN_H]).forEach(h=>{const th=document.createElement('th');th.textContent=h;hr.appendChild(th);});
+      const th=document.createElement('thead');th.appendChild(hr);t.appendChild(th);
+      const tb=document.createElement('tbody');
+      miss.forEach(k=>{const a=Amap.get(k),tr=document.createElement('tr');A.kI.concat([A.dI,A.bI]).forEach(i=>{const td=document.createElement('td');td.textContent=norm(a[i]);tr.appendChild(td);});tb.appendChild(tr);});
+      t.appendChild(tb);const w=$('missWrap');w.innerHTML='';w.appendChild(t);
+    } else $('missBox').hidden=true;
+    gridM.emptyMsg=Amap.size?'一致する行がありません。範囲や追加条件を確認してください。':'照合元が0行です。②で範囲を指定してください。';
+    gridM.set(header,rows,[header.length-2,header.length-1]);
+    $('dlM').disabled=!rows.length;$('drvM').disabled=!rows.length;
+    fireMatch();
+  }
+  $('optAll').onchange=renderMatch;$('optToday').onchange=renderMatch;$('todayDate').onchange=()=>{if($('optToday').checked)renderMatch();};
+  $('todayDate').value=todayStr();
+
+  /* ---- Excel保存・GOOGLE DRIVEへ保存（ファイル名は今までどおり。シェアパネルは先頭に付ける） ---- */
+  const rangeTag=()=>ranges.map(r=>r.sd.slice(4)+'-'+(+r.sb)+'便_'+r.ed.slice(4)+'-'+(+r.eb)+'便').join('+');
+  const nameM=()=>pre+stem(B.name)+'照合_一致'+($('optAll').checked?'':'_'+rangeTag())+'.xlsx';
+  const nameA=()=>pre+'早見表抽出_'+rangeTag()+'.xlsx';
+  $('dlM').onclick=()=>save(K+'_M',nameM(),'一致',matchOut.header,matchOut.rows);
+  $('dlA').onclick=()=>save(K+'_A',nameA(),'抽出',A.header,aIdx.map(i=>A.rows[i]));
+  $('drvM').onclick=()=>saveDrive(K+'_M',nameM(),'一致',matchOut.header,matchOut.rows);
+  $('drvA').onclick=()=>saveDrive(K+'_A',nameA(),'抽出',A.header,aIdx.map(i=>A.rows[i]));
+
+  function renderAll(){renderRanges();renderMatrix();renderA();renderMatch();}
+  return {K,label,short,A,memoKey,load,clear,renderSlots,renderAll,renderMatch,renderMatrix,getMatchOut:()=>matchOut,
+    hasPending:()=>!!pending,cancelPending:()=>{pending=null;renderMatrix();},setRange:r=>{ranges=r;renderAll();}};
+}
+
+const KS=makeKind('S','シェアパネル（元町）','シェアパネル','シェアパネル_');
+const KH=makeKind('H','協豊五和花本','花本','');
+
+/* ===== タブ（シェアパネル／花本 × 照合結果／範囲抽出） ===== */
+const TABS=['S_M','H_M','S_A','H_A'];
+function tab(t){TABS.forEach(x=>{$(x.split('_')[0]+'_tab'+x.split('_')[1]).setAttribute('aria-selected',String(x===t));$(x.split('_')[0]+'_pane'+x.split('_')[1]).hidden=x!==t;});}
+function tabFirst(){tab(KS.A.name||!KH.A.name?'S_M':'H_M');}
+TABS.forEach(x=>{$(x.split('_')[0]+'_tab'+x.split('_')[1]).onclick=()=>tab(x);});
 /* ===== ファイル入力 ===== */
-async function handle(files){
+async function handle(files,force){
   if(!files.length){toast('F','ファイルを受け取れませんでした。メールの添付やZIPの中から直接ドラッグした場合は、いったんデスクトップなどに保存してからドロップするか、「ファイルを選ぶ」をお使いください。',true);return;}
-  for(const f of files){toast('F',f.name+' を読み込み中…');try{await readFile(f);}catch(err){toast('F',f.name+' を読み込めませんでした：'+err.message,true);}}
+  for(const f of files){toast('F',f.name+' を読み込み中…');try{await readFile(f,force);}catch(err){toast('F',f.name+' を読み込めませんでした：'+err.message,true);}}
 }
 function dropFiles(e){const dt=e.dataTransfer;if(!dt)return [];let fs=[...(dt.files||[])];if(!fs.length&&dt.items)fs=[...dt.items].filter(i=>i.kind==='file').map(i=>i.getAsFile()).filter(Boolean);return fs;}
 $('file').onchange=e=>{handle([...e.target.files]);e.target.value='';};
+$('fileAS').onchange=e=>{handle([...e.target.files],'S');e.target.value='';};
+$('fileAH').onchange=e=>{handle([...e.target.files],'H');e.target.value='';};
 const drop=$('drop');
 ['dragenter','dragover'].forEach(t=>drop.addEventListener(t,e=>{e.preventDefault();e.stopPropagation();if(e.dataTransfer)e.dataTransfer.dropEffect='copy';drop.classList.add('over');}));
 drop.addEventListener('dragleave',e=>{if(!drop.contains(e.relatedTarget))drop.classList.remove('over');});
@@ -850,16 +1002,19 @@ drop.addEventListener('drop',e=>{e.preventDefault();e.stopPropagation();drop.cla
 window.addEventListener('dragover',e=>{e.preventDefault();if(e.dataTransfer)e.dataTransfer.dropEffect='copy';});
 window.addEventListener('drop',e=>{e.preventDefault();const fs=dropFiles(e);if(fs.length)handle(fs);});
 // 空いている欄をクリックするとファイル選択
-['slotA','slotB'].forEach(id=>$(id).addEventListener('click',e=>{if(e.target.closest('button'))return;if($(id).classList.contains('emptyslot'))$('file').click();}));
+[['slotAS','fileAS'],['slotAH','fileAH'],['slotB','file']].forEach(([id,inp])=>$(id).addEventListener('click',e=>{if(e.target.closest('button'))return;if($(id).classList.contains('emptyslot'))$(inp).click();}));
 
-function renderAll(){renderRanges();renderMatrix();renderA();renderMatch();}
+function renderAll(){KS.renderAll();KH.renderAll();}
 
 /* ===== 初期表示 ===== */
-window.__lib={getMatchOut:()=>matchOut,onMatchUpdate:fn=>matchHooks.push(fn),readMain:f=>handle([f]),isMain:aoa=>!!classify(aoa),dropFiles,memo,remember,refreshMemo,renderRestore,Grid,GRIDS,setSum,toast,buildXlsx,sha,seenCheck,norm,colName,WD,wd,fmtD,getDownloads:()=>downloads};
-window.__test={loadA,loadB,renderAll,setRange:(r)=>{ranges=r;renderAll();},get out(){return matchOut;}};
-try{const d=JSON.parse($('sample').textContent);if(d)loadA(d.name+'（添付分を同梱）',d.sheet,d.rows,0,'',{sample:true});else renderAll();}
-catch(e){renderAll();}
-refreshMemo('A');refreshMemo('B');
+window.__lib={getMatchOut:()=>{const ps=[KS,KH].map(k=>k.getMatchOut()).filter(m=>m.rows&&m.rows.length);return ps.length?{header:ps[0].header,rows:[].concat(...ps.map(p=>p.rows))}:{header:[],rows:[]};},onMatchUpdate:fn=>matchHooks.push(fn),readMain:f=>handle([f]),isMain:aoa=>!!classify(aoa),dropFiles,memo,remember,refreshMemo,renderRestore,Grid,GRIDS,setSum,toast,buildXlsx,sha,seenCheck,norm,colName,WD,wd,fmtD,getDownloads:()=>downloads};
+window.__test={KS,KH,loadB,renderAll};
+renderAll();renderSlots();
+(async()=>{ // 以前（早見表が1種類だった版）の記憶があれば、中身を見てシェアパネル／花本のどちらかへ移す
+  try{const v=await memo.get('A');if(v&&v.aoa){const k=kindOfAoa(v.name,v.aoa,0)==='S'?'AS':'AH';if(!(await memo.get(k)))await memo.put(k,v);await memo.del('A');}}catch(e){}
+  refreshMemo('AS');refreshMemo('AH');refreshMemo('B');
+})();
+
 })();
 </script>
 <script>
