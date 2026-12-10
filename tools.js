@@ -9,7 +9,7 @@
      「新しい版があります」と表示されます
    ========================================================= */
 
-var SITE_VER = '2026-12-10b';
+var SITE_VER = '2026-12-10c';
 
 /* GitHub Pages の場所（各ツールのリポジトリはここの下にある） */
 var BASE = 'https://overbridge038-lnk.github.io/';
@@ -120,7 +120,7 @@ var TOOLS = [
   { id: 'zaiko-count', icon: '📦', name: '在庫カウント',
     desc: 'パレット・ストアの在庫数を入力',
     names: { id: 'Hitung Stok', tl: 'Bilang ng Stock', en: 'Stock Count' },
-    file: 'tools/zaiko-count.html', ver: '2026-12-10b' },
+    file: 'tools/zaiko-count.html', ver: '2026-12-10c' },
 
   { id: 'gohin-fts', icon: '🛡️', name: '誤品照合システム（FTS）',
     desc: 'FTS向けの誤品照合',

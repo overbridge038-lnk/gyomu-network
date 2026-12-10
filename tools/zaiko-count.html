@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <title>在庫カウント</title>
 <style>
-/* 色のルール：灰＝まだ数えていない、緑＝数えた、黄＝基準より少ない、赤＝送信していない／エラー、青＝入力 */
+/* 色のルール：灰＝まだ数えていない、緑＝数えた、黄＝基準より少ない、赤＝日あたり数より少ない（1日もたない・2026-12-10c）／送信していない・エラー、青＝入力 */
 :root{ --ok:#1e7b34; --okbg:#c6efce; --warn:#7a5c00; --warnbg:#ffeb9c; --ng:#9c0006; --ngbg:#ffc7ce;
   --inp:#1f4e78; --inpbg:#dde9f7; --gray:#666; --graybg:#eeeeee; --line:#c8ced6; --bg:#f4f6f9; --text:#1d2329; }
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -34,12 +34,15 @@ header select{font-size:16px;padding:4px;border-radius:6px}
 .it .tot small{display:block;font-size:12px;font-weight:normal;color:var(--gray)}
 .it.done{border-left-color:var(--ok);background:#f3fbf5}
 .it.low{border-left-color:#e0a800;background:#fffbe8}
+.it.short{border-left-color:var(--ng);background:#fdecec}.it.short .tot{color:var(--ng)}
+.it .shortTag{display:inline-block;margin-left:10px;padding:1px 8px;border-radius:10px;background:var(--ng);color:#fff;font-size:13px;font-weight:bold;vertical-align:middle;letter-spacing:0}
+.tab .redN{display:inline-block;margin-left:6px;padding:0 7px;border-radius:9px;background:var(--ng);color:#fff;font-size:12px;font-weight:bold}
 .it.hit{outline:4px solid #e67e00}
 .lamps{display:flex;gap:6px;padding:0 12px 4px}
 .lamp{flex:1;text-align:center;border-radius:8px;padding:6px 2px;font-size:13px;cursor:pointer;border:2px solid transparent}
 .lamp b{display:block;font-size:22px}
 .lamp.sel{border-color:#1d2329}
-.l0{background:var(--graybg)} .l1{background:var(--okbg)} .l2{background:var(--warnbg)}
+.l0{background:var(--graybg)} .l1{background:var(--okbg)} .l2{background:var(--warnbg)} .l3{background:var(--ngbg);color:var(--ng)}
 #foot{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:2px solid var(--line);padding:8px 12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 #sendSt{flex:1 1 200px;font-size:15px;font-weight:bold;padding:8px;border-radius:8px}
 #sendSt.ng{background:var(--ngbg);color:var(--ng)} #sendSt.ok{background:var(--okbg);color:var(--ok)} #sendSt.wait{background:var(--warnbg);color:var(--warn)}
@@ -151,7 +154,7 @@ header select{font-size:16px;padding:4px;border-radius:6px}
    ・Wi-Fiにつながったら「送信」→ Googleドライブ（Apps Script）へ保存
    ・入力はこのタブレットの中に残る（閉じても消えない）
    ============================================================ */
-var VER = "ver 2026-12-10b";
+var VER = "ver 2026-12-10c";
 var DATA = {"customer":"協豊","period":"11/2～11/7","made":"2026-11-05","gas":"","sheets":[{"key":"pallet","name":"パレット保管","items":[{"no":"5","seban":"AL06","loc":"ﾊﾟﾚｯﾄ保管","perDay":2.2,"std":4,"iri":4},{"no":"8","seban":"NA26","loc":"ﾊﾟﾚｯﾄ保管","perDay":6.8,"std":10,"iri":1},{"no":"11","seban":"NB07","loc":"ﾊﾟﾚｯﾄ保管","perDay":35,"std":46,"iri":8},{"no":"15","seban":"A0U0","loc":"ﾊﾟﾚｯﾄ保管","perDay":119.8,"std":156,"iri":3},{"no":"17","seban":"A0AJ","loc":"ﾊﾟﾚｯﾄ保管","perDay":58.6,"std":77,"iri":14},{"no":"27","seban":"NA65","loc":"ﾊﾟﾚｯﾄ保管","perDay":1.8,"std":3,"iri":4},{"no":"35","seban":"K03B","loc":"ﾊﾟﾚｯﾄ保管","perDay":96.4,"std":126,"iri":5},{"no":"39","seban":"LT00","loc":"ﾊﾟﾚｯﾄ保管","perDay":8.8,"std":12,"iri":12},{"no":"40","seban":"LT04","loc":"ﾊﾟﾚｯﾄ保管","perDay":8.8,"std":12,"iri":12},{"no":"47","seban":"A1BR","loc":"ﾊﾟﾚｯﾄ保管","perDay":23.4,"std":32,"iri":4},{"no":"70","seban":"A0ED","loc":"ﾊﾟﾚｯﾄ保管","perDay":44.8,"std":59,"iri":3},{"no":"71","seban":"LF95","loc":"ﾊﾟﾚｯﾄ保管","perDay":18.4,"std":25,"iri":100},{"no":"74","seban":"K036","loc":"ﾊﾟﾚｯﾄ保管","perDay":96.4,"std":126,"iri":5},{"no":"76","seban":"A0EP","loc":"ﾊﾟﾚｯﾄ保管","perDay":104,"std":136,"iri":9},{"no":"77","seban":"LT08","loc":"ﾊﾟﾚｯﾄ保管","perDay":212.6,"std":277,"iri":10},{"no":"78","seban":"EB12","loc":"ﾊﾟﾚｯﾄ保管","perDay":23.6,"std":32,"iri":20},{"no":"80","seban":"A1JS","loc":"ﾊﾟﾚｯﾄ保管","perDay":79.2,"std":104,"iri":8},{"no":"81","seban":"A1JV","loc":"ﾊﾟﾚｯﾄ保管","perDay":79,"std":103,"iri":8},{"no":"83","seban":"A1LU","loc":"ﾊﾟﾚｯﾄ保管","perDay":33.6,"std":45,"iri":8},{"no":"84","seban":"A1LX","loc":"ﾊﾟﾚｯﾄ保管","perDay":33.6,"std":45,"iri":8},{"no":"110","seban":"A1FU","loc":"ﾊﾟﾚｯﾄ保管","perDay":112.4,"std":147,"iri":18},{"no":"111","seban":"A1FX","loc":"ﾊﾟﾚｯﾄ保管","perDay":112.4,"std":147,"iri":18},{"no":"112","seban":"A1JJ","loc":"ﾊﾟﾚｯﾄ保管","perDay":190,"std":247,"iri":8},{"no":"113","seban":"A1JN","loc":"ﾊﾟﾚｯﾄ保管","perDay":95,"std":124,"iri":8}]},{"key":"store","name":"ストア保管","items":[{"no":"31","seban":"A11R","loc":"６輪台車NO.01","perDay":0,"std":0,"iri":null},{"no":"14","seban":"A0VM","loc":"６輪台車NO.02","perDay":0,"std":0,"iri":null},{"no":"2","seban":"C01V","loc":"６輪台車NO.03","perDay":2,"std":4,"iri":null},{"no":"22","seban":"A064","loc":"６輪台車NO.05","perDay":10,"std":13,"iri":null},{"no":"82","seban":"A16Z","loc":"６輪台車NO.06","perDay":10.2,"std":15,"iri":null},{"no":"16","seban":"A0VR","loc":"６輪台車NO.07","perDay":0,"std":0,"iri":null},{"no":"30","seban":"A11M","loc":"６輪台車NO.08","perDay":0,"std":0,"iri":null},{"no":"19","seban":"AT29","loc":"６輪台車NO.10","perDay":2.8,"std":4,"iri":null},{"no":"61","seban":"MW00","loc":"ア－０１","perDay":0.2,"std":2,"iri":null},{"no":"52","seban":"MV97","loc":"ア－０２","perDay":0.2,"std":2,"iri":null},{"no":"34","seban":"MX08","loc":"ア－０３","perDay":0.2,"std":2,"iri":null},{"no":"55","seban":"MV94","loc":"ア－０４","perDay":0.2,"std":2,"iri":null},{"no":"58","seban":"NA37","loc":"ア－０５","perDay":2.4,"std":5,"iri":null},{"no":"24","seban":"M014","loc":"ア－０６","perDay":0.2,"std":3,"iri":null},{"no":"51","seban":"MN14","loc":"ア－０７","perDay":0,"std":0,"iri":null},{"no":"42","seban":"MU04","loc":"ア－０８","perDay":1.6,"std":3,"iri":null},{"no":"48","seban":"NA58","loc":"ア－０９","perDay":2.8,"std":6,"iri":null},{"no":"49","seban":"M0C3","loc":"ア－１０","perDay":0.2,"std":3,"iri":null},{"no":"37","seban":"MA68","loc":"ア－１１","perDay":2.8,"std":4,"iri":null},{"no":"56","seban":"01P0","loc":"ア－１２","perDay":0.8,"std":3,"iri":null},{"no":"20","seban":"MU01","loc":"ア－１３","perDay":0.6,"std":2,"iri":null},{"no":"43","seban":"MA60","loc":"ア－１４","perDay":2.8,"std":4,"iri":null},{"no":"3","seban":"A1AB","loc":"ア－１５","perDay":0.8,"std":5,"iri":null},{"no":"45","seban":"MS01","loc":"ア－１６","perDay":0.2,"std":3,"iri":null},{"no":"54","seban":"MW28","loc":"イ－０１","perDay":0,"std":1,"iri":null},{"no":"65","seban":"MX10","loc":"イ－０２","perDay":0.2,"std":2,"iri":null},{"no":"23","seban":"MX06","loc":"イ－０３","perDay":0.2,"std":3,"iri":null},{"no":"12","seban":"080A","loc":"イ－０４","perDay":1,"std":3,"iri":null},{"no":"64","seban":"MN36","loc":"イ－０５","perDay":0.2,"std":2,"iri":null},{"no":"46","seban":"M0G4","loc":"イ－０６","perDay":0.2,"std":2,"iri":null},{"no":"6","seban":"M0B9","loc":"イ－０７","perDay":0.2,"std":2,"iri":null},{"no":"114","seban":"C039","loc":"イ－０8","perDay":0.4,"std":2,"iri":null},{"no":"21","seban":"A023","loc":"イ－０９","perDay":7.6,"std":11,"iri":null},{"no":"79","seban":"MU07","loc":"イ－１０","perDay":0.6,"std":2,"iri":null},{"no":"50","seban":"MS00","loc":"イ－１１","perDay":0.2,"std":3,"iri":null},{"no":"18","seban":"HE17","loc":"イ－１２","perDay":1.8,"std":4,"iri":null},{"no":"53","seban":"MN67","loc":"イ－１３","perDay":0,"std":0,"iri":null},{"no":"13","seban":"K628","loc":"イ－１４","perDay":0.4,"std":2,"iri":null},{"no":"73","seban":"MN70","loc":"イ－１５","perDay":0,"std":0,"iri":null},{"no":"7","seban":"0GD3","loc":"イ－１６","perDay":2.2,"std":4,"iri":null},{"no":"10","seban":"01TP","loc":"ウ－０１","perDay":6.2,"std":13,"iri":null},{"no":"26","seban":"MW35","loc":"ウ－０２","perDay":0.4,"std":3,"iri":null},{"no":"57","seban":"MG59","loc":"ウ－０３","perDay":0.2,"std":2,"iri":null},{"no":"9","seban":"M0J4","loc":"ウ－０５","perDay":8,"std":11,"iri":null},{"no":"75","seban":"NA38","loc":"ウ－０８","perDay":1.2,"std":5,"iri":null},{"no":"4","seban":"0GF9","loc":"ウ－０９","perDay":3.8,"std":7,"iri":null},{"no":"72","seban":"NA70","loc":"ウ－１０","perDay":9.4,"std":13,"iri":null},{"no":"28","seban":"0GC3","loc":"ウ－１１","perDay":3.2,"std":5,"iri":null},{"no":"66","seban":"A17G","loc":"ウ－１３","perDay":0.2,"std":2,"iri":null},{"no":"44","seban":"MR28","loc":"ウ－１４","perDay":0.2,"std":3,"iri":null},{"no":"62","seban":"MG61","loc":"ウ－１５","perDay":0.2,"std":2,"iri":null},{"no":"32","seban":"HE20","loc":"カ－０１","perDay":15.2,"std":21,"iri":null},{"no":"94","seban":"A041","loc":"カ－１２","perDay":1,"std":3,"iri":null},{"no":"96","seban":"A043","loc":"カ－１４","perDay":1,"std":3,"iri":null},{"no":"29","seban":"A0E3","loc":"キ－０１","perDay":2.4,"std":4,"iri":null},{"no":"59","seban":"A0E1","loc":"キ－０２","perDay":0.4,"std":3,"iri":null},{"no":"60","seban":"M01B","loc":"キ－０３","perDay":0.4,"std":3,"iri":null},{"no":"69","seban":"M01D","loc":"キ－０４","perDay":1.2,"std":3,"iri":null},{"no":"1","seban":"M01F","loc":"キ－０７","perDay":3.6,"std":6,"iri":null},{"no":"41","seban":"AK19","loc":"ク－０１","perDay":0,"std":0,"iri":null},{"no":"67","seban":"MV83","loc":"ク－０４","perDay":0.2,"std":2,"iri":null},{"no":"68","seban":"MV86","loc":"ク－０５","perDay":0.2,"std":2,"iri":null},{"no":"115","seban":"C03B","loc":"ク－１０","perDay":0.4,"std":2,"iri":null},{"no":"36","seban":"A18Z","loc":"ケ－０３","perDay":7,"std":10,"iri":null},{"no":"33","seban":"A18V","loc":"ケー０１","perDay":8.4,"std":12,"iri":null},{"no":"102","seban":"K6X0","loc":"KD置場","perDay":0,"std":0,"iri":null},{"no":"116","seban":"HBX0","loc":"KD置場","perDay":3,"std":4,"iri":null},{"no":"117","seban":"P0AG","loc":"KD置場","perDay":9,"std":12,"iri":null}]}]};
 if(!DATA){ DATA={ customer:"協豊", period:"", made:"", gas:"", sheets:[{key:"pallet",name:"パレット保管",items:[{seban:"TEST",loc:"ﾊﾟﾚｯﾄ保管",perDay:1,std:2,iri:4}]}] }; }
 
@@ -159,7 +162,7 @@ if(!DATA){ DATA={ customer:"協豊", period:"", made:"", gas:"", sheets:[{key:"p
 var T = {
  ja:{ shared:"全端末で共有済み", pending:"未送信 {n}件（Wi-Fiにつながると自動で送ります）", notShared:"まだ共有していません", clrAll:"※ この日の入力は、全部の端末から消えます", notOk:"OKを押していない数があります。OKを押すか、Cで消してから切り替えてください", hasData:"入力のある日", clrLbl:"削除", items:"件の品番", cleared:"削除しました", lsNg:"このブラウザでは入力が保存されません（閉じると消えます）。Chromeで開いてください", nth:"回目", date:"日付", tablet:"タブレット名", now:"今いる場所", total:"合計", box:"箱", pcs:"個", place:"場所",
   add:"OK", zero:"0箱で確定", close:"閉じる", back:"一覧に戻る", next:"次の品番 ▶", search:"背番を入力 または かんばんをスキャン",
-  notyet:"未確認", done:"確認済み", low:"基準より少ない", all:"全部", std:"基準", perday:"日あたり",
+  notyet:"未確認", done:"確認済み", low:"基準より少ない", short:"日あたりより少ない", shortTag:"1日分なし", all:"全部", std:"基準", perday:"日あたり",
   std1:"①品番をタップ（またはかんばんをスキャン）　②数を入れて「OK」→ 続けて次のパレットの数を入れて「OK」（例：6, 4 → 合計10）　③数え終わったら「一覧に戻る」　④別の場所の分も同じ品番をタップして足す　⑤在庫がないときは「0」で「OK」　⑥終わったら「送信」",
   send:"📤 送信", sending:"送信中…", unsent:"まだ送信していません", sentAt:"送信済み", changed:"送信後に入力が変わりました。もう一度送信してください",
   offline:"Wi-Fiにつながっていません。つないでからもう一度「送信」を押してください（入力はタブレットに残っています）",
@@ -174,7 +177,7 @@ var T = {
   mstDrive:"基準・日あたり：{p} の協豊管理シート（{m} に届いた分）", mstBuilt:"基準・日あたり：{p} の協豊管理シート", mstOld:"⚠ この日の週の基準・日あたりがまだ届いていません。{p} の数を出しています（管理シート作成ツールでその週のExcelを作ると届きます）", mstFile:"⚠ 基準・日あたり：このファイルの中の数（{p}）。Wi-Fiにつながると新しい数を読みます" },
  id:{ shared:"Sudah dibagikan ke semua perangkat", pending:"{n} belum terkirim (otomatis dikirim saat Wi-Fi tersambung)", notShared:"Belum dibagikan", clrAll:"* Input hari ini terhapus di semua perangkat", notOk:"Ada angka yang belum di-OK. Tekan OK atau C dulu", hasData:"Hari ada data", clrLbl:"Hapus", items:"barang", cleared:"Sudah dihapus", lsNg:"Browser ini tidak menyimpan input (hilang jika ditutup). Buka dengan Chrome", nth:". ", date:"Tanggal", tablet:"Nama tablet", now:"Lokasi sekarang", total:"Total", box:"box", pcs:"pcs", place:"Lokasi",
   add:"OK", zero:"Konfirmasi 0 box", close:"Tutup", back:"Kembali ke daftar", next:"Barang berikut ▶", search:"Ketik nomor punggung atau scan kanban",
-  notyet:"Belum dicek", done:"Sudah dicek", low:"Kurang dari standar", all:"Semua", std:"Standar", perday:"Per hari",
+  notyet:"Belum dicek", done:"Sudah dicek", low:"Kurang dari standar", short:"Kurang dari per hari", shortTag:"Kurang 1 hari", all:"Semua", std:"Standar", perday:"Per hari",
   std1:"① Ketuk barang (atau scan kanban)  ② Masukkan jumlah, \"OK\" → lanjut palet berikut, \"OK\" (contoh: 6, 4 → total 10)  ③ Selesai, tekan \"Kembali ke daftar\"  ④ Lokasi lain: ketuk barang yang sama dan tambah  ⑤ Stok kosong: \"0\" lalu \"OK\"  ⑥ Selesai, tekan \"Kirim\"",
   send:"📤 Kirim", sending:"Mengirim…", unsent:"Belum dikirim", sentAt:"Terkirim", changed:"Data berubah setelah dikirim. Kirim lagi",
   offline:"Tidak terhubung Wi-Fi. Hubungkan lalu tekan \"Kirim\" lagi (data tetap tersimpan di tablet)",
@@ -189,7 +192,7 @@ var T = {
   mstDrive:"Standar/per hari: lembar {p} (diterima {m})", mstBuilt:"Standar/per hari: lembar {p}", mstOld:"⚠ Standar minggu ini belum datang. Menampilkan angka {p}", mstFile:"⚠ Standar/per hari: angka di file ini ({p}). Angka baru dibaca saat Wi-Fi tersambung" },
  tl:{ shared:"Naibahagi na sa lahat ng device", pending:"{n} hindi pa naipadala (awtomatikong ipapadala kapag may Wi-Fi)", notShared:"Hindi pa naibahagi", clrAll:"* Mabubura ang input ng araw na ito sa lahat ng device", notOk:"May bilang na hindi pa na-OK. Pindutin ang OK o C muna", hasData:"May datos", clrLbl:"Burahin", items:"item", cleared:"Nabura na", lsNg:"Hindi nase-save ang input sa browser na ito (mawawala kapag isinara). Buksan sa Chrome", nth:". ", date:"Petsa", tablet:"Pangalan ng tablet", now:"Kasalukuyang lugar", total:"Kabuuan", box:"kahon", pcs:"piraso", place:"Lugar",
   add:"OK", zero:"Kumpirmahin 0 kahon", close:"Isara", back:"Bumalik sa listahan", next:"Susunod ▶", search:"I-type ang numero o i-scan ang kanban",
-  notyet:"Hindi pa nasuri", done:"Nasuri na", low:"Mas mababa sa pamantayan", all:"Lahat", std:"Pamantayan", perday:"Bawat araw",
+  notyet:"Hindi pa nasuri", done:"Nasuri na", low:"Mas mababa sa pamantayan", short:"Mas mababa sa bawat araw", shortTag:"Kulang sa 1 araw", all:"Lahat", std:"Pamantayan", perday:"Bawat araw",
   std1:"① I-tap ang item (o i-scan ang kanban)  ② Ilagay ang bilang, \"OK\" → sunod na pallet, \"OK\" (hal.: 6, 4 → kabuuang 10)  ③ Kapag tapos, \"Bumalik sa listahan\"  ④ Ibang lugar: i-tap ulit ang item at idagdag  ⑤ Walang stock: \"0\" at \"OK\"  ⑥ Kapag tapos, \"Ipadala\"",
   send:"📤 Ipadala", sending:"Ipinapadala…", unsent:"Hindi pa naipadala", sentAt:"Naipadala", changed:"Nagbago ang input pagkatapos ipadala. Ipadala ulit",
   offline:"Walang Wi-Fi. Kumonekta at pindutin ulit ang \"Ipadala\" (naka-save pa rin sa tablet)",
@@ -204,7 +207,7 @@ var T = {
   mstDrive:"Pamantayan/bawat araw: sheet ng {p} (natanggap {m})", mstBuilt:"Pamantayan/bawat araw: sheet ng {p}", mstOld:"⚠ Wala pa ang pamantayan ng linggong ito. Ipinapakita ang {p}", mstFile:"⚠ Pamantayan/bawat araw: bilang sa file na ito ({p}). Babasahin ang bago kapag may Wi-Fi" },
  en:{ shared:"Shared with all devices", pending:"{n} not sent (sent automatically when Wi-Fi connects)", notShared:"Not shared yet", clrAll:"* This day's input is deleted on all devices", notOk:"A number is not confirmed. Press OK or C first", hasData:"Days with data", clrLbl:"Delete", items:"items", cleared:"Cleared", lsNg:"This browser does not keep input (it is lost when closed). Open it in Chrome", nth:". ", date:"Date", tablet:"Tablet name", now:"Current place", total:"Total", box:"box", pcs:"pcs", place:"Place",
   add:"OK", zero:"Confirm 0 box", close:"Close", back:"Back to list", next:"Next item ▶", search:"Type part code or scan kanban",
-  notyet:"Not checked", done:"Checked", low:"Below standard", all:"All", std:"Std", perday:"Per day",
+  notyet:"Not checked", done:"Checked", low:"Below standard", short:"Below per day", shortTag:"< 1 day", all:"All", std:"Std", perday:"Per day",
   std1:"① Tap an item (or scan the kanban)  ② Enter the count, \"OK\" → next pallet, \"OK\" (e.g. 6, 4 → total 10)  ③ When done, \"Back to list\"  ④ Another place: tap the same item and add  ⑤ No stock: \"0\" and \"OK\"  ⑥ When finished, \"Send\"",
   send:"📤 Send", sending:"Sending…", unsent:"Not sent yet", sentAt:"Sent", changed:"Input changed after sending. Send again",
   offline:"No Wi-Fi. Connect and press \"Send\" again (input is kept on this tablet)",
@@ -305,29 +308,33 @@ function fetchMaster(){ if(!cfg.gas||navigator.onLine===false) return;
     if(!j||!j.ok||!j.weeks) return; var sig=JSON.stringify(j.weeks); if(MASTER&&JSON.stringify(MASTER.weeks)===sig) return;
     MASTER={ weeks:j.weeks, at:Date.now() }; try{ localStorage.setItem(MKEY,JSON.stringify(MASTER)); }catch(e){}
     applyMaster(); render(); if(M) paintIn(); }).catch(function(){}); }
+// 日あたり数より少ない（在庫が1日分もない）＝赤のあんどん
+function isShort(it,t){ return t!=null&&it.perDay!=null&&t<it.perDay; }
+function isLow(it,t){ return t!=null&&it.std!=null&&t<it.std; }
 function render(){
   applyMaster(); paintMaster();
   paintStatic();
   // タブ
   $("tabs").innerHTML=DATA.sheets.map(function(sh,i){
-    var n=sh.items.filter(function(it){ return totalOf(key(sh,it))!=null; }).length;
-    return '<button class="tab'+(i===cur?' sel':'')+'" data-i="'+i+'">'+esc(sh.name)+'<small>'+n+' / '+sh.items.length+'</small></button>'; }).join("");
+    var n=sh.items.filter(function(it){ return totalOf(key(sh,it))!=null; }).length, rn=sh.items.filter(function(it){ return isShort(it,totalOf(key(sh,it))); }).length;
+    return '<button class="tab'+(i===cur?' sel':'')+'" data-i="'+i+'">'+esc(sh.name)+(rn?'<span class="redN">'+rn+'</span>':'')+'<small>'+n+' / '+sh.items.length+'</small></button>'; }).join("");
   Array.prototype.forEach.call($("tabs").children,function(b){ b.onclick=function(){ cur=+b.getAttribute("data-i"); filt="all"; render(); }; });
-  var sh=DATA.sheets[cur], c=[0,0,0];
-  sh.items.forEach(function(it){ var t=totalOf(key(sh,it)); if(t==null) c[0]++; else { c[1]++; if(it.std!=null&&t<it.std) c[2]++; } });
-  $("lamps").innerHTML=[["notyet","l0",c[0]],["done","l1",c[1]],["low","l2",c[2]],["all","",sh.items.length]].map(function(a){
+  var sh=DATA.sheets[cur], c=[0,0,0,0];
+  sh.items.forEach(function(it){ var t=totalOf(key(sh,it)); if(t==null) c[0]++; else { c[1]++; if(isLow(it,t)) c[2]++; if(isShort(it,t)) c[3]++; } });
+  $("lamps").innerHTML=[["notyet","l0",c[0]],["done","l1",c[1]],["low","l2",c[2]],["short","l3",c[3]],["all","",sh.items.length]].map(function(a){
     return '<div class="lamp '+a[1]+(filt===a[0]?' sel':'')+'" data-f="'+a[0]+'"><b>'+a[2]+'</b>'+L(a[0])+'</div>'; }).join("");
   Array.prototype.forEach.call($("lamps").children,function(d){ d.onclick=function(){ filt=d.getAttribute("data-f"); render(); }; });
   // 一覧
   var q=norm($("q").value);
   $("list").innerHTML=sh.items.map(function(it,i){
     var k=key(sh,it), t=totalOf(k), cls="it";
-    if(t!=null){ cls+=(it.std!=null&&t<it.std)?" low":" done"; }
-    var show = filt==="all" || (filt==="notyet"&&t==null) || (filt==="done"&&t!=null) || (filt==="low"&&t!=null&&it.std!=null&&t<it.std);
+    var sht=isShort(it,t);
+    if(t!=null){ cls+=sht?" short":(isLow(it,t)?" low":" done"); }
+    var show = filt==="all" || (filt==="notyet"&&t==null) || (filt==="done"&&t!=null) || (filt==="low"&&isLow(it,t)) || (filt==="short"&&sht);
     if(q&&norm(it.seban).indexOf(q)<0&&q.indexOf(norm(it.seban))<0) show=false;
     if(!show) return "";
     var vs=(st.entries[k]||[]).map(function(e){ return e.box; }).join(", ");
-    return '<div class="'+cls+(hitKey===k?' hit':'')+(M&&M.si===cur&&M.ii===i?' cur':'')+'" data-i="'+i+'"><div class="sb">'+esc(it.seban)+(vs?'<span class="vs">'+esc(vs)+'</span>':'')+'</div>'+
+    return '<div class="'+cls+(hitKey===k?' hit':'')+(M&&M.si===cur&&M.ii===i?' cur':'')+'" data-i="'+i+'"><div class="sb">'+esc(it.seban)+(vs?'<span class="vs">'+esc(vs)+'</span>':'')+(sht?'<span class="shortTag">'+esc(L("shortTag"))+'</span>':'')+'</div>'+
       '<div class="tot">'+(t==null?'<span style="color:#aaa">－</span>':t)+'<small>'+(t==null?L("notyet"):L("total")+'（'+L("box")+'）')+'</small></div>'+
       '<div class="sub">'+esc(it.loc||"")+(it.std!=null?'　'+L("std")+' '+it.std+L("box"):'')+(it.perDay!=null?'　'+L("perday")+' '+it.perDay:'')+'</div></div>';
   }).join("");
