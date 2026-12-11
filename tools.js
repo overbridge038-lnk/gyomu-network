@@ -9,7 +9,7 @@
      「新しい版があります」と表示されます
    ========================================================= */
 
-var SITE_VER = '2026-12-11m';
+var SITE_VER = '2026-12-11n';
 
 /* GitHub Pages の場所（各ツールのリポジトリはここの下にある） */
 var BASE = 'https://overbridge038-lnk.github.io/';
@@ -66,12 +66,12 @@ var AREAS = [
   { id: 'shukka', icon: '🚚', name: '出荷場',
     names: { id: 'Pengiriman', tl: 'Shipping', en: 'Shipping' },
     x: 850, y: 210, w: 120, h: 320,
-    tools: ['gohin', 'shukka-more-view', 'gohin-fts', 'sekisai', 'hayami', 'tsumitsuke', 'shukka-more-auto', 'rinkan-yama', 'shogo-matome', 'ticket-shogo', 'furidashi', 'kanri-sheet'],
+    tools: ['gohin', 'hojuu-yobidashi', 'shukka-more-view', 'gohin-fts', 'sekisai', 'hayami', 'tsumitsuke', 'shukka-more-auto', 'rinkan-yama', 'shogo-matome', 'ticket-shogo', 'furidashi', 'kanri-sheet'],
     /* フォルダー（2026-12-11・ユーザー決定）。パネルで折りたたんで見せる。tools の並びがフォルダー内の並び。num:true は①②…の番号を名前の前に出す。
        フォルダーに入っていないツール（長押しで移したもの）は、フォルダーの下にそのまま並ぶ。 */
     folders: [
       { id: 'shukka-pick', icon: '🧺', name: '集荷場', names: { id: 'Area Pengambilan', tl: 'Pickup Area', en: 'Pickup Area' },
-        tools: ['gohin', 'shukka-more-view'] },
+        tools: ['gohin', 'hojuu-yobidashi', 'shukka-more-view'] },
       { id: 'shukka-fts', icon: '🏷️', name: 'ＦＴＳ集荷場', names: { id: 'Area Pengambilan FTS', tl: 'FTS Pickup Area', en: 'FTS Pickup Area' },
         tools: ['gohin-fts', 'sekisai'] },
       { id: 'shukka-kj1', icon: '🗂️', name: '現場工務①', names: { id: 'Teknik Lapangan ①', tl: 'Field Engineering ①', en: 'Field Engineering ①' }, num: true,
@@ -133,6 +133,11 @@ var TOOLS = [
     desc: 'パレット・ストアの在庫数を入力',
     names: { id: 'Hitung Stok', tl: 'Bilang ng Stock', en: 'Stock Count' },
     file: 'tools/zaiko-count.html', ver: '2026-12-10c' },
+
+  { id: 'hojuu-yobidashi', icon: '🔔', name: '部品供給 呼び出し',
+    desc: '部品が少なくなったらボタンを押してリフトマンを呼ぶ。リフトマンの端末は音と全面の点滅で知らせ、「行きます」「届けた」で記録',
+    names: { id: 'Panggilan Suplai Part', tl: 'Tawag sa Supply ng Parts', en: 'Parts Supply Call' },
+    file: BASE + 'syuuka-hojuu-yobidashi/', ver: '2026-12-08y' },
 
   { id: 'gohin-fts', icon: '🛡️', name: '誤品照合システム（FTS）',
     desc: 'FTS向けの誤品照合',
