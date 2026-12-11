@@ -87,7 +87,7 @@ details summary{cursor:pointer;color:var(--accent);font-size:13px}
 <body>
 <header class="app">
   <h1 id="ttl">オーダーチケット照合</h1>
-  <span class="ver">ver 2026-12-11c</span>
+  <span class="ver">ver 2026-12-11d</span>
   <span class="sp"></span>
   <span class="lang" id="lang"></span>
   <a href="../index.html">← 五和業務ツール</a>
@@ -161,7 +161,7 @@ details summary{cursor:pointer;color:var(--accent);font-size:13px}
    ・読んだ瞬間に「何便・何時発・どのルート」を作業者へ大きく表示
    ・全部そろったか、便ごとに残りを見える化（あんどん）
    ========================================================= */
-const VER = "2026-12-11c";
+const VER = "2026-12-11d";
 const DB = "ticketShogo";
 const F_DATA = "チケット照合_データ.json";
 const F_MARKS = "チケット照合_確認記録.json";
@@ -744,8 +744,22 @@ $("btnXlsx").onclick = () => {
 
 /* ---------- 入力（ハンディ・キーボード型リーダー対応） ---------- */
 const scan = $("scan");
-scan.addEventListener("keydown", e => {
-  if (e.key === "Enter"){ e.preventDefault(); const v = scan.value; scan.value = ""; if (v.trim()) onScan(v); }
+let autoT1 = null, autoT2 = null;
+function submitScan(){
+  clearTimeout(autoT1); clearTimeout(autoT2);
+  const v = scan.value; scan.value = "";
+  if (v.trim()) onScan(v);
+}
+scan.addEventListener("keydown", e => { if (e.key === "Enter"){ e.preventDefault(); submitScan(); } });
+// リーダーが Enter を送らなくても、読み取りが終わったら（入力が少し止まったら）自動で確定する
+//  ・チケットのQRとして読めたら 0.4秒で自動確定
+//  ・読めない文字でも 1.5秒止まったら確定して「形式がちがいます」を出す（手入力の途中で消えないよう、短すぎるものは除く）
+scan.addEventListener("input", () => {
+  clearTimeout(autoT1); clearTimeout(autoT2);
+  const v = scan.value;
+  if (!v.trim()) return;
+  if (parseTicket(v)) autoT1 = setTimeout(submitScan, 400);
+  else if (v.trim().length >= 12) autoT2 = setTimeout(submitScan, 1500);
 });
 // いつも読み取り欄にカーソルを置く（設定欄などを触っているときは除く）
 function keepFocus(){
