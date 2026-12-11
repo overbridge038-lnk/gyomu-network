@@ -106,7 +106,7 @@ body.printing .comments{margin-top:4px;line-height:1.4}
 </head>
 <body>
 <header class="app">
-  <h1>積み付け表 作成ツール<span style="font-size:.6em;font-weight:400;opacity:.75;margin-left:.4em;white-space:nowrap">ver 2026-12-11</span></h1>
+  <h1>積み付け表 作成ツール<span style="font-size:.6em;font-weight:400;opacity:.75;margin-left:.4em;white-space:nowrap">ver 2026-12-11b</span></h1>
   <span class="src" id="srcName">タイムライン早見表（Excel）を読み込んでください</span>
 </header>
 
@@ -569,6 +569,19 @@ function renderRelayTbl(){
    ドライブ共有用のファイルは「🎫 チケット照合用ファイルを保存」で作ります。 */
 const TICKET_DB = "ticketShogo";
 function tkOpen(){ return new Promise((res, rej) => { const q = indexedDB.open(TICKET_DB, 1); q.onupgradeneeded = () => q.result.createObjectStore("kv"); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); }); }
+async function tkGet(key){ const db = await tkOpen(); return new Promise((res, rej) => { const r = db.transaction("kv").objectStore("kv").get(key); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }); }
+// 新しい月のデータを入れても、それより前の日（90日以内）は残す（照合ツールのカレンダーで遡れるように）
+async function tkMergeHistory(newD){
+  try{
+    const oldD = await tkGet("data");
+    if (!oldD || !oldD.orders) return newD;
+    const minNew = newD.orders.reduce((m, o) => o.rDate < m ? o.rDate : m, "99999999");
+    const dt = new Date(Date.now() - 90 * 86400000), p = n => String(n).padStart(2, "0");
+    const lim = `${dt.getFullYear()}${p(dt.getMonth()+1)}${p(dt.getDate())}`;
+    const keep = oldD.orders.filter(o => o.rDate < minNew && o.rDate >= lim);
+    return keep.length ? Object.assign({}, newD, { orders: keep.concat(newD.orders) }) : newD;
+  }catch(e){ return newD; }
+}
 async function tkPut(key, val){ const db = await tkOpen(); return new Promise((res, rej) => { const t = db.transaction("kv", "readwrite"); t.objectStore("kv").put(val, key); t.oncomplete = () => res(); t.onerror = () => rej(t.error); }); }
 function ticketPackage(){
   const keep = ORDERS.filter(o => o.route && o.rDate && o.code0 !== "CUT");
@@ -580,7 +593,7 @@ function ticketPackage(){
 }
 async function saveTicketData(){
   try{
-    const pkg = ticketPackage();
+    const pkg = await tkMergeHistory(ticketPackage());
     await tkPut("data", pkg);
     const el = document.getElementById("srcName");
     el.textContent += "　／　🎫 チケット照合用に保存しました（" + pkg.orders.length + "件）";
@@ -591,7 +604,7 @@ async function saveTicketData(){
 }
 document.getElementById("btnTicket").onclick = async () => {
   if (!ORDERS.length){ alert("先に早見表を読み込んでください"); return; }
-  const pkg = ticketPackage();
+  const pkg = await tkMergeHistory(ticketPackage());
   const text = JSON.stringify(pkg);
   const name = "チケット照合_データ.json";
   try{

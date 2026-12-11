@@ -59,7 +59,7 @@ button:disabled{opacity:.4}
 #binTabs button.done.on{outline:3px solid var(--accent)}
 #binTabs button.late{border-color:var(--ng)}
 #missing{font-size:14px;line-height:1.8}
-#missing .chip{display:inline-block;border:1px solid var(--ng);background:#ffebe9;border-radius:14px;padding:1px 10px;margin:2px 4px 2px 0;white-space:nowrap}
+#missing .chip{cursor:pointer;font-size:14px;font-family:inherit;color:var(--ink);display:inline-block;border:1px solid var(--ng);background:#ffebe9;border-radius:14px;padding:1px 10px;margin:2px 4px 2px 0;white-space:nowrap}
 #missing .all{color:var(--ok);font-weight:bold;font-size:20px}
 /* 積み付け表ふうの一覧 */
 .tbox{overflow:auto;max-height:60vh}
@@ -76,6 +76,9 @@ table.tt td.c.stop{background:#d3d3d3;text-decoration:line-through}
 table.tt td.c.zero{background:#e6e6e6;color:#777}
 table.tt td.c.zero::after{content:" 0件";font-size:11px}
 table.tt td.c.unk{outline:2px dashed #d8b400;outline-offset:-3px}
+#toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:#1f2328;color:#fff;border-radius:8px;padding:10px 16px;font-size:15px;z-index:9;display:flex;gap:14px;align-items:center;box-shadow:0 2px 10px rgba(0,0,0,.4)}
+#toast button{background:#fff;color:#1f2328;border-color:#fff}
+#hint{font-size:12px;color:var(--sub);margin:2px 0}
 details summary{cursor:pointer;color:var(--accent);font-size:13px}
 .tools button{margin:3px 4px 3px 0}
 #syncState{font-size:12px;color:var(--sub)}
@@ -84,11 +87,12 @@ details summary{cursor:pointer;color:var(--accent);font-size:13px}
 <body>
 <header class="app">
   <h1 id="ttl">オーダーチケット照合</h1>
-  <span class="ver">ver 2026-12-11b</span>
+  <span class="ver">ver 2026-12-11c</span>
   <span class="sp"></span>
   <span class="lang" id="lang"></span>
   <a href="../index.html">← 五和業務ツール</a>
 </header>
+<div id="toast" class="hidden"></div>
 <main>
   <div class="card" id="andon"></div>
 
@@ -103,10 +107,15 @@ details summary{cursor:pointer;color:var(--accent);font-size:13px}
 
   <div class="card hidden" id="board">
     <div class="row">
-      <label><span id="lblDay"></span> <select id="day"></select></label>
+      <button id="dayPrev" class="sec" title="前の日">◀</button>
+      <label><span id="lblDay"></span> <input type="date" id="day" style="font-size:16px;padding:5px 8px;border:1px solid #aab4be;border-radius:6px"></label>
+      <button id="dayNext" class="sec" title="次の日">▶</button>
+      <span id="dayInfo" style="font-size:12px;color:var(--sub)"></span>
+      <button id="btnXlsx" class="sec" style="margin-left:auto">📊 この日をExcelで出力（A4・1枚）</button>
       <label id="routeWrap" class="hidden"><span id="lblRoute"></span> <select id="route"></select></label>
     </div>
     <div class="row" id="binTabs"></div>
+    <div id="hint"></div>
     <div id="missing"></div>
   </div>
 
@@ -152,7 +161,7 @@ details summary{cursor:pointer;color:var(--accent);font-size:13px}
    ・読んだ瞬間に「何便・何時発・どのルート」を作業者へ大きく表示
    ・全部そろったか、便ごとに残りを見える化（あんどん）
    ========================================================= */
-const VER = "2026-12-11b";
+const VER = "2026-12-11c";
 const DB = "ticketShogo";
 const F_DATA = "チケット照合_データ.json";
 const F_MARKS = "チケット照合_確認記録.json";
@@ -166,19 +175,19 @@ const I18N = {
   ja:{ ttl:"オーダーチケット照合", scan:"チケットのQRを読み取ってください", ok:"OK 読み込みました", dup:"もう読み込み済みです", ng:"早見表にありません",
        bad:"QRの形式がちがいます", stop:"納入停止(STOP)のオーダーです", bin:"便", dep:"発", route:"ルート", left:"あと", done:"全部そろいました",
        missing:"まだ手元にないチケット", day:"日付", routeL:"ルート", dest:"納入先", grid:"一覧（○＝読み込み済み）", tools:"設定・同期・ファイル",
-       zero:"0件発注のオーダーです（チケットなし）", nodata:"照合用データがありません。「積み付け表 作成ツール」で早見表を読み込んでください。", ord:"オーダー", count:"枚" },
+       zero:"0件発注のオーダーです（チケットなし）", zeroHint:"かんばんリストで0件だったオーダーは、タップすると0件になります", zeroDone:"0件にしました", undo:"元に戻す", nodayData:"この日のデータはありません", xlsx:"この日をExcelで出力（A4・1枚）", nodata:"照合用データがありません。「積み付け表 作成ツール」で早見表を読み込んでください。", ord:"オーダー", count:"枚" },
   id:{ ttl:"Pencocokan Tiket Order", scan:"Pindai QR tiket", ok:"OK Terbaca", dup:"Sudah dipindai", ng:"Tidak ada di tabel",
        bad:"Format QR salah", stop:"Pesanan STOP (pengiriman dihentikan)", bin:"Trip", dep:"Berangkat", route:"Rute", left:"Sisa", done:"Semua tiket lengkap",
        missing:"Tiket yang belum ada", day:"Tanggal", routeL:"Rute", dest:"Tujuan", grid:"Daftar (○ = sudah dipindai)", tools:"Pengaturan・Sinkron・File",
-       zero:"Order 0 lembar (tanpa tiket)", nodata:"Data belum ada. Muat tabel di \"Alat Tabel Muat\" terlebih dahulu.", ord:"Order", count:"lembar" },
+       zero:"Order 0 lembar (tanpa tiket)", zeroHint:"Jika di daftar kanban 0 lembar, ketuk untuk menjadikannya 0", zeroDone:"Dijadikan 0", undo:"Batalkan", nodayData:"Tidak ada data pada hari ini", xlsx:"Ekspor hari ini ke Excel (A4, 1 lembar)", nodata:"Data belum ada. Muat tabel di \"Alat Tabel Muat\" terlebih dahulu.", ord:"Order", count:"lembar" },
   tl:{ ttl:"Pagtutugma ng Order Ticket", scan:"I-scan ang QR ng ticket", ok:"OK Na-scan", dup:"Na-scan na ito", ng:"Wala sa talahanayan",
        bad:"Mali ang format ng QR", stop:"STOP na order (hinto ang paghahatid)", bin:"Biyahe", dep:"Alis", route:"Ruta", left:"Natitira", done:"Kumpleto na ang lahat ng ticket",
        missing:"Mga ticket na wala pa", day:"Petsa", routeL:"Ruta", dest:"Destinasyon", grid:"Listahan (○ = na-scan na)", tools:"Setting・Sync・File",
-       zero:"0 ang order (walang ticket)", nodata:"Walang data. I-load muna ang talahanayan sa \"Tool ng Loading Table\".", ord:"Order", count:"piraso" },
+       zero:"0 ang order (walang ticket)", zeroHint:"Kung 0 sa kanban list, i-tap para gawing 0", zeroDone:"Ginawang 0", undo:"I-undo", nodayData:"Walang data sa araw na ito", xlsx:"I-export ang araw na ito sa Excel (A4, 1 pahina)", nodata:"Walang data. I-load muna ang talahanayan sa \"Tool ng Loading Table\".", ord:"Order", count:"piraso" },
   en:{ ttl:"Order Ticket Check", scan:"Scan the ticket QR", ok:"OK Scanned", dup:"Already scanned", ng:"Not in the table",
        bad:"Wrong QR format", stop:"STOP order (delivery stopped)", bin:"Trip", dep:"Departs", route:"Route", left:"Left", done:"All tickets are here",
        missing:"Tickets not yet here", day:"Date", routeL:"Route", dest:"Destination", grid:"List (○ = scanned)", tools:"Settings・Sync・Files",
-       zero:"Zero-quantity order (no ticket)", nodata:"No data yet. Load the schedule in the Loading Table tool first.", ord:"Order", count:"pcs" }
+       zero:"Zero-quantity order (no ticket)", zeroHint:"If the kanban list shows 0, tap it to set it to 0", zeroDone:"Set to 0", undo:"Undo", nodayData:"No data for this day", xlsx:"Export this day to Excel (A4, 1 page)", nodata:"No data yet. Load the schedule in the Loading Table tool first.", ord:"Order", count:"pcs" }
 };
 let LANG = (() => { try{ return localStorage.getItem("ticketLang") || "ja"; }catch(e){ return "ja"; } })();
 const T = k => (I18N[LANG] && I18N[LANG][k]) || I18N.ja[k] || k;
@@ -205,9 +214,18 @@ const nowIso = () => new Date().toISOString();
 const timeJa = iso => { const d = new Date(iso), p = n => String(n).padStart(2,"0"); return `${p(d.getMonth()+1)}/${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`; };
 const isOn = k => !!(MARKS[k] && MARKS[k].on);
 // 受注データ（TXT）での状態： zero＝0件発注（チケットなし）／ ok＝枚数あり ／ unk＝受注データにない（まだ分からない）
-const qstate = k => { const q = QTY.qty[k]; return q === undefined ? "unk" : (q === 0 ? "zero" : "ok"); };
+const qstate = k => { if (MARKS[k] && MARKS[k].z) return "zero"; const q = QTY.qty[k]; return q === undefined ? "unk" : (q === 0 ? "zero" : "ok"); };
 const needTicket = o => o.code0 !== "STOP" && qstate(keyOf(o)) !== "zero";
 
+// 新しい月のデータを入れても、それより前の日（90日以内）のデータは残す（カレンダーで遡れるように）
+function mergeHistory(oldD, newD){
+  if (!oldD || !newD) return newD;
+  const minNew = newD.orders.reduce((m, o) => o.rDate < m ? o.rDate : m, "99999999");
+  const dt = new Date(Date.now() - 90 * 86400000), p = n => String(n).padStart(2, "0");
+  const lim = `${dt.getFullYear()}${p(dt.getMonth()+1)}${p(dt.getDate())}`;
+  const keep = oldD.orders.filter(o => o.rDate < minNew && o.rDate >= lim);
+  return keep.length ? Object.assign({}, newD, { orders: keep.concat(newD.orders) }) : newD;
+}
 function setData(d){
   DATA = d;
   IDX = new Map();
@@ -263,7 +281,7 @@ function onScan(raw){
   if (o.code0 === "STOP"){
     showNotice("warn", `<div class="st">⚠ ${esc(T("stop"))}</div>${big}`); beep("warn"); render(); return;
   }
-  if (qstate(k) === "zero"){
+  if (qstate(k) === "zero" && !(MARKS[k] && MARKS[k].z)){
     showNotice("warn", `<div class="st">⚠ ${esc(T("zero"))}</div>${big}`); beep("warn"); render(); return;
   }
   if (isOn(k)){
@@ -271,11 +289,12 @@ function onScan(raw){
     showNotice("warn", `<div class="st">⚠ ${esc(T("dup"))}</div>${big}<div class="prog">${esc(timeJa(m.t))}　${esc(m.dev || "")}</div>`);
     beep("warn"); render(); return;
   }
-  MARKS[k] = { t: nowIso(), dev: $("devName").value || "端末", on: true };
+  const wasZero = !!(MARKS[k] && MARKS[k].z);
+  MARKS[k] = { t: nowIso(), dev: $("devName").value || "端末", on: true, z: false };
   persistMarks();
   const pr = binProgress(o.route, o.day || o.rDate, o.bin);
   const prog = pr.left === 0 ? `✅ ${T("bin")} ${o.bin}：${T("done")}（${pr.got}/${pr.total}）` : `${T("bin")} ${o.bin}：${pr.got}/${pr.total}　${T("left")} ${pr.left} ${T("count")}`;
-  showNotice("ok", `<div class="st">○ ${esc(T("ok"))}</div>${big}<div class="prog">${esc(prog)}</div>`);
+  showNotice("ok", `<div class="st">○ ${esc(T("ok"))}</div>${big}<div class="prog">${esc(prog)}</div>${wasZero ? `<div class="prog">⚠ 0件にしていましたが、チケットがあったので○にしました</div>` : ""}`);
   beep("ok"); render();
 }
 
@@ -288,7 +307,7 @@ function initSelection(){
   const rs = routes();
   if (!rs.includes(ST.route)) ST.route = rs.includes("TST2F10") ? "TST2F10" : (rs[0] || "");
   const ds = daysOf(ST.route);
-  if (!ds.includes(ST.day)){
+  if (!ST.day){
     const d = new Date(), p = n => String(n).padStart(2,"0");
     const today = `${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}`;
     ST.day = ds.find(x => x >= today) || ds[ds.length-1] || "";
@@ -312,6 +331,7 @@ function renderStatic(){
   $("lblRoute").textContent = T("routeL");
   $("sumGrid").textContent = T("grid");
   $("sumTools").textContent = "⚙ " + T("tools");
+  $("btnXlsx").textContent = "📊 " + T("xlsx");
   $("lang").innerHTML = [["ja","日本語"],["id","Indonesia"],["tl","Tagalog"],["en","English"]].map(([c,n]) => `<button data-l="${c}" class="${c===LANG?"on":""}">${n}</button>`).join("");
   $("lang").querySelectorAll("button").forEach(b => b.onclick = () => { LANG = b.dataset.l; try{ localStorage.setItem("ticketLang", LANG); }catch(e){} renderStatic(); render(true); });
 }
@@ -347,7 +367,10 @@ function render(keepNotice){
   $("routeWrap").classList.toggle("hidden", rs.length < 2);
   $("route").innerHTML = rs.map(r => `<option ${r === ST.route ? "selected" : ""}>${esc(r)}</option>`).join("");
   const ds = daysOf(ST.route);
-  $("day").innerHTML = ds.map(d => `<option value="${d}" ${d === ST.day ? "selected" : ""}>${d.slice(0,4)}/${dayLabel(d)}</option>`).join("");
+  const iso = d => d ? d.slice(0,4) + "-" + d.slice(4,6) + "-" + d.slice(6,8) : "";
+  $("day").value = iso(ST.day);
+  if (ds.length){ $("day").min = iso(ds[0]); $("day").max = iso(ds[ds.length-1]); }
+  $("dayInfo").textContent = ds.length ? `${dayLabel(ST.day)}　（データ：${ds[0].slice(4,6)}/${ds[0].slice(6,8)}〜${ds[ds.length-1].slice(4,6)}/${ds[ds.length-1].slice(6,8)}）` : "";
   // 便タブ
   const bs = binsOf(ST.route, ST.day);
   const nowStr = (() => { const d = new Date(), p = n => String(n).padStart(2,"0"); return `${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}${p(d.getHours())}${p(d.getMinutes())}`; })();
@@ -362,9 +385,12 @@ function render(keepNotice){
   const need = new Map();
   for (const o of DATA.orders) if (o.route === ST.route && o.rDate === ST.day && o.bin === ST.bin && needTicket(o)){ const k = keyOf(o); if (!isOn(k)) need.set(k, o); }
   const ms = [...need.values()].sort((a,b) => (a.dst + a.dstK + a.uke + a.oSeq).localeCompare(b.dst + b.dstK + b.uke + b.oSeq));
-  $("missing").innerHTML = ms.length
-    ? `<b>${esc(T("missing"))}（${esc(T("bin"))} ${esc(ST.bin)}・${ms.length}）</b><br>` + ms.map(o => `<span class="chip">${esc(o.dstName)} ${esc(o.dstK)}-${esc(o.uke)}　${esc(ordLabel(o))}</span>`).join("")
+  $("hint").textContent = ms.length ? "👆 " + T("zeroHint") : "";
+  $("missing").innerHTML = !bs.length ? `<b>${esc(T("nodayData"))}</b>`
+    : ms.length
+    ? `<b>${esc(T("missing"))}（${esc(T("bin"))} ${esc(ST.bin)}・${ms.length}）</b><br>` + ms.map(o => `<button type="button" class="chip" data-k="${esc(keyOf(o))}">${esc(o.dstName)} ${esc(o.dstK)}-${esc(o.uke)}　${esc(ordLabel(o))}</button>`).join("")
     : `<span class="all">✅ ${esc(T("bin"))} ${esc(ST.bin)}：${esc(T("done"))}</span>`;
+  $("missing").querySelectorAll("button.chip").forEach(c => c.onclick = () => setZero(c.dataset.k));
   renderGrid(bs);
 }
 
@@ -403,10 +429,37 @@ function renderGrid(bs){
   // ○のついたセルをタップ → 取り消し（まちがえて読んだときだけ。手で○をつけることはできない）
   $("grid").querySelectorAll("td.on").forEach(td => td.onclick = () => {
     const k = td.dataset.k;
-    if (confirm("この○を取り消しますか？\n" + td.textContent.replace(" ○", "") + "\n（まちがって読んだときだけ）")){
-      MARKS[k] = { t: nowIso(), dev: $("devName").value || "端末", on: false };
+    if (confirm("この○を取り消しますか？\n" + td.textContent.replace(" ○", "").replace(" 0件", "") + "\n（まちがって読んだときだけ）")){
+      MARKS[k] = { t: nowIso(), dev: $("devName").value || "端末", on: false, z: false };
       persistMarks(); render(true);
     }
+  });
+  $("grid").querySelectorAll("td.zero").forEach(td => td.onclick = () => {
+    const k = td.dataset.k;
+    if (MARKS[k] && MARKS[k].z && confirm("この0件を取り消しますか？\n" + td.textContent.replace(" 0件", ""))){
+      MARKS[k] = { t: nowIso(), dev: $("devName").value || "端末", on: false, z: false };
+      persistMarks(); render(true);
+    }
+  });
+}
+
+/* ---------- 0件にする（かんばんリストで0件だったオーダーを、手元にない一覧からタップ） ---------- */
+let toastTimer = null;
+function toast(msg, undoFn){
+  const t = $("toast");
+  t.innerHTML = `<span>${esc(msg)}</span>` + (undoFn ? `<button id="toastUndo">${esc(T("undo"))}</button>` : "");
+  t.classList.remove("hidden");
+  if (undoFn) $("toastUndo").onclick = () => { undoFn(); t.classList.add("hidden"); };
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.add("hidden"), 7000);
+}
+function setZero(k){
+  const o = (IDX.get(k) || [])[0]; if (!o) return;
+  const prev = MARKS[k];
+  MARKS[k] = { t: nowIso(), dev: $("devName").value || "端末", on: false, z: true };
+  persistMarks(); render(true);
+  toast(`${T("zeroDone")}：${o.dstName} ${o.dstK}-${o.uke}　${ordLabel(o)}`, () => {
+    MARKS[k] = { t: nowIso(), dev: $("devName").value || "端末", on: false, z: false };
+    persistMarks(); render(true);
   });
 }
 
@@ -422,7 +475,7 @@ function mergeMarks(remote){
     if (!cur || new Date(m.t) > new Date(cur.t)){ MARKS[k] = m; changed = true; }
   }
   // 60日より古い記録は消す
-  const lim = Date.now() - 60 * 86400000;
+  const lim = Date.now() - 90 * 86400000;
   for (const k of Object.keys(MARKS)) if (new Date(MARKS[k].t).getTime() < lim) delete MARKS[k];
   return changed;
 }
@@ -441,7 +494,7 @@ async function syncNow(){
     if ((await dirHandle.queryPermission({ mode:"readwrite" })) !== "granted"){ syncMsg = "ドライブとの同期：フォルダーの許可が必要です（⚙の「今すぐ同期」を押す）"; renderAndon(); return; }
     // ① 照合用データ（新しいほうを使う）
     const d = await readJson(dirHandle, F_DATA);
-    if (d && d.kind === "ticket-data" && (!DATA || new Date(d.createdAt) > new Date(DATA.createdAt))){ setData(d); await dbPut("data", d); }
+    if (d && d.kind === "ticket-data" && (!DATA || new Date(d.createdAt) > new Date(DATA.createdAt))){ const m = mergeHistory(DATA, d); setData(m); await dbPut("data", m); }
     else if (DATA && (!d || new Date(DATA.createdAt) > new Date(d.createdAt))){ await writeJson(dirHandle, F_DATA, Object.assign({ kind:"ticket-data", v:1 }, DATA)); }
     // ①-2 受注データ（0件発注の情報）
     const q = await readJson(dirHandle, F_QTY);
@@ -479,7 +532,7 @@ $("fileData").onchange = async e => {
   try{
     const d = JSON.parse(await f.text());
     if (d.kind !== "ticket-data") throw new Error("照合用データのファイルではありません");
-    setData(d); await dbPut("data", d); syncMsg = "照合用データを読み込みました（" + d.orders.length + "件）"; render();
+    const m = mergeHistory(DATA, d); setData(m); await dbPut("data", m); syncMsg = "照合用データを読み込みました（" + m.orders.length + "件・前の月までのデータは残しています）"; render();
   }catch(err){ alert("読み込めませんでした： " + err.message); }
   e.target.value = "";
 };
@@ -548,6 +601,147 @@ $("fileQty").onchange = async e => {
   e.target.value = "";
 };
 
+
+/* =========================================================
+   Excel出力（A4・1枚）：選んだ日の一覧（○・0件つき）を .xlsx にする
+   外部ライブラリなし・オフラインで動く（zipは無圧縮で自作）
+   ========================================================= */
+const CRC_T = (() => { const t = new Uint32Array(256); for (let n = 0; n < 256; n++){ let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+function crc32(u8){ let c = 0xFFFFFFFF; for (let i = 0; i < u8.length; i++) c = CRC_T[(c ^ u8[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
+function zipStore(files){   // files: [{name, data(Uint8Array)}]
+  const enc = new TextEncoder(), parts = [], cen = [];
+  let off = 0;
+  const u16 = n => [n & 255, (n >> 8) & 255], u32 = n => [n & 255, (n >>> 8) & 255, (n >>> 16) & 255, (n >>> 24) & 255];
+  for (const f of files){
+    const nm = enc.encode(f.name), crc = crc32(f.data), sz = f.data.length;
+    const lh = new Uint8Array([0x50,0x4b,0x03,0x04, ...u16(20), ...u16(0x0800), ...u16(0), ...u16(0), ...u16(0x21), ...u32(crc), ...u32(sz), ...u32(sz), ...u16(nm.length), ...u16(0)]);
+    parts.push(lh, nm, f.data);
+    cen.push(new Uint8Array([0x50,0x4b,0x01,0x02, ...u16(20), ...u16(20), ...u16(0x0800), ...u16(0), ...u16(0), ...u16(0x21), ...u32(crc), ...u32(sz), ...u32(sz), ...u16(nm.length), ...u16(0), ...u16(0), ...u16(0), ...u16(0), ...u32(0), ...u32(off)]), nm);
+    off += lh.length + nm.length + sz;
+  }
+  let cs = 0; for (const c of cen) cs += c.length;
+  const end = new Uint8Array([0x50,0x4b,0x05,0x06, ...u16(0), ...u16(0), ...u16(files.length), ...u16(files.length), ...u32(cs), ...u32(off), ...u16(0)]);
+  const all = [...parts, ...cen, end]; let tot = 0; for (const a of all) tot += a.length;
+  const out = new Uint8Array(tot); let q = 0; for (const a of all){ out.set(a, q); q += a.length; }
+  return out;
+}
+const xe = v => String(v == null ? "" : v).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const colName = i => { let s = ""; i++; while (i > 0){ const m = (i - 1) % 26; s = String.fromCharCode(65 + m) + s; i = Math.floor((i - 1) / 26); } return s; };
+
+function buildDayRows(){
+  const x = DATA.orders.filter(o => o.route === ST.route && o.rDate === ST.day);
+  const bs = binsOf(ST.route, ST.day);
+  const groups = new Map();
+  for (const o of x){ const gk = [o.dst,o.dstK,o.uke,o.sup,o.supK,o.supS].join("|"); if (!groups.has(gk)) groups.set(gk, { o0:o, cells:{} }); (groups.get(gk).cells[o.bin] = groups.get(gk).cells[o.bin] || []).push(o); }
+  const rows = [...groups.values()].sort((a,b) => { const A=a.o0, B=b.o0; return (A.dst+A.dstK+A.uke+A.sup).localeCompare(B.dst+B.dstK+B.uke+B.sup); });
+  for (const g of rows){ g.depth = 1; for (const b in g.cells){ g.cells[b].sort((a,c) => (a.oDate+a.oSeq).localeCompare(c.oDate+c.oSeq)); g.depth = Math.max(g.depth, g.cells[b].length); } }
+  return { bs, rows };
+}
+
+function buildXlsx(){
+  const { bs, rows } = buildDayRows();
+  const NC = 3 + bs.length;                       // 列数
+  const last = colName(NC - 1);
+  const cells = [];                                // rows[r] = [{c, v, s}]
+  const merges = [];
+  const R = [];                                    // 行ごとのセル配列
+  const add = (r, c, v, s) => { (R[r] = R[r] || []).push({ c, v, s }); };
+  // 見出し部
+  add(1, 0, "オーダーチケット確認表", 7); merges.push(`A1:${last}1`);
+  const dt = new Date(+ST.day.slice(0,4), +ST.day.slice(4,6)-1, +ST.day.slice(6,8));
+  add(2, 0, `日付：${ST.day.slice(0,4)}/${dayLabel(ST.day)}　　ルート：${ST.route}　　出力：${timeJa(nowIso())}　${$("devName").value || ""}`, 8); merges.push(`A2:${last}2`);
+  add(3, 0, "名称", 1); add(3, 1, "納入先", 1); add(3, 2, "仕入先", 1);
+  bs.forEach((b, i) => add(3, 3 + i, `便 ${b}`, 1));
+  add(4, 0, "出発", 1); merges.push(`A4:C4`);
+  add(5, 0, "確認（読込/必要）", 1); merges.push(`A5:C5`);
+  bs.forEach((b, i) => {
+    const o = DATA.orders.find(o => o.route === ST.route && o.rDate === ST.day && o.bin === b);
+    const pr = binProgress(ST.route, ST.day, b);
+    add(4, 3 + i, mdhm(o ? o.dep : ""), 1);
+    add(5, 3 + i, `${pr.got}/${pr.total}` + (pr.total && pr.left === 0 ? " ✓" : ""), pr.total && pr.left === 0 ? 4 : 10);
+  });
+  // 本体
+  let r = 6;
+  for (const g of rows){
+    const o = g.o0;
+    for (let i = 0; i < g.depth; i++){
+      if (i === 0){
+        add(r, 0, o.dstName, 2); add(r, 1, `${o.dst}-${o.dstK}-${o.uke}`, 3); add(r, 2, o.sup, 3);
+        if (g.depth > 1){ merges.push(`A${r}:A${r+g.depth-1}`, `B${r}:B${r+g.depth-1}`, `C${r}:C${r+g.depth-1}`); }
+      } else { add(r + 0, 0, "", 2); add(r, 1, "", 3); add(r, 2, "", 3); }
+      bs.forEach((b, bi) => {
+        const c = (g.cells[b] || [])[i];
+        let v = "", st = 9;
+        if (c){
+          const k = keyOf(c); v = ordLabel(c);
+          if (c.code0 === "STOP"){ st = 6; v += " STOP"; }
+          else if (qstate(k) === "zero"){ st = 5; v += " 0件"; }
+          else if (isOn(k)){ st = 4; v += " ○"; }
+        }
+        add(r, 3 + bi, v, st);
+      });
+      r++;
+    }
+  }
+  const lastRow = r - 1;
+  add(r + 1, 0, "○＝チケットを読み込み済み（緑）　0件＝チケットなし（灰色）　空欄＝まだ手元にない／該当なし", 8); merges.push(`A${r+1}:${last}${r+1}`);
+  // sheet xml
+  let sx = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><sheetViews><sheetView workbookViewId="0"/></sheetViews><sheetFormatPr defaultRowHeight="18"/>`;
+  sx += `<cols><col min="1" max="1" width="16" customWidth="1"/><col min="2" max="2" width="12" customWidth="1"/><col min="3" max="3" width="8" customWidth="1"/>`;
+  if (bs.length) sx += `<col min="4" max="${3 + bs.length}" width="${Math.max(13, Math.floor(60 / bs.length))}" customWidth="1"/>`;
+  sx += `</cols><sheetData>`;
+  for (let i = 1; i < R.length; i++){
+    if (!R[i]) continue;
+    const ht = i === 1 ? 26 : 19;
+    sx += `<row r="${i}" ht="${ht}" customHeight="1">`;
+    for (const c of R[i].sort((a,b) => a.c - b.c)){
+      const ref = colName(c.c) + i;
+      sx += c.v === "" ? `<c r="${ref}" s="${c.s}"/>` : `<c r="${ref}" s="${c.s}" t="inlineStr"><is><t xml:space="preserve">${xe(c.v)}</t></is></c>`;
+    }
+    sx += `</row>`;
+  }
+  sx += `</sheetData>`;
+  if (merges.length) sx += `<mergeCells count="${merges.length}">${merges.map(m => `<mergeCell ref="${m}"/>`).join("")}</mergeCells>`;
+  sx += `<printOptions horizontalCentered="1"/><pageMargins left="0.4" right="0.4" top="0.5" bottom="0.5" header="0.2" footer="0.2"/><pageSetup paperSize="9" orientation="portrait" fitToWidth="1" fitToHeight="1"/></worksheet>`;
+  const font = (extra) => `<font>${extra}<sz val="11"/><name val="Meiryo"/></font>`;
+  const styles = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
+<fonts count="6">${font("")}${font("<b/>")}${font("<b/><color rgb=\"FF1A7F37\"/>")}${font("<color rgb=\"FF777777\"/>")}${font("<strike/>")}${`<font><b/><sz val="16"/><name val="Meiryo"/></font>`}</fonts>
+<fills count="6"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFF2F2F2"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFB6F0C3"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFE6E6E6"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFD3D3D3"/></patternFill></fill></fills>
+<borders count="2"><border><left/><right/><top/><bottom/><diagonal/></border><border><left style="thin"><color auto="1"/></left><right style="thin"><color auto="1"/></right><top style="thin"><color auto="1"/></top><bottom style="thin"><color auto="1"/></bottom><diagonal/></border></borders>
+<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>
+<cellXfs count="11">
+<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>
+<xf numFmtId="0" fontId="1" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
+<xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment horizontal="left" vertical="center"/></xf>
+<xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
+<xf numFmtId="0" fontId="2" fillId="3" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
+<xf numFmtId="0" fontId="3" fillId="4" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
+<xf numFmtId="0" fontId="4" fillId="5" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
+<xf numFmtId="0" fontId="5" fillId="0" borderId="0" xfId="0" applyFont="1"/>
+<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>
+<xf numFmtId="0" fontId="0" fillId="0" borderId="1" xfId="0" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
+<xf numFmtId="0" fontId="1" fillId="0" borderId="1" xfId="0" applyFont="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center"/></xf>
+</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`;
+  const enc = new TextEncoder();
+  const F = (name, text) => ({ name, data: enc.encode(text) });
+  return zipStore([
+    F("[Content_Types].xml", `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>`),
+    F("_rels/.rels", `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`),
+    F("xl/workbook.xml", `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="${xe(ST.day.slice(4,6) + "-" + ST.day.slice(6,8))}" sheetId="1" r:id="rId1"/></sheets></workbook>`),
+    F("xl/_rels/workbook.xml.rels", `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`),
+    F("xl/styles.xml", styles),
+    F("xl/worksheets/sheet1.xml", sx)
+  ]);
+}
+$("btnXlsx").onclick = () => {
+  if (!DATA || !binsOf(ST.route, ST.day).length){ alert(T("nodayData")); return; }
+  const bytes = buildXlsx();
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([bytes], { type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }));
+  a.download = `チケット確認_${ST.day.slice(0,4)}-${ST.day.slice(4,6)}-${ST.day.slice(6,8)}_${ST.route}.xlsx`;
+  a.click();
+};
+
 /* ---------- 入力（ハンディ・キーボード型リーダー対応） ---------- */
 const scan = $("scan");
 scan.addEventListener("keydown", e => {
@@ -562,7 +756,14 @@ setInterval(keepFocus, 800);
 document.addEventListener("click", e => { if (!e.target.closest("input,select,button,summary,details,td.on")) scan.focus(); });
 // 画面キーボードは普通は出さない（⌨で出す）
 $("btnKbd").onclick = () => { scan.inputMode = scan.inputMode === "none" ? "text" : "none"; scan.blur(); scan.focus(); };
-$("day").onchange = () => { ST.day = $("day").value; ST.bin = ""; render(true); };
+$("day").onchange = () => { ST.day = $("day").value.replace(/-/g, ""); ST.bin = ""; render(true); };
+function stepDay(dir){
+  const ds = daysOf(ST.route); if (!ds.length) return;
+  const nx = dir > 0 ? ds.find(d => d > ST.day) : [...ds].reverse().find(d => d < ST.day);
+  if (nx){ ST.day = nx; ST.bin = ""; render(true); }
+}
+$("dayPrev").onclick = () => stepDay(-1);
+$("dayNext").onclick = () => stepDay(1);
 $("route").onchange = () => { ST.route = $("route").value; ST.day = ""; ST.bin = ""; render(true); };
 $("devName").onchange = () => { try{ localStorage.setItem("ticketDev", $("devName").value); }catch(e){} };
 
