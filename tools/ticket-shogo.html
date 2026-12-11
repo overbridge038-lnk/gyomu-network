@@ -42,7 +42,7 @@ button:disabled{opacity:.4}
 #camBar{position:absolute;left:0;right:0;bottom:0;display:flex;gap:8px;justify-content:space-between;align-items:center;padding:8px;background:linear-gradient(transparent,rgba(0,0,0,.7))}
 #camBar button{font-size:18px;padding:10px 14px}
 #camMsg{color:#fff;font-size:13px;flex:1;text-align:center}
-#btnCam{font-size:22px}
+#btnCam,#btnSnd{font-size:22px}
 /* 作業者への表示（大きく・色で分かる） */
 #notice{border-radius:10px;padding:16px 20px;margin-top:10px;border:4px solid #8c959f;background:#eef2f6;min-height:150px}
 #notice.ok{border-color:var(--ok);background:#dafbe1}
@@ -98,7 +98,7 @@ details summary{cursor:pointer;color:var(--accent);font-size:13px}
 <body>
 <header class="app">
   <h1 id="ttl">オーダーチケット照合</h1>
-  <span class="ver">ver 2026-12-11h</span>
+  <span class="ver">ver 2026-12-11i</span>
   <span class="sp"></span>
   <span class="lang" id="lang"></span>
   <a href="../index.html">← 五和業務ツール</a>
@@ -112,6 +112,7 @@ details summary{cursor:pointer;color:var(--accent);font-size:13px}
       <input id="scan" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" inputmode="none">
       <button id="btnKbd" class="sec" title="">⌨</button>
       <button id="btnCam" class="sec" title="">📷</button>
+      <button id="btnSnd" class="sec" title="">🔊</button>
     </div>
     <div id="scanLabel"></div>
     <div id="camBox"><video id="camVideo" playsinline muted></video><div id="camFrame"></div>
@@ -176,7 +177,7 @@ details summary{cursor:pointer;color:var(--accent);font-size:13px}
    ・読んだ瞬間に「何便・何時発・どのルート」を作業者へ大きく表示
    ・全部そろったか、便ごとに残りを見える化（あんどん）
    ========================================================= */
-const VER = "2026-12-11h";
+const VER = "2026-12-11i";
 const DB = "ticketShogo";
 const F_DATA = "チケット照合_データ.json";
 const F_MARKS = "チケット照合_確認記録.json";
@@ -259,16 +260,35 @@ function parseTicket(raw){
 }
 
 /* ---------- 読み取り ---------- */
-function beep(kind){
+/* ---------- 音で知らせる（OK・注意・NG）----------
+   OK＝高い「ピッ」（短く1回）／注意＝中くらいの「ピーピー」（2回）／NG＝低くて長い「ブーッ」（大きめ）。
+   AudioContext は1つを使い回し、最初に画面を触ったとき（📷・入力欄など）に解除する。🔊/🔇で入り切り（端末ごとに覚える）。 */
+let AC = null, SOUND = (() => { try{ return localStorage.getItem("ticketSound") !== "off"; }catch(e){ return true; } })();
+function audioUnlock(){
   try{
-    const ac = new (window.AudioContext || window.webkitAudioContext)();
-    const o = ac.createOscillator(), g = ac.createGain();
-    o.connect(g); g.connect(ac.destination);
-    o.frequency.value = kind === "ok" ? 1200 : kind === "warn" ? 700 : 300;
-    g.gain.value = 0.15;
-    o.start(); o.stop(ac.currentTime + (kind === "ok" ? 0.12 : kind === "warn" ? 0.3 : 0.6));
+    if (!AC) AC = new (window.AudioContext || window.webkitAudioContext)();
+    if (AC.state === "suspended") AC.resume();
   }catch(e){}
 }
+["pointerdown", "keydown", "touchstart"].forEach(ev => document.addEventListener(ev, audioUnlock, { passive:true }));
+function tone(freq, start, dur, type, vol){
+  const o = AC.createOscillator(), g = AC.createGain(), t0 = AC.currentTime + start;
+  o.type = type; o.frequency.value = freq; o.connect(g); g.connect(AC.destination);
+  g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(vol, t0 + 0.01);
+  g.gain.setValueAtTime(vol, t0 + dur - 0.03); g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  o.start(t0); o.stop(t0 + dur + 0.02);
+}
+function beep(kind){
+  try{ navigator.vibrate && navigator.vibrate(kind === "ok" ? 60 : kind === "warn" ? [120, 80, 120] : [400]); }catch(e){}
+  if (!SOUND) return;
+  try{
+    audioUnlock(); if (!AC) return;
+    if (kind === "ok") tone(1500, 0, 0.14, "sine", 0.5);
+    else if (kind === "warn"){ tone(900, 0, 0.16, "square", 0.25); tone(900, 0.24, 0.16, "square", 0.25); }
+    else tone(180, 0, 0.8, "sawtooth", 0.45);
+  }catch(e){}
+}
+function renderSoundBtn(){ const b = $("btnSnd"); if (b){ b.textContent = SOUND ? "🔊" : "🔇"; b.title = SOUND ? "音：入" : "音：切"; } }
 function binProgress(route, day, bin){
   const x = DATA.orders.filter(o => o.route === route && o.rDate === day && o.bin === bin && needTicket(o));
   const keys = new Set(x.map(keyOf));
@@ -850,6 +870,8 @@ function keepFocus(){
 setInterval(keepFocus, 800);
 document.addEventListener("click", e => { if (!e.target.closest("input,select,button,summary,details,td.on")) scan.focus(); });
 // 画面キーボードは普通は出さない（⌨で出す）
+$("btnSnd").onclick = () => { SOUND = !SOUND; try{ localStorage.setItem("ticketSound", SOUND ? "on" : "off"); }catch(e){} renderSoundBtn(); if (SOUND){ beep("ok"); } };
+renderSoundBtn();
 /* ---------- タブレットのカメラで読む（シャッターなし・QRが画面に入ったら自動） ----------
    端末の QR 読み取り機能（BarcodeDetector・Android の Chrome など）を使う。ない端末は jsQR をネットから読む（つながっているとき）。
    前・うしろの切りかえあり。同じQRは2.5秒あけて読み直す（二重読み防止）。 */
@@ -897,7 +919,6 @@ async function camStart(){
           if (val !== camLast.v || now - camLast.t > 2500){
             camLast = { v:val, t:now };
             const f = $("camFrame"); f.classList.add("hit"); setTimeout(() => f.classList.remove("hit"), 500);
-            try{ navigator.vibrate && navigator.vibrate(60); }catch(e){}
             onScan(val);
           } else camLast.t = now;
         }
