@@ -111,7 +111,7 @@ body.printing .comments{margin-top:4px;line-height:1.4}
 </head>
 <body>
 <header class="app">
-  <h1>積み付け表 作成ツール<span style="font-size:.6em;font-weight:400;opacity:.75;margin-left:.4em;white-space:nowrap">ver 2026-12-11c</span></h1>
+  <h1>積み付け表 作成ツール<span style="font-size:.6em;font-weight:400;opacity:.75;margin-left:.4em;white-space:nowrap">ver 2026-12-11d</span></h1>
   <span class="src" id="srcName">タイムライン早見表（Excel）を読み込んでください</span>
 </header>
 
@@ -597,17 +597,37 @@ function ticketPackage(){
       oDate:o.oDate, oSeq:o.oSeq, code0:o.code0, route:o.route, bin:o.bin, rDate:o.rDate, dep:o.dep, recv:o.recv, r1:o.r1 }))
   };
 }
+function tkGasCfg(){
+  for (const k of ["ticketGasCfg", "shukkaAutoGas", "shukkaMoreViewCfg", "sangoZaikoCfg"]){
+    try{ const c = JSON.parse(localStorage.getItem(k) || "null"); if (c && c.gas && c.key) return c; }catch(e){}
+  }
+  return null;
+}
+// Apps Script（Googleドライブ）へ送る：タブレットはここから受け取る
+async function tkPushGas(pkg){
+  const c = tkGasCfg(); if (!c) return { st:"none" };
+  try{
+    const r = await (await fetch(c.gas, { method:"POST", headers:{ "Content-Type":"text/plain;charset=utf-8" }, body: JSON.stringify({ key:c.key, app:"ticket", part:"data", body:pkg }) })).json();
+    if (r.ok) return { st:"ok", kept: !!r.kept };
+    return { st:"ng", why: r.err === "key" ? "合言葉がちがいます" : r.err === "app" ? "Apps Script が古い版です（追加が必要）" : (r.err || "応答エラー") };
+  }catch(e){ return { st:"ng", why:e.message }; }
+}
+function tkSetMsg(done, text){ const m = document.getElementById("tkMsg"); m.textContent = text; m.className = done ? "tkmsg done" : "tkmsg"; }
 async function saveTicketData(){
   try{
     const pkg = await tkMergeHistory(ticketPackage());
     await tkPut("data", pkg);
     const el = document.getElementById("srcName");
     el.textContent += "　／　🎫 チケット照合用に保存しました（" + pkg.orders.length + "件）";
+    const g = await tkPushGas(pkg);
+    if (g.st === "ok"){ tkSetMsg(true, g.kept ? "☁ ドライブにはもっと新しいデータがあるので、そのまま残しました" : "✅ ドライブへ自動で送りました。タブレットはつながると自動で受け取ります（ファイル保存は不要です）"); }
+    else if (g.st === "ng"){ tkSetMsg(false, "⚠ ドライブへ自動で送れませんでした（" + g.why + "）。オレンジのボタンでファイルを保存して、Googleドライブに入れてね！"); }
   }catch(e){
     const el = document.getElementById("srcName");
     el.textContent += "　／　⚠ チケット照合用の保存に失敗： " + e.message;
   }
 }
+if (tkGasCfg()) tkSetMsg(true, "☁ 早見表を読み込むと、ドライブへ自動で送ります（ファイル保存はバックアップ用）");
 document.getElementById("btnTicket").onclick = async () => {
   if (!ORDERS.length){ alert("先に早見表を読み込んでください"); return; }
   const pkg = await tkMergeHistory(ticketPackage());

@@ -9,7 +9,7 @@
      「新しい版があります」と表示されます
    ========================================================= */
 
-var SITE_VER = '2026-12-11e';
+var SITE_VER = '2026-12-11f';
 
 /* GitHub Pages の場所（各ツールのリポジトリはここの下にある） */
 var BASE = 'https://overbridge038-lnk.github.io/';
@@ -180,12 +180,12 @@ var TOOLS = [
 
   { id: 'tsumitsuke', icon: '🧱', name: '積み付け表 作成ツール',
     desc: 'タイムライン早見表から便ごとの積み付け表を作って印刷',
-    file: 'tools/tsumitsuke.html', ver: '2026-12-11c' },
+    file: 'tools/tsumitsuke.html', ver: '2026-12-11d' },
 
   { id: 'ticket-shogo', icon: '🎫', name: 'オーダーチケット照合',
     desc: 'チケットのQRを読んで○をつけ、全部そろったか便ごとに確認。読んだ瞬間に「何便・何時発」を作業者へ表示',
     names: { id: 'Pencocokan Tiket Order', tl: 'Pagtutugma ng Order Ticket', en: 'Order Ticket Check' },
-    file: 'tools/ticket-shogo.html', ver: '2026-12-11d' },
+    file: 'tools/ticket-shogo.html', ver: '2026-12-11e' },
 
   { id: 'shogo-matome', icon: '🧮', name: '照合結果まとめ',
     desc: '誤品照合・ハンディの照合をドライブから自動で読み、日付・時間を選んで未処置NGを見つける',

@@ -87,7 +87,7 @@ details summary{cursor:pointer;color:var(--accent);font-size:13px}
 <body>
 <header class="app">
   <h1 id="ttl">オーダーチケット照合</h1>
-  <span class="ver">ver 2026-12-11d</span>
+  <span class="ver">ver 2026-12-11e</span>
   <span class="sp"></span>
   <span class="lang" id="lang"></span>
   <a href="../index.html">← 五和業務ツール</a>
@@ -135,6 +135,7 @@ details summary{cursor:pointer;color:var(--accent);font-size:13px}
       </div>
       <div style="margin-top:6px">
         <button id="btnDir" class="sec">📁 ドライブのフォルダーを選ぶ（PC）</button>
+        <button id="btnGasData" class="sec">☁ 照合用データをドライブへ送る</button>
         <button id="btnSync" class="sec">🔄 今すぐ同期</button>
         <button id="btnQty" class="sec">📥 受注データ（TXT）を読み込む（毎日）</button>
         <button id="btnLoadData" class="sec">📥 照合用データを読み込む（ファイル）</button>
@@ -161,7 +162,7 @@ details summary{cursor:pointer;color:var(--accent);font-size:13px}
    ・読んだ瞬間に「何便・何時発・どのルート」を作業者へ大きく表示
    ・全部そろったか、便ごとに残りを見える化（あんどん）
    ========================================================= */
-const VER = "2026-12-11d";
+const VER = "2026-12-11e";
 const DB = "ticketShogo";
 const F_DATA = "チケット照合_データ.json";
 const F_MARKS = "チケット照合_確認記録.json";
@@ -354,6 +355,7 @@ function renderAndon(){
     }
   }
   if (syncMsg) it.push(`<div class="item info">${esc(syncMsg)}</div>`);
+  if (gasMsg) it.push(`<div class="item ${gasMsg.startsWith("⚠") ? "warn" : "info"}">${esc(gasMsg)}</div>`);
   $("andon").innerHTML = it.join("");
 }
 
@@ -487,7 +489,8 @@ async function writeJson(dir, name, obj){
   const fh = await dir.getFileHandle(name, { create:true });
   const w = await fh.createWritable(); await w.write(JSON.stringify(obj)); await w.close();
 }
-function scheduleSync(ms){ if (!dirHandle) return; clearTimeout(syncTimer); syncTimer = setTimeout(syncNow, ms); }
+function scheduleSync(ms){ clearTimeout(syncTimer); syncTimer = setTimeout(syncAll, ms); }
+async function syncAll(){ if (dirHandle) await syncNow(); await gasSync(); }
 async function syncNow(){
   if (!dirHandle){ return; }
   try{
@@ -512,6 +515,68 @@ async function syncNow(){
     syncMsg = "⚠ ドライブと同期できません： " + e.message + "（この端末には保存されています）"; renderAndon();
   }
 }
+/* ---------- Apps Script（Googleドライブ）での同期：タブレットはこちら ----------
+   接続先は表紙 ⚙ で入れた URL・合言葉（shukkaAutoGas など）をそのまま使う。
+   ドライブには マイドライブ直下の「チケット照合_データ.json」「チケット照合_確認記録.json」「チケット照合_受注.json」ができる
+   （PCでフォルダーを選んで同期しているファイルと同じもの）。 */
+function gasCfg(){
+  for (const k of ["ticketGasCfg", "shukkaAutoGas", "shukkaMoreViewCfg", "sangoZaikoCfg"]){
+    try{ const c = JSON.parse(localStorage.getItem(k) || "null"); if (c && c.gas && c.key) return c; }catch(e){}
+  }
+  return null;
+}
+async function gasGet(c, qs){ const r = await fetch(c.gas + "?key=" + encodeURIComponent(c.key) + "&app=ticket&" + qs); return r.json(); }
+async function gasPost(c, obj){
+  const r = await fetch(c.gas, { method:"POST", headers:{ "Content-Type":"text/plain;charset=utf-8" }, body: JSON.stringify(Object.assign({ key:c.key, app:"ticket" }, obj)) });
+  return r.json();
+}
+let gasSeen = { data:0, marks:0, qty:0 }, gasPushAt = "", gasBusy = false, gasMsg = "";
+async function gasSync(){
+  const c = gasCfg();
+  if (!c){ gasMsg = ""; return; }
+  if (gasBusy) return;
+  gasBusy = true;
+  try{
+    const m = await gasGet(c, "part=meta");
+    if (!m.ok) throw new Error(m.err === "key" ? "合言葉がちがいます" : m.err === "app" ? "Apps Script が古い版です（チケット用の追加が必要）" : (m.err || "応答エラー"));
+    if (m.data && m.data !== gasSeen.data){                       // 照合用データ（月1回、PCが送る）
+      const r = await gasGet(c, "part=data");
+      if (r.ok && r.body && r.body.kind === "ticket-data"){
+        if (!DATA || new Date(r.body.createdAt) > new Date(DATA.createdAt)){ const mm = mergeHistory(DATA, r.body); setData(mm); await dbPut("data", mm); }
+        gasSeen.data = r.mtime;
+      }
+    }
+    if (m.qty && m.qty !== gasSeen.qty){                          // 受注データ（0件の情報）
+      const r = await gasGet(c, "part=qty");
+      if (r.ok && r.body && r.body.qty){ mergeQty(r.body); await dbPut("qty", QTY); gasSeen.qty = r.mtime; }
+    }
+    const dirty = Object.values(MARKS).some(x => x.t > gasPushAt); // ○・0件：この端末の新しい分があれば送る（返事は合わさった結果）
+    if (dirty){
+      const t0 = nowIso();
+      const r = await gasPost(c, { part:"marks", body:{ kind:"ticket-marks", v:1, marks: MARKS } });
+      if (!r.ok) throw new Error(r.err || "送れませんでした");
+      mergeMarks(r.body && r.body.marks); gasPushAt = t0; gasSeen.marks = r.mtime; await dbPut("gasPush", gasPushAt);
+    } else if (m.marks && m.marks !== gasSeen.marks){
+      const r = await gasGet(c, "part=marks");
+      if (r.ok && r.body){ mergeMarks(r.body.marks); gasSeen.marks = r.mtime; }
+    }
+    await dbPut("marks", MARKS);
+    gasMsg = "☁ ドライブと同期しました（" + timeJa(nowIso()) + "）";
+    render(true);
+  }catch(e){
+    gasMsg = "⚠ ドライブと同期できません： " + e.message + "（この端末には保存されています。つながったら自動で送ります）"; renderAndon();
+  }finally{ gasBusy = false; }
+}
+async function gasPushQty(){ const c = gasCfg(); if (!c || !QTY.loadedAt) return; try{ await gasPost(c, { part:"qty", body:{ kind:"ticket-qty", v:1, loadedAt: QTY.loadedAt, srcName: QTY.srcName, qty: QTY.qty } }); }catch(e){} }
+async function gasPushData(){
+  const c = gasCfg(); if (!c){ alert("Apps Script の URL・合言葉が入っていません（表紙の ⚙ で入れてください）"); return; }
+  if (!DATA){ alert("照合用データがありません"); return; }
+  try{ const r = await gasPost(c, { part:"data", body: Object.assign({ kind:"ticket-data", v:1 }, DATA), force:true }); syncMsg = r.ok ? "☁ 照合用データをドライブへ送りました" : "⚠ 送れませんでした： " + (r.err || ""); }
+  catch(e){ syncMsg = "⚠ 送れませんでした： " + e.message; }
+  renderAndon();
+}
+$("btnGasData").onclick = gasPushData;
+
 $("btnDir").onclick = async () => {
   if (!window.showDirectoryPicker){ alert("この端末ではフォルダーを選べません。ファイルの読み込み・書き出しをお使いください。"); return; }
   try{
@@ -522,7 +587,8 @@ $("btnDir").onclick = async () => {
 };
 $("btnSync").onclick = async () => {
   if (dirHandle){ try{ await dirHandle.requestPermission({ mode:"readwrite" }); }catch(e){} await syncNow(); }
-  else alert("先に「ドライブのフォルダーを選ぶ」でフォルダーを選んでください（PC）");
+  await gasSync();
+  if (!dirHandle && !gasCfg()) alert("同期先がありません。PCは「ドライブのフォルダーを選ぶ」、タブレットは表紙の ⚙ で Apps Script の URL・合言葉を入れてください");
 };
 
 /* ---------- ファイルでの受け渡し（タブレット用） ---------- */
@@ -596,7 +662,7 @@ $("fileQty").onchange = async e => {
     QTY = { loadedAt: at, srcName: names.join("・"), qty: Object.assign({}, QTY.qty, all) };
     await dbPut("qty", QTY);
     syncMsg = "受注データを読み込みました（" + Object.keys(all).length + "オーダー・うち0件発注 " + Object.values(all).filter(v => v === 0).length + "）";
-    render(true); scheduleSync(500);
+    render(true); await gasPushQty(); scheduleSync(500);
   }catch(err){ alert("読み込めませんでした： " + err.message); }
   e.target.value = "";
 };
@@ -791,7 +857,9 @@ $("devName").onchange = () => { try{ localStorage.setItem("ticketDev", $("devNam
   try{ const q = await dbGet("qty"); if (q && q.qty) QTY = q; }catch(e){}
   try{ dirHandle = (await dbGet("dir")) || null; }catch(e){ dirHandle = null; }
   render();
-  if (dirHandle){ syncNow(); setInterval(syncNow, 60000); }
+  try{ gasPushAt = (await dbGet("gasPush")) || ""; }catch(e){}
+  syncAll(); setInterval(syncAll, 60000);
+  window.addEventListener("online", () => scheduleSync(500));
   scan.focus();
   // 言語を切り替えたとき、表示中のお知らせは作り直さない（次の読み取りから切り替わる）
   window.__ticket = { parseTicket, onScan, keyOf, get marks(){ return MARKS; } };   // 動作確認用
