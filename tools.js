@@ -9,7 +9,7 @@
      「新しい版があります」と表示されます
    ========================================================= */
 
-var SITE_VER = '2026-12-11l';
+var SITE_VER = '2026-12-11m';
 
 /* GitHub Pages の場所（各ツールのリポジトリはここの下にある） */
 var BASE = 'https://overbridge038-lnk.github.io/';
@@ -57,7 +57,7 @@ var AREAS = [
 
   { id: 'store', icon: '🗄️', name: 'ストア',
     names: { id: 'Gudang', tl: 'Store', en: 'Store' },
-    x: 670, y: 210, w: 150, h: 130, tools: ['zaiko-count'] },
+    x: 670, y: 210, w: 150, h: 130, tools: ['zaiko-count', 'sango'] },
 
   { id: 'kojo', icon: '🏭', name: '工場レイアウト',
     names: { id: 'Tata Letak Pabrik', tl: 'Layout ng Pabrika', en: 'Factory Layout' },
@@ -66,7 +66,19 @@ var AREAS = [
   { id: 'shukka', icon: '🚚', name: '出荷場',
     names: { id: 'Pengiriman', tl: 'Shipping', en: 'Shipping' },
     x: 850, y: 210, w: 120, h: 320,
-    tools: ['gohin', 'gohin-fts', 'sekisai', 'zaiko-count', 'shukka-more-auto', 'shukka-more-view', 'hayami', 'sango', 'furidashi', 'tsumitsuke', 'ticket-shogo', 'shogo-matome', 'rinkan-yama', 'kanri-sheet'] }
+    tools: ['gohin', 'shukka-more-view', 'gohin-fts', 'sekisai', 'hayami', 'tsumitsuke', 'shukka-more-auto', 'rinkan-yama', 'shogo-matome', 'ticket-shogo', 'furidashi', 'kanri-sheet'],
+    /* フォルダー（2026-12-11・ユーザー決定）。パネルで折りたたんで見せる。tools の並びがフォルダー内の並び。num:true は①②…の番号を名前の前に出す。
+       フォルダーに入っていないツール（長押しで移したもの）は、フォルダーの下にそのまま並ぶ。 */
+    folders: [
+      { id: 'shukka-pick', icon: '🧺', name: '集荷場', names: { id: 'Area Pengambilan', tl: 'Pickup Area', en: 'Pickup Area' },
+        tools: ['gohin', 'shukka-more-view'] },
+      { id: 'shukka-fts', icon: '🏷️', name: 'ＦＴＳ集荷場', names: { id: 'Area Pengambilan FTS', tl: 'FTS Pickup Area', en: 'FTS Pickup Area' },
+        tools: ['gohin-fts', 'sekisai'] },
+      { id: 'shukka-kj1', icon: '🗂️', name: '現場工務①', names: { id: 'Teknik Lapangan ①', tl: 'Field Engineering ①', en: 'Field Engineering ①' }, num: true,
+        tools: ['hayami', 'tsumitsuke', 'shukka-more-auto', 'rinkan-yama', 'shogo-matome'] },
+      { id: 'shukka-kj2', icon: '📝', name: '現場工務②', names: { id: 'Teknik Lapangan ②', tl: 'Field Engineering ②', en: 'Field Engineering ②' },
+        tools: ['ticket-shogo', 'furidashi', 'kanri-sheet'] }
+    ] }
 ];
 
 /* ---------------------------------------------------------
@@ -178,7 +190,8 @@ var TOOLS = [
     desc: '発注データ（CSV／PDF）から出荷数報告書を作って印刷。両方入れると突き合わせ',
     file: 'tools/shukka-houkoku.html', ver: '2026-11-17b' },
 
-  { id: 'tsumitsuke', icon: '🧱', name: '積み付け表 作成ツール',
+  { id: 'tsumitsuke', icon: '🧱', name: '早見表→積み付け表変換',
+    names: { id: 'Konversi Tabel Cepat → Tabel Muat', tl: 'Hayami → Tsumitsuke Conversion', en: 'Quick Table → Loading Table' },
     desc: 'タイムライン早見表から便ごとの積み付け表を作って印刷',
     file: 'tools/tsumitsuke.html', ver: '2026-12-11d' },
 

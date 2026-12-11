@@ -138,6 +138,19 @@
   .flowrow{display:flex;gap:6px;flex-wrap:wrap;padding:0 18px 8px}
   .flowrow .chip{font-size:11px}
 
+  .fold-h{display:flex;align-items:center;gap:14px;width:100%;min-height:72px;padding:14px 18px;border-radius:18px;border:1px solid var(--edge);
+          background:var(--glass2);color:var(--ink);font:inherit;font-size:20px;font-weight:700;text-align:left;cursor:pointer;flex-shrink:0}
+  .fold-h .fi{font-size:30px}.fold-h .fn{flex:1;min-width:0;text-wrap:balance}
+  .fold-h .fc{font-family:var(--mono);font-size:14px;padding:4px 12px;border-radius:99px;border:1px solid var(--edge);color:var(--sub)}
+  .fold-h .fa{font-size:20px;color:var(--sub);transition:transform .15s}
+  .fold.open>.fold-h{border-color:rgba(34,211,238,.55)}
+  .fold.open>.fold-h .fa{transform:rotate(90deg)}
+  .fold-b{display:none;flex-direction:column;gap:10px;padding:10px 0 6px 10px}
+  .fold.open>.fold-b{display:flex}
+  .fold-b a.card{padding:18px}
+  .fold-b .cnm{font-size:18px}.fold-b .cic{width:52px;height:52px;font-size:26px}
+  .folds{display:flex;flex-direction:column;gap:10px}
+  .num{font-family:var(--mono);color:#67e8f9;margin-right:4px}
   /* ---------- ツールカード ---------- */
   .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
   a.card{position:relative;display:flex;gap:14px;align-items:flex-start;padding:16px;border-radius:18px;
@@ -370,16 +383,34 @@ function isNew(t){ var v=curVer(t), o=seen[t.id]; return !o || (v!==o && v>o); }
 function areaTools(a){ return (a.tools||[]).map(function(id){ return TOOL[id]; }).filter(Boolean); }
 
 /* ================= ツールカード ================= */
-function card(x, areaId){
+var NUMS='①②③④⑤⑥⑦⑧⑨⑩⑪⑫';
+function card(x, areaId, num){
   var t=T[lang], other = nm(x)!==x.name;
   var st = savedSet[x.id]===undefined ? '' :
     '<span class="tag '+(savedSet[x.id]?'ok">● '+t.saved:'ng">○ '+t.unsaved)+'</span>';
   return '<a class="card" href="'+esc(x.file)+'" data-id="'+x.id+'" data-area="'+(areaId||'')+'" draggable="false">'+
     (isNew(x)?'<span class="badge">'+t.updBadge+' '+md(curVer(x))+'</span>':'')+
     '<div class="cic">'+(x.icon||'🛠️')+'</div><div>'+
-    '<div class="cnm">'+esc(nm(x))+'</div>'+
+    '<div class="cnm">'+(num?'<span class="num">'+NUMS.charAt(num-1)+'</span>':'')+esc(nm(x))+'</div>'+
     (other?'<div class="csub">'+esc(x.name)+'</div>':'<div class="cds">'+esc(x.desc)+'</div>')+
     '<div class="cmeta"><span class="tag">v'+curVer(x)+'</span>'+st+'</div></div></a>';
+}
+
+var openFold = {}; // エリアごとに開いているフォルダー（1つだけ開く）
+function folderHtml(a, list){
+  if(!a.folders || !a.folders.length) return null;
+  var used={}, h='';
+  a.folders.forEach(function(f){
+    var items=(f.tools||[]).map(function(id){ return TOOL[id]; }).filter(function(x){ return x && list.indexOf(x)>=0; });
+    if(!items.length) return;
+    items.forEach(function(x){ used[x.id]=1; });
+    var op = openFold[a.id]===f.id;
+    h+='<div class="fold'+(op?' open':'')+'" data-a="'+a.id+'" data-f="'+f.id+'"><button class="fold-h" type="button" aria-expanded="'+op+'">'+
+       '<span class="fi">'+f.icon+'</span><span class="fn">'+esc(nm(f))+'</span><span class="fc">'+items.length+'</span><span class="fa">▸</span></button>'+
+       '<div class="fold-b">'+items.map(function(x,i){ return card(x,a.id,f.num?i+1:0); }).join('')+'</div></div>';
+  });
+  list.forEach(function(x){ if(!used[x.id]) h+=card(x,a.id); });
+  return h;
 }
 
 /* ================= 工場マップ（連関図） ================= */
@@ -466,7 +497,7 @@ function renderList(){
     var list=areaTools(a); if(!list.length) return;
     list.forEach(function(x){ used[x.id]=1; });
     h+='<section class="sec"><h2><span class="bar"></span>'+a.icon+' '+esc(nm(a))+
-       '<span class="k">'+a.id.toUpperCase()+'</span></h2><div class="grid">'+list.map(function(x){ return card(x,a.id); }).join('')+'</div></section>';
+       '<span class="k">'+a.id.toUpperCase()+'</span></h2>'+(function(){ var fh=folderHtml(a,list); return fh!==null?'<div class="folds">'+fh+'</div>':'<div class="grid">'+list.map(function(x){ return card(x,a.id); }).join('')+'</div>'; })()+'</section>';
   });
   var rest=TOOLS.filter(function(x){ return !used[x.id]; });
   if(rest.length) h+='<section class="sec"><h2><span class="bar"></span>'+t.other+'</h2><div class="grid">'+rest.map(function(x){ return card(x,''); }).join('')+'</div></section>';
@@ -484,7 +515,7 @@ function renderPanel(){
     '<div class="s">'+(other?esc(a.name)+' · ':'')+list.length+' '+t.tools+'</div></div>'+
     '<button class="x" id="closeP" aria-label="close">×</button></div>'+
     '<div class="flowrow">'+ins.concat(outs).join('')+'</div>'+
-    '<div class="pb">'+(list.length?list.map(function(x){ return card(x,a.id); }).join(''):'<div class="empty-msg">'+t.emptyArea+'</div>')+'</div>';
+    '<div class="pb">'+(list.length?(folderHtml(a,list)!==null?folderHtml(a,list):list.map(function(x){ return card(x,a.id); }).join('')):'<div class="empty-msg">'+t.emptyArea+'</div>')+'</div>';
   p.classList.add('show'); p.setAttribute('aria-hidden','false');
   document.getElementById('scrim').classList.add('show');
 }
@@ -635,6 +666,10 @@ function toast(msg){
 document.addEventListener('click',function(e){
   var el;
   if(lp.fired && e.target.closest('a.card')){ e.preventDefault(); lp.fired=false; return; }
+  if((el=e.target.closest('.fold-h'))){ var fo=el.parentNode, aid=fo.getAttribute('data-a'), fid=fo.getAttribute('data-f'), was=fo.classList.contains('open');
+    [].forEach.call(fo.parentNode.querySelectorAll('.fold'),function(o){ o.classList.remove('open'); o.firstChild.setAttribute('aria-expanded','false'); });
+    if(!was){ fo.classList.add('open'); el.setAttribute('aria-expanded','true'); openFold[aid]=fid; try{ fo.scrollIntoView({block:'nearest',behavior:'smooth'}); }catch(_){} } else openFold[aid]=null;
+    return; }
   if((el=e.target.closest('[data-l]'))){ lang=el.getAttribute('data-l'); save('lang',lang); render(); return; }
   if((el=e.target.closest('[data-v]'))){ view=el.getAttribute('data-v'); save('view',view); render(); return; }
   if((el=e.target.closest('.node'))){ setArea(el.getAttribute('data-a')); return; }
