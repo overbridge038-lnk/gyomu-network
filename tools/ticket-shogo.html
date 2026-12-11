@@ -101,7 +101,7 @@ details summary{cursor:pointer;color:var(--accent);font-size:13px}
 <body>
 <header class="app">
   <h1 id="ttl">オーダーチケット照合</h1>
-  <span class="ver">ver 2026-12-11j</span>
+  <span class="ver">ver 2026-12-11k</span>
   <span class="sp"></span>
   <span class="lang" id="lang"></span>
   <a href="../index.html">← 五和業務ツール</a>
@@ -180,7 +180,7 @@ details summary{cursor:pointer;color:var(--accent);font-size:13px}
    ・読んだ瞬間に「何便・何時発・どのルート」を作業者へ大きく表示
    ・全部そろったか、便ごとに残りを見える化（あんどん）
    ========================================================= */
-const VER = "2026-12-11j";
+const VER = "2026-12-11k";
 const DB = "ticketShogo";
 const F_DATA = "チケット照合_データ.json";
 const F_MARKS = "チケット照合_確認記録.json";
@@ -939,6 +939,23 @@ $("btnCam").onclick = () => { $("camBox").classList.contains("on") ? camStop() :
 $("camClose").onclick = () => camStop();
 $("camFlip").onclick = () => { camFacing = camFacing === "environment" ? "user" : "environment"; camStart(); };
 document.addEventListener("visibilitychange", () => { if (document.hidden) camStop(); });
+/* ---------- カーソルは必ず「チケットのQR」の枠に ----------
+   開いたとき・どこかを触ったあと・画面を戻したとき・読み取りのあと・1秒ごとに、枠へ戻す。
+   ただし日付・ルート・端末名など「文字や日付を入れる欄」を使っている間は取らない。 */
+function focusScan(){
+  try{
+    const a = document.activeElement;
+    if (a && a !== scan && a !== document.body && /^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName)) return;
+    if (document.hidden || a === scan) return;
+    scan.focus({ preventScroll:true });
+  }catch(e){}
+}
+document.addEventListener("pointerup", () => setTimeout(focusScan, 60), true);
+document.addEventListener("click", () => setTimeout(focusScan, 80), true);
+scan.addEventListener("blur", () => setTimeout(focusScan, 120));
+window.addEventListener("focus", () => setTimeout(focusScan, 50));
+document.addEventListener("visibilitychange", () => { if (!document.hidden) setTimeout(focusScan, 50); });
+setInterval(focusScan, 1000);
 $("btnKbd").onclick = () => { scan.inputMode = scan.inputMode === "none" ? "text" : "none"; scan.blur(); scan.focus(); };
 $("day").onchange = () => { ST.day = $("day").value.replace(/-/g, ""); ST.bin = ""; render(true); };
 function stepDay(dir){
