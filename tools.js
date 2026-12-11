@@ -9,7 +9,7 @@
      「新しい版があります」と表示されます
    ========================================================= */
 
-var SITE_VER = '2026-12-10c';
+var SITE_VER = '2026-12-11';
 
 /* GitHub Pages の場所（各ツールのリポジトリはここの下にある） */
 var BASE = 'https://overbridge038-lnk.github.io/';
@@ -66,7 +66,7 @@ var AREAS = [
   { id: 'shukka', icon: '🚚', name: '出荷場',
     names: { id: 'Pengiriman', tl: 'Shipping', en: 'Shipping' },
     x: 850, y: 210, w: 120, h: 320,
-    tools: ['gohin', 'gohin-fts', 'sekisai', 'zaiko-count', 'shukka-more-auto', 'shukka-more-view', 'hayami', 'sango', 'furidashi', 'tsumitsuke', 'shogo-matome', 'rinkan-yama', 'kanri-sheet'] }
+    tools: ['gohin', 'gohin-fts', 'sekisai', 'zaiko-count', 'shukka-more-auto', 'shukka-more-view', 'hayami', 'sango', 'furidashi', 'tsumitsuke', 'ticket-shogo', 'shogo-matome', 'rinkan-yama', 'kanri-sheet'] }
 ];
 
 /* ---------------------------------------------------------
@@ -180,7 +180,12 @@ var TOOLS = [
 
   { id: 'tsumitsuke', icon: '🧱', name: '積み付け表 作成ツール',
     desc: 'タイムライン早見表から便ごとの積み付け表を作って印刷',
-    file: 'tools/tsumitsuke.html', ver: '2026-11-17' },
+    file: 'tools/tsumitsuke.html', ver: '2026-12-11' },
+
+  { id: 'ticket-shogo', icon: '🎫', name: 'オーダーチケット照合',
+    desc: 'チケットのQRを読んで○をつけ、全部そろったか便ごとに確認。読んだ瞬間に「何便・何時発」を作業者へ表示',
+    names: { id: 'Pencocokan Tiket Order', tl: 'Pagtutugma ng Order Ticket', en: 'Order Ticket Check' },
+    file: 'tools/ticket-shogo.html', ver: '2026-12-11' },
 
   { id: 'shogo-matome', icon: '🧮', name: '照合結果まとめ',
     desc: '誤品照合・ハンディの照合をドライブから自動で読み、日付・時間を選んで未処置NGを見つける',

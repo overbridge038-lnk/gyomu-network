@@ -106,7 +106,7 @@ body.printing .comments{margin-top:4px;line-height:1.4}
 </head>
 <body>
 <header class="app">
-  <h1>積み付け表 作成ツール<span style="font-size:.6em;font-weight:400;opacity:.75;margin-left:.4em;white-space:nowrap">ver 2026-11-17</span></h1>
+  <h1>積み付け表 作成ツール<span style="font-size:.6em;font-weight:400;opacity:.75;margin-left:.4em;white-space:nowrap">ver 2026-12-11</span></h1>
   <span class="src" id="srcName">タイムライン早見表（Excel）を読み込んでください</span>
 </header>
 
@@ -145,6 +145,7 @@ body.printing .comments{margin-top:4px;line-height:1.4}
     <div class="toolbar">
       <button id="btnPrintDay">この日を印刷</button>
       <button id="btnPrintAll" class="sec">全日印刷（表示期間）</button>
+      <button id="btnTicket" class="sec" title="オーダーチケット照合ツールで使うデータを、ドライブ共有用のファイルに保存します">🎫 チケット照合用ファイルを保存</button>
       <span class="binsum" id="binsum"></span>
     </div>
   </div>
@@ -541,6 +542,7 @@ async function handleFile(f){
     if (!ORDERS.length) throw new Error("オーダーが1件も見つかりません");
     FILE_NAME = f.name;
     $("srcName").textContent = "読込みファイル： " + f.name;
+    await saveTicketData();   // オーダーチケット照合ツール用に、この端末へ自動で保存
     renderRelayTbl();
     setupAfterLoad();
   }catch(e){
@@ -559,6 +561,50 @@ function renderRelayTbl(){
     save("relay", relayMap); refresh();
   });
 }
+
+
+/* ---------- オーダーチケット照合ツールへ渡すデータ（2026-12-11） ----------
+   早見表を読み込むと、このブラウザ（同じ github.io）に自動で保存します。
+   → 「オーダーチケット照合」を開くと、そのまま同じデータが出ます。
+   ドライブ共有用のファイルは「🎫 チケット照合用ファイルを保存」で作ります。 */
+const TICKET_DB = "ticketShogo";
+function tkOpen(){ return new Promise((res, rej) => { const q = indexedDB.open(TICKET_DB, 1); q.onupgradeneeded = () => q.result.createObjectStore("kv"); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); }); }
+async function tkPut(key, val){ const db = await tkOpen(); return new Promise((res, rej) => { const t = db.transaction("kv", "readwrite"); t.objectStore("kv").put(val, key); t.oncomplete = () => res(); t.onerror = () => rej(t.error); }); }
+function ticketPackage(){
+  const keep = ORDERS.filter(o => o.route && o.rDate && o.code0 !== "CUT");
+  return {
+    kind: "ticket-data", v: 1, createdAt: new Date().toISOString(), srcName: FILE_NAME,
+    orders: keep.map(o => ({ sup:o.sup, supK:o.supK, supS:o.supS, dst:o.dst, dstK:o.dstK, uke:o.uke, dstName:o.dstName,
+      oDate:o.oDate, oSeq:o.oSeq, code0:o.code0, route:o.route, bin:o.bin, rDate:o.rDate, dep:o.dep, recv:o.recv, r1:o.r1 }))
+  };
+}
+async function saveTicketData(){
+  try{
+    const pkg = ticketPackage();
+    await tkPut("data", pkg);
+    const el = document.getElementById("srcName");
+    el.textContent += "　／　🎫 チケット照合用に保存しました（" + pkg.orders.length + "件）";
+  }catch(e){
+    const el = document.getElementById("srcName");
+    el.textContent += "　／　⚠ チケット照合用の保存に失敗： " + e.message;
+  }
+}
+document.getElementById("btnTicket").onclick = async () => {
+  if (!ORDERS.length){ alert("先に早見表を読み込んでください"); return; }
+  const pkg = ticketPackage();
+  const text = JSON.stringify(pkg);
+  const name = "チケット照合_データ.json";
+  try{
+    if (window.showSaveFilePicker){
+      const h = await window.showSaveFilePicker({ suggestedName: name, types:[{ description:"JSON", accept:{ "application/json":[".json"] } }] });
+      const w = await h.createWritable(); await w.write(text); await w.close();
+    } else {
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([text], { type:"application/json" })); a.download = name; a.click();
+    }
+    await tkPut("data", pkg);
+  }catch(e){ if (e && e.name !== "AbortError") alert("保存できませんでした： " + e.message); }
+};
 
 /* ---------- イベント ---------- */
 const drop = $("drop");

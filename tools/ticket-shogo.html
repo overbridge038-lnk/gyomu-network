@@ -1,0 +1,510 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>オーダーチケット照合</title>
+<style>
+:root{
+  --ink:#1f2328; --sub:#57606a; --bg:#f4f5f7; --card:#fff; --accent:#0b5cad;
+  --ng:#d1242f; --warn:#b58100; --ok:#1a7f37;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Meiryo","Yu Gothic UI","Hiragino Sans",sans-serif;font-size:15px;word-break:auto-phrase}
+header.app{background:#14324f;color:#fff;padding:8px 14px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header.app h1{font-size:18px;margin:0}
+header.app .ver{font-size:12px;opacity:.8;white-space:nowrap}
+header.app .sp{flex:1}
+header.app a{color:#cfe3ff;font-size:13px;text-decoration:none}
+.lang button{background:#fff;color:var(--accent);border:1px solid #fff;border-radius:6px;padding:4px 9px;font-size:13px;cursor:pointer;margin-left:3px}
+.lang button.on{background:var(--accent);color:#fff;border-color:#8fb8e6}
+main{padding:10px 14px;max-width:1400px;margin:0 auto}
+.card{background:var(--card);border:1px solid #d0d7de;border-radius:8px;padding:10px 12px;margin-bottom:10px}
+.hidden{display:none!important}
+button{font-size:14px;padding:7px 12px;border-radius:6px;border:1px solid var(--accent);background:var(--accent);color:#fff;cursor:pointer}
+button.sec{background:#fff;color:var(--accent)}
+button:disabled{opacity:.4}
+/* あんどん（状態表示） */
+#andon .item{padding:6px 10px;border-radius:6px;margin:3px 0;font-size:13px}
+#andon .ng{background:#ffebe9;border-left:6px solid var(--ng)}
+#andon .warn{background:#fff8c5;border-left:6px solid var(--warn)}
+#andon .ok{background:#dafbe1;border-left:6px solid var(--ok)}
+#andon .info{background:#eef2f6;border-left:6px solid #8c959f}
+/* 読み取り */
+#scanWrap{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+#scan{flex:1;min-width:260px;font-size:22px;padding:12px 14px;border:3px solid var(--accent);border-radius:8px;ime-mode:disabled}
+#scanLabel{font-size:13px;color:var(--sub)}
+/* 作業者への表示（大きく・色で分かる） */
+#notice{border-radius:10px;padding:16px 20px;margin-top:10px;border:4px solid #8c959f;background:#eef2f6;min-height:150px}
+#notice.ok{border-color:var(--ok);background:#dafbe1}
+#notice.warn{border-color:var(--warn);background:#fff8c5}
+#notice.ng{border-color:var(--ng);background:#ffebe9}
+#notice .st{font-size:26px;font-weight:bold}
+#notice.ok .st{color:var(--ok)} #notice.ng .st{color:var(--ng)} #notice.warn .st{color:var(--warn)}
+#notice .big{display:flex;gap:28px;flex-wrap:wrap;align-items:flex-end;margin-top:6px}
+#notice .big div{line-height:1.1}
+#notice .big small{display:block;font-size:14px;color:var(--sub);margin-bottom:2px}
+#notice .big b{font-size:56px;font-variant-numeric:tabular-nums}
+#notice .big b.mid{font-size:44px}
+#notice .dst{margin-top:8px;font-size:17px}
+#notice .prog{margin-top:6px;font-size:16px}
+/* 便タブ */
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:6px}
+.row select{font-size:15px;padding:6px 8px;border:1px solid #aab4be;border-radius:6px}
+#binTabs button{background:#fff;color:var(--ink);border:2px solid #aab4be;padding:8px 14px;min-width:120px;text-align:left;line-height:1.3}
+#binTabs button b{font-size:20px}
+#binTabs button .n{display:block;font-size:13px;color:var(--sub)}
+#binTabs button.on{border-color:var(--accent);background:#e3f0ff}
+#binTabs button.done{background:#dafbe1;border-color:var(--ok)}
+#binTabs button.done.on{outline:3px solid var(--accent)}
+#binTabs button.late{border-color:var(--ng)}
+#missing{font-size:14px;line-height:1.8}
+#missing .chip{display:inline-block;border:1px solid var(--ng);background:#ffebe9;border-radius:14px;padding:1px 10px;margin:2px 4px 2px 0;white-space:nowrap}
+#missing .all{color:var(--ok);font-weight:bold;font-size:20px}
+/* 積み付け表ふうの一覧 */
+.tbox{overflow:auto;max-height:60vh}
+table.tt{border-collapse:collapse;min-width:760px;width:100%}
+table.tt th,table.tt td{border:1px solid #000;padding:2px 6px;text-align:center;white-space:nowrap;font-size:13px;background:#fff}
+table.tt th{background:#f2f2f2;font-weight:normal;position:sticky;top:0}
+table.tt td.nm{text-align:left}
+table.tt .sel{background:#e3f0ff}
+table.tt th.sel{background:#b8d6f5}
+table.tt td.c{font-variant-numeric:tabular-nums;min-width:96px}
+table.tt td.c.on{background:#b6f0c3;font-weight:bold}
+table.tt td.c.on::after{content:" ○";color:var(--ok);font-size:17px}
+table.tt td.c.stop{background:#d3d3d3;text-decoration:line-through}
+details summary{cursor:pointer;color:var(--accent);font-size:13px}
+.tools button{margin:3px 4px 3px 0}
+#syncState{font-size:12px;color:var(--sub)}
+</style>
+</head>
+<body>
+<header class="app">
+  <h1 id="ttl">オーダーチケット照合</h1>
+  <span class="ver">ver 2026-12-11</span>
+  <span class="sp"></span>
+  <span class="lang" id="lang"></span>
+  <a href="../index.html">← 五和業務ツール</a>
+</header>
+<main>
+  <div class="card" id="andon"></div>
+
+  <div class="card" id="scanCard">
+    <div id="scanWrap">
+      <input id="scan" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" inputmode="none">
+      <button id="btnKbd" class="sec" title="">⌨</button>
+    </div>
+    <div id="scanLabel"></div>
+    <div id="notice"></div>
+  </div>
+
+  <div class="card hidden" id="board">
+    <div class="row">
+      <label><span id="lblDay"></span> <select id="day"></select></label>
+      <label id="routeWrap" class="hidden"><span id="lblRoute"></span> <select id="route"></select></label>
+    </div>
+    <div class="row" id="binTabs"></div>
+    <div id="missing"></div>
+  </div>
+
+  <div class="card hidden" id="gridCard">
+    <details open>
+      <summary id="sumGrid"></summary>
+      <div class="tbox"><table class="tt" id="grid"></table></div>
+    </details>
+  </div>
+
+  <div class="card tools">
+    <details>
+      <summary id="sumTools"></summary>
+      <div style="margin-top:6px">
+        <label style="font-size:13px">端末名 <input id="devName" style="font-size:14px;padding:4px 6px;width:140px"></label>
+        <span id="syncState"></span>
+      </div>
+      <div style="margin-top:6px">
+        <button id="btnDir" class="sec">📁 ドライブのフォルダーを選ぶ（PC）</button>
+        <button id="btnSync" class="sec">🔄 今すぐ同期</button>
+        <button id="btnLoadData" class="sec">📥 照合用データを読み込む（ファイル）</button>
+        <button id="btnExpMarks" class="sec">📤 確認記録を書き出す</button>
+        <button id="btnImpMarks" class="sec">📥 確認記録を取り込む</button>
+        <input type="file" id="fileData" accept=".json" hidden>
+        <input type="file" id="fileMarks" accept=".json" hidden>
+      </div>
+      <div style="font-size:12px;color:var(--sub);margin-top:6px;line-height:1.6">
+        ・照合用データは「積み付け表 作成ツール」で早見表を読み込むと、この端末に自動で入ります。<br>
+        ・PCは、ドライブのフォルダーを一度選ぶと、データと確認記録（○）を自動で同期します（ファイル名：チケット照合_データ.json／チケット照合_確認記録.json）。<br>
+        ・タブレットはフォルダーを選べないため、ファイルの読み込み・書き出しで合わせます。
+      </div>
+    </details>
+  </div>
+</main>
+
+<script>
+"use strict";
+/* =========================================================
+   オーダーチケット照合
+   ・チケットのQRを読む → 早見表のオーダーを特定 → ○をつける
+   ・読んだ瞬間に「何便・何時発・どのルート」を作業者へ大きく表示
+   ・全部そろったか、便ごとに残りを見える化（あんどん）
+   ========================================================= */
+const VER = "2026-12-11";
+const DB = "ticketShogo";
+const F_DATA = "チケット照合_データ.json";
+const F_MARKS = "チケット照合_確認記録.json";
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const WEEK = ["日","月","火","水","木","金","土"];
+
+/* ---------- 言語（日本語・インドネシア語・タガログ語・英語） ---------- */
+const I18N = {
+  ja:{ ttl:"オーダーチケット照合", scan:"チケットのQRを読み取ってください", ok:"OK 読み込みました", dup:"もう読み込み済みです", ng:"早見表にありません",
+       bad:"QRの形式がちがいます", stop:"納入停止(STOP)のオーダーです", bin:"便", dep:"発", route:"ルート", left:"あと", done:"全部そろいました",
+       missing:"まだ手元にないチケット", day:"日付", routeL:"ルート", dest:"納入先", grid:"一覧（○＝読み込み済み）", tools:"設定・同期・ファイル",
+       nodata:"照合用データがありません。「積み付け表 作成ツール」で早見表を読み込んでください。", ord:"オーダー", count:"枚" },
+  id:{ ttl:"Pencocokan Tiket Order", scan:"Pindai QR tiket", ok:"OK Terbaca", dup:"Sudah dipindai", ng:"Tidak ada di tabel",
+       bad:"Format QR salah", stop:"Pesanan STOP (pengiriman dihentikan)", bin:"Trip", dep:"Berangkat", route:"Rute", left:"Sisa", done:"Semua tiket lengkap",
+       missing:"Tiket yang belum ada", day:"Tanggal", routeL:"Rute", dest:"Tujuan", grid:"Daftar (○ = sudah dipindai)", tools:"Pengaturan・Sinkron・File",
+       nodata:"Data belum ada. Muat tabel di \"Alat Tabel Muat\" terlebih dahulu.", ord:"Order", count:"lembar" },
+  tl:{ ttl:"Pagtutugma ng Order Ticket", scan:"I-scan ang QR ng ticket", ok:"OK Na-scan", dup:"Na-scan na ito", ng:"Wala sa talahanayan",
+       bad:"Mali ang format ng QR", stop:"STOP na order (hinto ang paghahatid)", bin:"Biyahe", dep:"Alis", route:"Ruta", left:"Natitira", done:"Kumpleto na ang lahat ng ticket",
+       missing:"Mga ticket na wala pa", day:"Petsa", routeL:"Ruta", dest:"Destinasyon", grid:"Listahan (○ = na-scan na)", tools:"Setting・Sync・File",
+       nodata:"Walang data. I-load muna ang talahanayan sa \"Tool ng Loading Table\".", ord:"Order", count:"piraso" },
+  en:{ ttl:"Order Ticket Check", scan:"Scan the ticket QR", ok:"OK Scanned", dup:"Already scanned", ng:"Not in the table",
+       bad:"Wrong QR format", stop:"STOP order (delivery stopped)", bin:"Trip", dep:"Departs", route:"Route", left:"Left", done:"All tickets are here",
+       missing:"Tickets not yet here", day:"Date", routeL:"Route", dest:"Destination", grid:"List (○ = scanned)", tools:"Settings・Sync・Files",
+       nodata:"No data yet. Load the schedule in the Loading Table tool first.", ord:"Order", count:"pcs" }
+};
+let LANG = (() => { try{ return localStorage.getItem("ticketLang") || "ja"; }catch(e){ return "ja"; } })();
+const T = k => (I18N[LANG] && I18N[LANG][k]) || I18N.ja[k] || k;
+
+/* ---------- 保存（IndexedDB。積み付け表ツールと同じ場所） ---------- */
+function dbOpen(){ return new Promise((res, rej) => { const q = indexedDB.open(DB, 1); q.onupgradeneeded = () => q.result.createObjectStore("kv"); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); }); }
+async function dbGet(k){ const db = await dbOpen(); return new Promise((res, rej) => { const r = db.transaction("kv").objectStore("kv").get(k); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }); }
+async function dbPut(k, v){ const db = await dbOpen(); return new Promise((res, rej) => { const t = db.transaction("kv", "readwrite"); t.objectStore("kv").put(v, k); t.oncomplete = () => res(); t.onerror = () => rej(t.error); }); }
+
+/* ---------- 状態 ---------- */
+let DATA = null;            // { createdAt, srcName, orders:[...] }
+let MARKS = {};             // key -> { t, dev, on }
+let IDX = new Map();        // key -> [order]
+let ST = { route:"", day:"", bin:"" };
+let dirHandle = null, syncTimer = null, syncMsg = "";
+
+const keyOf = o => [o.sup, o.dst, o.dstK, o.uke, o.oDate, o.oSeq].join("|").toLowerCase();
+const hhmm = s => /^\d{12}$/.test(s || "") ? s.slice(8,10) + ":" + s.slice(10,12) : "--:--";
+const mdhm = s => /^\d{12}$/.test(s || "") ? s.slice(4,6) + "/" + s.slice(6,8) + " " + s.slice(8,10) + ":" + s.slice(10,12) : "--";
+const ordLabel = o => o.oDate.slice(4,6) + "/" + o.oDate.slice(6,8) + "_" + o.oSeq;
+const dayLabel = d => { const dt = new Date(+d.slice(0,4), +d.slice(4,6)-1, +d.slice(6,8)); return d.slice(4,6) + "/" + d.slice(6,8) + "(" + WEEK[dt.getDay()] + ")"; };
+const nowIso = () => new Date().toISOString();
+const timeJa = iso => { const d = new Date(iso), p = n => String(n).padStart(2,"0"); return `${p(d.getMonth()+1)}/${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`; };
+const isOn = k => !!(MARKS[k] && MARKS[k].on);
+
+function setData(d){
+  DATA = d;
+  IDX = new Map();
+  for (const o of (d ? d.orders : [])){ const k = keyOf(o); (IDX.get(k) || IDX.set(k, []).get(k)).push(o); }
+}
+
+/* ---------- QRの読み方 ----------
+   例）jt3485c48601000k5f0002026121407  1900j   5
+   先頭の塊のうち：jt＋仕入先(4桁)…納入先(4桁)＋工区(1)＋受入(2)＋000＋オーダー日付(8桁)＋Seq(2桁)
+   （末尾から数えるので、途中の c4860 などの意味が分からなくても照合できる） */
+function parseTicket(raw){
+  const tok = String(raw || "").trim().split(/\s+/)[0].toLowerCase();
+  const m = /^[a-z]{2}(\d{4}).*?(\d{4})([a-z0-9])([a-z0-9]{2})\d{3}(20\d{6})(\d{2})$/.exec(tok);
+  if (!m) return null;
+  return { sup:m[1], dst:m[2], dstK:m[3], uke:m[4], oDate:m[5], oSeq:m[6] };
+}
+
+/* ---------- 読み取り ---------- */
+function beep(kind){
+  try{
+    const ac = new (window.AudioContext || window.webkitAudioContext)();
+    const o = ac.createOscillator(), g = ac.createGain();
+    o.connect(g); g.connect(ac.destination);
+    o.frequency.value = kind === "ok" ? 1200 : kind === "warn" ? 700 : 300;
+    g.gain.value = 0.15;
+    o.start(); o.stop(ac.currentTime + (kind === "ok" ? 0.12 : kind === "warn" ? 0.3 : 0.6));
+  }catch(e){}
+}
+function binProgress(route, day, bin){
+  const x = DATA.orders.filter(o => o.route === route && o.rDate === day && o.bin === bin && o.code0 !== "STOP");
+  const keys = new Set(x.map(keyOf));
+  let n = 0; for (const k of keys) if (isOn(k)) n++;
+  return { total: keys.size, got: n, left: keys.size - n };
+}
+function showNotice(cls, html){ const n = $("notice"); n.className = cls; n.innerHTML = html; }
+
+function onScan(raw){
+  if (!DATA){ showNotice("ng", `<div class="st">${esc(T("nodata"))}</div>`); beep("ng"); return; }
+  const p = parseTicket(raw);
+  if (!p){ showNotice("ng", `<div class="st">✕ ${esc(T("bad"))}</div><div class="dst">${esc(raw)}</div>`); beep("ng"); return; }
+  const k = keyOf(p);
+  const list = IDX.get(k);
+  if (!list){ showNotice("ng", `<div class="st">✕ ${esc(T("ng"))}</div><div class="dst">${esc(p.dst)}-${esc(p.dstK.toUpperCase())}-${esc(p.uke.toUpperCase())}　${esc(p.oDate.slice(4,6))}/${esc(p.oDate.slice(6,8))}_${esc(p.oSeq)}</div>`); beep("ng"); return; }
+  const o = list[0];
+  // 画面をそのチケットの日・便に合わせる
+  ST.route = o.route; ST.day = o.rDate; ST.bin = o.bin;
+  const big = `<div class="big">
+      <div><small>${esc(T("bin"))}</small><b>${esc(o.bin)}</b></div>
+      <div><small>${esc(T("dep"))}</small><b class="mid">${esc(mdhm(o.dep))}</b></div>
+      <div><small>${esc(T("route"))}</small><b class="mid">${esc(o.route)}</b></div>
+    </div>
+    <div class="dst">${esc(o.dstName)}　${esc(o.dst)}-${esc(o.dstK)}-${esc(o.uke)}　${esc(T("ord"))} ${esc(ordLabel(o))}</div>`;
+  if (o.code0 === "STOP"){
+    showNotice("warn", `<div class="st">⚠ ${esc(T("stop"))}</div>${big}`); beep("warn"); render(); return;
+  }
+  if (isOn(k)){
+    const m = MARKS[k];
+    showNotice("warn", `<div class="st">⚠ ${esc(T("dup"))}</div>${big}<div class="prog">${esc(timeJa(m.t))}　${esc(m.dev || "")}</div>`);
+    beep("warn"); render(); return;
+  }
+  MARKS[k] = { t: nowIso(), dev: $("devName").value || "端末", on: true };
+  persistMarks();
+  const pr = binProgress(o.route, o.day || o.rDate, o.bin);
+  const prog = pr.left === 0 ? `✅ ${T("bin")} ${o.bin}：${T("done")}（${pr.got}/${pr.total}）` : `${T("bin")} ${o.bin}：${pr.got}/${pr.total}　${T("left")} ${pr.left} ${T("count")}`;
+  showNotice("ok", `<div class="st">○ ${esc(T("ok"))}</div>${big}<div class="prog">${esc(prog)}</div>`);
+  beep("ok"); render();
+}
+
+/* ---------- 画面 ---------- */
+function routes(){ return DATA ? [...new Set(DATA.orders.map(o => o.route))].sort() : []; }
+function daysOf(r){ return DATA ? [...new Set(DATA.orders.filter(o => o.route === r).map(o => o.rDate))].sort() : []; }
+function binsOf(r, d){ return DATA ? [...new Set(DATA.orders.filter(o => o.route === r && o.rDate === d).map(o => o.bin))].sort() : []; }
+
+function initSelection(){
+  const rs = routes();
+  if (!rs.includes(ST.route)) ST.route = rs.includes("TST2F10") ? "TST2F10" : (rs[0] || "");
+  const ds = daysOf(ST.route);
+  if (!ds.includes(ST.day)){
+    const d = new Date(), p = n => String(n).padStart(2,"0");
+    const today = `${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}`;
+    ST.day = ds.find(x => x >= today) || ds[ds.length-1] || "";
+  }
+  const bs = binsOf(ST.route, ST.day);
+  if (!bs.includes(ST.bin)){
+    // 今から出発する最初の便（なければ最初の便）
+    const d = new Date(), p = n => String(n).padStart(2,"0");
+    const now = `${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}${p(d.getHours())}${p(d.getMinutes())}`;
+    const next = bs.find(b => { const x = DATA.orders.find(o => o.route === ST.route && o.rDate === ST.day && o.bin === b); return x && x.dep >= now; });
+    ST.bin = next || bs[0] || "";
+  }
+}
+
+function renderStatic(){
+  document.title = T("ttl");
+  $("ttl").textContent = T("ttl");
+  $("scan").placeholder = T("scan");
+  $("scanLabel").textContent = T("scan");
+  $("lblDay").textContent = T("day");
+  $("lblRoute").textContent = T("routeL");
+  $("sumGrid").textContent = T("grid");
+  $("sumTools").textContent = "⚙ " + T("tools");
+  $("lang").innerHTML = [["ja","日本語"],["id","Indonesia"],["tl","Tagalog"],["en","English"]].map(([c,n]) => `<button data-l="${c}" class="${c===LANG?"on":""}">${n}</button>`).join("");
+  $("lang").querySelectorAll("button").forEach(b => b.onclick = () => { LANG = b.dataset.l; try{ localStorage.setItem("ticketLang", LANG); }catch(e){} renderStatic(); render(true); });
+}
+
+function renderAndon(){
+  const it = [];
+  if (!DATA){
+    it.push(`<div class="item ng"><b>${esc(T("nodata"))}</b></div>`);
+  } else {
+    const age = Math.floor((Date.now() - new Date(DATA.createdAt).getTime()) / 86400000);
+    it.push(`<div class="item ${age > 35 ? "warn" : "ok"}">照合用データ：${esc(DATA.srcName || "")}（作成 ${esc(timeJa(DATA.createdAt))}・${DATA.orders.length}件）${age > 35 ? "　⚠ " + age + "日前のデータです。月1回の読み込みをしてください" : ""}</div>`);
+  }
+  if (syncMsg) it.push(`<div class="item info">${esc(syncMsg)}</div>`);
+  $("andon").innerHTML = it.join("");
+}
+
+function render(keepNotice){
+  renderAndon();
+  if (!DATA){ $("board").classList.add("hidden"); $("gridCard").classList.add("hidden"); return; }
+  initSelection();
+  $("board").classList.remove("hidden"); $("gridCard").classList.remove("hidden");
+  // ルート・日付
+  const rs = routes();
+  $("routeWrap").classList.toggle("hidden", rs.length < 2);
+  $("route").innerHTML = rs.map(r => `<option ${r === ST.route ? "selected" : ""}>${esc(r)}</option>`).join("");
+  const ds = daysOf(ST.route);
+  $("day").innerHTML = ds.map(d => `<option value="${d}" ${d === ST.day ? "selected" : ""}>${d.slice(0,4)}/${dayLabel(d)}</option>`).join("");
+  // 便タブ
+  const bs = binsOf(ST.route, ST.day);
+  const nowStr = (() => { const d = new Date(), p = n => String(n).padStart(2,"0"); return `${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}${p(d.getHours())}${p(d.getMinutes())}`; })();
+  $("binTabs").innerHTML = bs.map(b => {
+    const x = DATA.orders.find(o => o.route === ST.route && o.rDate === ST.day && o.bin === b);
+    const pr = binProgress(ST.route, ST.day, b);
+    const cls = [b === ST.bin ? "on" : "", pr.total && pr.left === 0 ? "done" : "", x && x.dep < nowStr && pr.left > 0 ? "late" : ""].join(" ");
+    return `<button data-b="${esc(b)}" class="${cls}"><b>${esc(T("bin"))} ${esc(b)}</b><span class="n">${esc(mdhm(x ? x.dep : ""))} ${esc(T("dep"))}</span><span class="n">${pr.got}/${pr.total} ${pr.left ? "（" + T("left") + " " + pr.left + "）" : "✅"}</span></button>`;
+  }).join("");
+  $("binTabs").querySelectorAll("button").forEach(b => b.onclick = () => { ST.bin = b.dataset.b; render(true); });
+  // まだ手元にないチケット（選んだ便）
+  const need = new Map();
+  for (const o of DATA.orders) if (o.route === ST.route && o.rDate === ST.day && o.bin === ST.bin && o.code0 !== "STOP"){ const k = keyOf(o); if (!isOn(k)) need.set(k, o); }
+  const ms = [...need.values()].sort((a,b) => (a.dst + a.dstK + a.uke + a.oSeq).localeCompare(b.dst + b.dstK + b.uke + b.oSeq));
+  $("missing").innerHTML = ms.length
+    ? `<b>${esc(T("missing"))}（${esc(T("bin"))} ${esc(ST.bin)}・${ms.length}）</b><br>` + ms.map(o => `<span class="chip">${esc(o.dstName)} ${esc(o.dstK)}-${esc(o.uke)}　${esc(ordLabel(o))}</span>`).join("")
+    : `<span class="all">✅ ${esc(T("bin"))} ${esc(ST.bin)}：${esc(T("done"))}</span>`;
+  renderGrid(bs);
+}
+
+function renderGrid(bs){
+  const x = DATA.orders.filter(o => o.route === ST.route && o.rDate === ST.day);
+  const groups = new Map();
+  for (const o of x){
+    const gk = [o.dst,o.dstK,o.uke,o.sup,o.supK,o.supS].join("|");
+    if (!groups.has(gk)) groups.set(gk, { o0:o, cells:{} });
+    (groups.get(gk).cells[o.bin] = groups.get(gk).cells[o.bin] || []).push(o);
+  }
+  const rows = [...groups.values()].sort((a,b) => { const A=a.o0, B=b.o0; return (A.dst+A.dstK+A.uke+A.sup).localeCompare(B.dst+B.dstK+B.uke+B.sup); });
+  let h = `<thead><tr><th>名称</th><th>${esc(T("dest"))}</th><th>仕入先</th>` +
+    bs.map(b => `<th class="${b === ST.bin ? "sel" : ""}">${esc(T("bin"))} ${esc(b)}</th>`).join("") + `</tr></thead><tbody>`;
+  for (const g of rows){
+    let depth = 1; for (const b in g.cells){ g.cells[b].sort((a,c) => (a.oDate+a.oSeq).localeCompare(c.oDate+c.oSeq)); depth = Math.max(depth, g.cells[b].length); }
+    const o = g.o0;
+    for (let i = 0; i < depth; i++){
+      h += "<tr>";
+      if (i === 0){
+        const rs = depth > 1 ? ` rowspan="${depth}"` : "";
+        h += `<td${rs} class="nm">${esc(o.dstName)}</td><td${rs}>${esc(o.dst)}-${esc(o.dstK)}-${esc(o.uke)}</td><td${rs}>${esc(o.sup)}</td>`;
+      }
+      for (const b of bs){
+        const c = (g.cells[b] || [])[i];
+        const cls = ["c", b === ST.bin ? "sel" : ""];
+        let txt = "";
+        if (c){ txt = ordLabel(c); if (c.code0 === "STOP") cls.push("stop"); else if (isOn(keyOf(c))) cls.push("on"); }
+        h += `<td class="${cls.join(" ")}"${c ? ` data-k="${esc(keyOf(c))}"` : ""}>${esc(txt)}</td>`;
+      }
+      h += "</tr>";
+    }
+  }
+  h += "</tbody>";
+  $("grid").innerHTML = h;
+  // ○のついたセルをタップ → 取り消し（まちがえて読んだときだけ。手で○をつけることはできない）
+  $("grid").querySelectorAll("td.on").forEach(td => td.onclick = () => {
+    const k = td.dataset.k;
+    if (confirm("この○を取り消しますか？\n" + td.textContent.replace(" ○", "") + "\n（まちがって読んだときだけ）")){
+      MARKS[k] = { t: nowIso(), dev: $("devName").value || "端末", on: false };
+      persistMarks(); render(true);
+    }
+  });
+}
+
+/* ---------- ○の保存・ドライブ同期 ---------- */
+function persistMarks(){
+  dbPut("marks", MARKS).catch(() => {});
+  scheduleSync(3000);
+}
+function mergeMarks(remote){
+  let changed = false;
+  for (const [k, m] of Object.entries(remote || {})){
+    const cur = MARKS[k];
+    if (!cur || new Date(m.t) > new Date(cur.t)){ MARKS[k] = m; changed = true; }
+  }
+  // 60日より古い記録は消す
+  const lim = Date.now() - 60 * 86400000;
+  for (const k of Object.keys(MARKS)) if (new Date(MARKS[k].t).getTime() < lim) delete MARKS[k];
+  return changed;
+}
+async function readJson(dir, name){
+  try{ const fh = await dir.getFileHandle(name); const f = await fh.getFile(); return JSON.parse(await f.text()); }
+  catch(e){ if (e && e.name === "NotFoundError") return null; throw e; }
+}
+async function writeJson(dir, name, obj){
+  const fh = await dir.getFileHandle(name, { create:true });
+  const w = await fh.createWritable(); await w.write(JSON.stringify(obj)); await w.close();
+}
+function scheduleSync(ms){ if (!dirHandle) return; clearTimeout(syncTimer); syncTimer = setTimeout(syncNow, ms); }
+async function syncNow(){
+  if (!dirHandle){ return; }
+  try{
+    if ((await dirHandle.queryPermission({ mode:"readwrite" })) !== "granted"){ syncMsg = "ドライブとの同期：フォルダーの許可が必要です（⚙の「今すぐ同期」を押す）"; renderAndon(); return; }
+    // ① 照合用データ（新しいほうを使う）
+    const d = await readJson(dirHandle, F_DATA);
+    if (d && d.kind === "ticket-data" && (!DATA || new Date(d.createdAt) > new Date(DATA.createdAt))){ setData(d); await dbPut("data", d); }
+    else if (DATA && (!d || new Date(DATA.createdAt) > new Date(d.createdAt))){ await writeJson(dirHandle, F_DATA, Object.assign({ kind:"ticket-data", v:1 }, DATA)); }
+    // ② 確認記録（○）を合わせる
+    const r = await readJson(dirHandle, F_MARKS);
+    const changed = mergeMarks(r && r.marks);
+    await dbPut("marks", MARKS);
+    await writeJson(dirHandle, F_MARKS, { kind:"ticket-marks", v:1, updatedAt: nowIso(), marks: MARKS });
+    syncMsg = "ドライブと同期しました（" + timeJa(nowIso()) + "）" + (changed ? "　他の端末の○を取り込みました" : "");
+    render(true);
+  }catch(e){
+    syncMsg = "⚠ ドライブと同期できません： " + e.message + "（この端末には保存されています）"; renderAndon();
+  }
+}
+$("btnDir").onclick = async () => {
+  if (!window.showDirectoryPicker){ alert("この端末ではフォルダーを選べません。ファイルの読み込み・書き出しをお使いください。"); return; }
+  try{
+    dirHandle = await window.showDirectoryPicker({ mode:"readwrite" });
+    await dbPut("dir", dirHandle);
+    await syncNow();
+  }catch(e){ if (e && e.name !== "AbortError") alert(e.message); }
+};
+$("btnSync").onclick = async () => {
+  if (dirHandle){ try{ await dirHandle.requestPermission({ mode:"readwrite" }); }catch(e){} await syncNow(); }
+  else alert("先に「ドライブのフォルダーを選ぶ」でフォルダーを選んでください（PC）");
+};
+
+/* ---------- ファイルでの受け渡し（タブレット用） ---------- */
+$("btnLoadData").onclick = () => $("fileData").click();
+$("fileData").onchange = async e => {
+  const f = e.target.files[0]; if (!f) return;
+  try{
+    const d = JSON.parse(await f.text());
+    if (d.kind !== "ticket-data") throw new Error("照合用データのファイルではありません");
+    setData(d); await dbPut("data", d); syncMsg = "照合用データを読み込みました（" + d.orders.length + "件）"; render();
+  }catch(err){ alert("読み込めませんでした： " + err.message); }
+  e.target.value = "";
+};
+$("btnExpMarks").onclick = () => {
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([JSON.stringify({ kind:"ticket-marks", v:1, updatedAt: nowIso(), marks: MARKS })], { type:"application/json" }));
+  a.download = F_MARKS; a.click();
+};
+$("btnImpMarks").onclick = () => $("fileMarks").click();
+$("fileMarks").onchange = async e => {
+  const f = e.target.files[0]; if (!f) return;
+  try{
+    const d = JSON.parse(await f.text());
+    if (d.kind !== "ticket-marks") throw new Error("確認記録のファイルではありません");
+    const ch = mergeMarks(d.marks); await dbPut("marks", MARKS);
+    syncMsg = "確認記録を取り込みました" + (ch ? "" : "（新しい○はありませんでした）"); render(true);
+  }catch(err){ alert("取り込めませんでした： " + err.message); }
+  e.target.value = "";
+};
+
+/* ---------- 入力（ハンディ・キーボード型リーダー対応） ---------- */
+const scan = $("scan");
+scan.addEventListener("keydown", e => {
+  if (e.key === "Enter"){ e.preventDefault(); const v = scan.value; scan.value = ""; if (v.trim()) onScan(v); }
+});
+// いつも読み取り欄にカーソルを置く（設定欄などを触っているときは除く）
+function keepFocus(){
+  const a = document.activeElement;
+  if (!a || a === document.body) scan.focus();
+}
+setInterval(keepFocus, 800);
+document.addEventListener("click", e => { if (!e.target.closest("input,select,button,summary,details,td.on")) scan.focus(); });
+// 画面キーボードは普通は出さない（⌨で出す）
+$("btnKbd").onclick = () => { scan.inputMode = scan.inputMode === "none" ? "text" : "none"; scan.blur(); scan.focus(); };
+$("day").onchange = () => { ST.day = $("day").value; ST.bin = ""; render(true); };
+$("route").onchange = () => { ST.route = $("route").value; ST.day = ""; ST.bin = ""; render(true); };
+$("devName").onchange = () => { try{ localStorage.setItem("ticketDev", $("devName").value); }catch(e){} };
+
+/* ---------- 起動 ---------- */
+(async function init(){
+  try{ $("devName").value = localStorage.getItem("ticketDev") || "端末1"; }catch(e){ $("devName").value = "端末1"; }
+  renderStatic();
+  showNotice("", `<div class="st" style="color:#57606a">${esc(T("scan"))}</div>`);
+  try{ const d = await dbGet("data"); if (d && d.kind === "ticket-data") setData(d); }catch(e){}
+  try{ MARKS = (await dbGet("marks")) || {}; }catch(e){ MARKS = {}; }
+  try{ dirHandle = (await dbGet("dir")) || null; }catch(e){ dirHandle = null; }
+  render();
+  if (dirHandle){ syncNow(); setInterval(syncNow, 60000); }
+  scan.focus();
+  // 言語を切り替えたとき、表示中のお知らせは作り直さない（次の読み取りから切り替わる）
+  window.__ticket = { parseTicket, onScan, keyOf, get marks(){ return MARKS; } };   // 動作確認用
+})();
+</script>
+</body>
+</html>
