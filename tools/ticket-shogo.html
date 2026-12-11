@@ -101,7 +101,7 @@ details summary{cursor:pointer;color:var(--accent);font-size:13px}
 <body>
 <header class="app">
   <h1 id="ttl">オーダーチケット照合</h1>
-  <span class="ver">ver 2026-12-11k</span>
+  <span class="ver">ver 2026-12-11l</span>
   <span class="sp"></span>
   <span class="lang" id="lang"></span>
   <a href="../index.html">← 五和業務ツール</a>
@@ -153,6 +153,14 @@ details summary{cursor:pointer;color:var(--accent);font-size:13px}
       </div>
       <div style="margin-top:6px">
         <button id="btnDir" class="sec">📁 ドライブのフォルダーを選ぶ（PC）</button>
+        <details style="margin:6px 0"><summary>☁ 接続（Apps Script）</summary>
+          <div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap;align-items:center">
+            <input id="gasUrl" placeholder="https://script.google.com/macros/s/…/exec" style="font-size:14px;padding:6px;flex:1;min-width:260px">
+            <input id="gasKey" type="password" placeholder="合言葉" style="font-size:14px;padding:6px;width:140px">
+            <button id="btnGasSave" class="sec">保存して同期</button>
+          </div>
+          <div style="font-size:12px;color:var(--sub);margin-top:4px">全部の端末（PC・タブレット）で同じURL・合言葉にしてください。表紙 ⚙ に入れてあれば自動で使います。</div>
+        </details>
         <button id="btnGasData" class="sec">☁ 照合用データをドライブへ送る</button>
         <button id="btnSync" class="sec">🔄 今すぐ同期</button>
         <button id="btnQty" class="sec">📥 受注データ（TXT）を読み込む（毎日）</button>
@@ -180,7 +188,7 @@ details summary{cursor:pointer;color:var(--accent);font-size:13px}
    ・読んだ瞬間に「何便・何時発・どのルート」を作業者へ大きく表示
    ・全部そろったか、便ごとに残りを見える化（あんどん）
    ========================================================= */
-const VER = "2026-12-11k";
+const VER = "2026-12-11l";
 const DB = "ticketShogo";
 const F_DATA = "チケット照合_データ.json";
 const F_MARKS = "チケット照合_確認記録.json";
@@ -571,7 +579,7 @@ async function gasPost(c, obj){
 let gasSeen = { data:0, marks:0, qty:0 }, gasPushAt = "", gasBusy = false, gasMsg = "";
 async function gasSync(){
   const c = gasCfg();
-  if (!c){ gasMsg = ""; return; }
+  if (!c){ gasMsg = "⚠ ドライブにつながっていません（Apps Script の設定がありません）。この端末の○・0件は、ほかの端末に届きません。⚙ の「☁ 接続」で入れてください"; renderAndon(); return; }
   if (gasBusy) return;
   gasBusy = true;
   try{
@@ -599,7 +607,8 @@ async function gasSync(){
       if (r.ok && r.body){ mergeMarks(r.body.marks); gasSeen.marks = r.mtime; }
     }
     await dbPut("marks", MARKS);
-    gasMsg = "☁ ドライブと同期しました（" + timeJa(nowIso()) + "）";
+    const mv = Object.values(MARKS);
+    gasMsg = "☁ ドライブと同期しました（" + timeJa(nowIso()) + "）　確認記録 ○" + mv.filter(x => x.on && !x.z).length + "件・0件" + mv.filter(x => x.z).length + "件　照合用データ " + (DATA ? DATA.orders.length + "件" : "なし");
     render(true);
   }catch(e){
     gasMsg = "⚠ ドライブと同期できません： " + e.message + "（この端末には保存されています。つながったら自動で送ります）"; renderAndon();
@@ -614,6 +623,13 @@ async function gasPushData(){
   renderAndon();
 }
 $("btnGasData").onclick = gasPushData;
+(function(){ const c = gasCfg(); if (c){ $("gasUrl").value = c.gas; $("gasKey").value = c.key; } })();
+$("btnGasSave").onclick = () => {
+  const u = $("gasUrl").value.trim(), k = $("gasKey").value.trim();
+  if (!/^https:\/\/script\.google\.com\/macros\/s\/.+\/exec$/.test(u) || !k){ alert("URL の形（https://script.google.com/macros/s/…/exec）と合言葉を確かめてください"); return; }
+  try{ localStorage.setItem("ticketGasCfg", JSON.stringify({ gas:u, key:k })); }catch(e){}
+  gasSeen = { data:0, marks:0, qty:0 }; gasSync();
+};
 
 $("btnDir").onclick = async () => {
   if (!window.showDirectoryPicker){ alert("この端末ではフォルダーを選べません。ファイルの読み込み・書き出しをお使いください。"); return; }
