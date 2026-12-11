@@ -41,11 +41,13 @@ button:disabled{opacity:.4}
 #notice.ng{border-color:var(--ng);background:#ffebe9}
 #notice .st{font-size:26px;font-weight:bold}
 #notice.ok .st{color:var(--ok)} #notice.ng .st{color:var(--ng)} #notice.warn .st{color:var(--warn)}
-#notice .big{display:flex;gap:28px;flex-wrap:wrap;align-items:flex-end;margin-top:6px}
+#notice .big{display:flex;gap:2vw 3vw;flex-wrap:wrap;align-items:flex-end;margin-top:6px}
 #notice .big div{line-height:1.1}
 #notice .big small{display:block;font-size:14px;color:var(--sub);margin-bottom:2px}
-#notice .big b{font-size:56px;font-variant-numeric:tabular-nums}
-#notice .big b.mid{font-size:44px}
+#notice .big b{font-size:clamp(64px,17vw,300px);font-variant-numeric:tabular-nums;line-height:1}
+#notice .big b.dep{font-size:clamp(40px,12.5vw,230px);white-space:nowrap}
+#notice .big b.mid{font-size:clamp(32px,5.2vw,100px)}
+#notice .big small{font-size:clamp(14px,1.6vw,26px)}
 #notice .dst{margin-top:8px;font-size:17px}
 #notice .prog{margin-top:6px;font-size:16px}
 /* 便タブ */
@@ -87,7 +89,7 @@ details summary{cursor:pointer;color:var(--accent);font-size:13px}
 <body>
 <header class="app">
   <h1 id="ttl">オーダーチケット照合</h1>
-  <span class="ver">ver 2026-12-11e</span>
+  <span class="ver">ver 2026-12-11g</span>
   <span class="sp"></span>
   <span class="lang" id="lang"></span>
   <a href="../index.html">← 五和業務ツール</a>
@@ -162,7 +164,7 @@ details summary{cursor:pointer;color:var(--accent);font-size:13px}
    ・読んだ瞬間に「何便・何時発・どのルート」を作業者へ大きく表示
    ・全部そろったか、便ごとに残りを見える化（あんどん）
    ========================================================= */
-const VER = "2026-12-11e";
+const VER = "2026-12-11g";
 const DB = "ticketShogo";
 const F_DATA = "チケット照合_データ.json";
 const F_MARKS = "チケット照合_確認記録.json";
@@ -275,7 +277,7 @@ function onScan(raw){
   ST.route = o.route; ST.day = o.rDate; ST.bin = o.bin;
   const big = `<div class="big">
       <div><small>${esc(T("bin"))}</small><b>${esc(o.bin)}</b></div>
-      <div><small>${esc(T("dep"))}</small><b class="mid">${esc(mdhm(o.dep))}</b></div>
+      <div><small>${esc(T("dep"))}</small><b class="dep">${esc(mdhm(o.dep))}</b></div>
       <div><small>${esc(T("route"))}</small><b class="mid">${esc(o.route)}</b></div>
     </div>
     <div class="dst">${esc(o.dstName)}　${esc(o.dst)}-${esc(o.dstK)}-${esc(o.uke)}　${esc(T("ord"))} ${esc(ordLabel(o))}</div>`;
