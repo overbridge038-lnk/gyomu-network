@@ -34,9 +34,12 @@ button:disabled{opacity:.4}
 #scanWrap{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 #scan{flex:1;min-width:260px;font-size:22px;padding:12px 14px;border:3px solid var(--accent);border-radius:8px;ime-mode:disabled}
 #scanLabel{font-size:13px;color:var(--sub)}
+#scanCard{display:flex;flex-direction:column}
+#scanWrap{order:1} #scanLabel{order:2} #notice{order:3} #camBox{order:4}
+body.cam #notice{min-height:0;margin-bottom:10px}
 #camBox{display:none;margin-top:10px;position:relative;background:#000;border-radius:10px;overflow:hidden;max-width:560px}
 #camBox.on{display:block}
-#camVideo{width:100%;max-height:46vh;display:block;object-fit:cover}
+#camVideo{width:100%;max-height:30vh;display:block;object-fit:cover}
 #camFrame{position:absolute;left:50%;top:50%;width:55%;aspect-ratio:1/1;max-height:80%;transform:translate(-50%,-50%);border:4px solid rgba(255,255,255,.85);border-radius:14px;box-shadow:0 0 0 999px rgba(0,0,0,.25);pointer-events:none}
 #camFrame.hit{border-color:#3fb950;border-width:8px}
 #camBar{position:absolute;left:0;right:0;bottom:0;display:flex;gap:8px;justify-content:space-between;align-items:center;padding:8px;background:linear-gradient(transparent,rgba(0,0,0,.7))}
@@ -98,7 +101,7 @@ details summary{cursor:pointer;color:var(--accent);font-size:13px}
 <body>
 <header class="app">
   <h1 id="ttl">オーダーチケット照合</h1>
-  <span class="ver">ver 2026-12-11i</span>
+  <span class="ver">ver 2026-12-11j</span>
   <span class="sp"></span>
   <span class="lang" id="lang"></span>
   <a href="../index.html">← 五和業務ツール</a>
@@ -177,7 +180,7 @@ details summary{cursor:pointer;color:var(--accent);font-size:13px}
    ・読んだ瞬間に「何便・何時発・どのルート」を作業者へ大きく表示
    ・全部そろったか、便ごとに残りを見える化（あんどん）
    ========================================================= */
-const VER = "2026-12-11i";
+const VER = "2026-12-11j";
 const DB = "ticketShogo";
 const F_DATA = "チケット照合_データ.json";
 const F_MARKS = "チケット照合_確認記録.json";
@@ -903,7 +906,8 @@ async function camDecode(v){
 }
 async function camStart(){
   camStop(true);
-  $("camBox").classList.add("on"); $("camMsg").textContent = CT("aim");
+  $("camBox").classList.add("on"); document.body.classList.add("cam"); $("camMsg").textContent = CT("aim");
+  try{ $("scanCard").scrollIntoView({ block:"start" }); }catch(e){}
   try{
     if (!(await camDetector())){ $("camMsg").textContent = CT("none"); return; }
     camStream = await navigator.mediaDevices.getUserMedia({ video:{ facingMode:{ ideal:camFacing }, width:{ ideal:1280 }, height:{ ideal:720 } }, audio:false });
@@ -929,7 +933,7 @@ async function camStart(){
 function camStop(keepBox){
   clearInterval(camTimer); camTimer = null;
   if (camStream){ camStream.getTracks().forEach(t => t.stop()); camStream = null; }
-  if (!keepBox) $("camBox").classList.remove("on");
+  if (!keepBox){ $("camBox").classList.remove("on"); document.body.classList.remove("cam"); }
 }
 $("btnCam").onclick = () => { $("camBox").classList.contains("on") ? camStop() : camStart(); };
 $("camClose").onclick = () => camStop();
