@@ -101,7 +101,7 @@ details summary{cursor:pointer;color:var(--accent);font-size:13px}
 <body>
 <header class="app">
   <h1 id="ttl">オーダーチケット照合</h1>
-  <span class="ver">ver 2026-12-11l</span>
+  <span class="ver">ver 2026-12-11m</span>
   <span class="sp"></span>
   <span class="lang" id="lang"></span>
   <a href="../index.html">← 五和業務ツール</a>
@@ -188,7 +188,7 @@ details summary{cursor:pointer;color:var(--accent);font-size:13px}
    ・読んだ瞬間に「何便・何時発・どのルート」を作業者へ大きく表示
    ・全部そろったか、便ごとに残りを見える化（あんどん）
    ========================================================= */
-const VER = "2026-12-11l";
+const VER = "2026-12-11m";
 const DB = "ticketShogo";
 const F_DATA = "チケット照合_データ.json";
 const F_MARKS = "チケット照合_確認記録.json";
@@ -565,12 +565,16 @@ async function syncNow(){
    接続先は表紙 ⚙ で入れた URL・合言葉（shukkaAutoGas など）をそのまま使う。
    ドライブには マイドライブ直下の「チケット照合_データ.json」「チケット照合_確認記録.json」「チケット照合_受注.json」ができる
    （PCでフォルダーを選んで同期しているファイルと同じもの）。 */
-function gasCfg(){
+function gasCfgList(){
+  const out = [];
   for (const k of ["ticketGasCfg", "shukkaAutoGas", "shukkaMoreViewCfg", "sangoZaikoCfg"]){
-    try{ const c = JSON.parse(localStorage.getItem(k) || "null"); if (c && c.gas && c.key) return c; }catch(e){}
+    try{ const c = JSON.parse(localStorage.getItem(k) || "null"); if (c && c.gas && c.key && !out.some(o => o.gas === c.gas && o.key === c.key)) out.push(c); }catch(e){}
   }
-  return null;
+  return out;
 }
+let gasOk = null;   // 実際にチケット用の機能があった接続先
+function gasCfg(){ const l = gasCfgList(); return gasOk && l.some(o => o.gas === gasOk.gas && o.key === gasOk.key) ? gasOk : (l[0] || null); }
+const gasTail = c => c ? "…" + c.gas.replace(/\/exec$/, "").slice(-6) : "";
 async function gasGet(c, qs){ const r = await fetch(c.gas + "?key=" + encodeURIComponent(c.key) + "&app=ticket&" + qs); return r.json(); }
 async function gasPost(c, obj){
   const r = await fetch(c.gas, { method:"POST", headers:{ "Content-Type":"text/plain;charset=utf-8" }, body: JSON.stringify(Object.assign({ key:c.key, app:"ticket" }, obj)) });
@@ -578,13 +582,22 @@ async function gasPost(c, obj){
 }
 let gasSeen = { data:0, marks:0, qty:0 }, gasPushAt = "", gasBusy = false, gasMsg = "";
 async function gasSync(){
-  const c = gasCfg();
-  if (!c){ gasMsg = "⚠ ドライブにつながっていません（Apps Script の設定がありません）。この端末の○・0件は、ほかの端末に届きません。⚙ の「☁ 接続」で入れてください"; renderAndon(); return; }
+  const list = gasCfgList();
+  if (!list.length){ gasMsg = "⚠ ドライブにつながっていません（Apps Script の設定がありません）。この端末の○・0件は、ほかの端末に届きません。⚙ の「☁ 接続」で入れてください"; renderAndon(); return; }
   if (gasBusy) return;
   gasBusy = true;
   try{
-    const m = await gasGet(c, "part=meta");
-    if (!m.ok) throw new Error(m.err === "key" ? "合言葉がちがいます" : m.err === "app" ? "Apps Script が古い版です（チケット用の追加が必要）" : (m.err || "応答エラー"));
+    // 入っているURL・合言葉を順に試し、チケット用の機能があるものを使う（古い別の Apps Script の URL が混ざっていても迷わない）
+    let c = null, m = null, why = "";
+    for (const cand of list){
+      try{
+        const r = await gasGet(cand, "part=meta");
+        if (r && r.ok){ c = cand; m = r; break; }
+        why = r && r.err === "key" ? "合言葉がちがいます" : "この Apps Script にはチケット用の追加がありません";
+      }catch(e){ why = e.message; }
+    }
+    if (!c) throw new Error(why + "（接続先 " + list.map(gasTail).join("・") + "）");
+    gasOk = c;
     if (m.data && m.data !== gasSeen.data){                       // 照合用データ（月1回、PCが送る）
       const r = await gasGet(c, "part=data");
       if (r.ok && r.body && r.body.kind === "ticket-data"){
@@ -608,7 +621,7 @@ async function gasSync(){
     }
     await dbPut("marks", MARKS);
     const mv = Object.values(MARKS);
-    gasMsg = "☁ ドライブと同期しました（" + timeJa(nowIso()) + "）　確認記録 ○" + mv.filter(x => x.on && !x.z).length + "件・0件" + mv.filter(x => x.z).length + "件　照合用データ " + (DATA ? DATA.orders.length + "件" : "なし");
+    gasMsg = "☁ ドライブと同期しました（" + timeJa(nowIso()) + "）　確認記録 ○" + mv.filter(x => x.on && !x.z).length + "件・0件" + mv.filter(x => x.z).length + "件　照合用データ " + (DATA ? DATA.orders.length + "件" : "なし") + "　接続先 " + gasTail(c);
     render(true);
   }catch(e){
     gasMsg = "⚠ ドライブと同期できません： " + e.message + "（この端末には保存されています。つながったら自動で送ります）"; renderAndon();

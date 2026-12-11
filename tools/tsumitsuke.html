@@ -111,7 +111,7 @@ body.printing .comments{margin-top:4px;line-height:1.4}
 </head>
 <body>
 <header class="app">
-  <h1>積み付け表 作成ツール<span style="font-size:.6em;font-weight:400;opacity:.75;margin-left:.4em;white-space:nowrap">ver 2026-12-11d</span></h1>
+  <h1>積み付け表 作成ツール<span style="font-size:.6em;font-weight:400;opacity:.75;margin-left:.4em;white-space:nowrap">ver 2026-12-11e</span></h1>
   <span class="src" id="srcName">タイムライン早見表（Excel）を読み込んでください</span>
 </header>
 
@@ -597,20 +597,27 @@ function ticketPackage(){
       oDate:o.oDate, oSeq:o.oSeq, code0:o.code0, route:o.route, bin:o.bin, rDate:o.rDate, dep:o.dep, recv:o.recv, r1:o.r1 }))
   };
 }
-function tkGasCfg(){
+function tkGasList(){
+  const out = [];
   for (const k of ["ticketGasCfg", "shukkaAutoGas", "shukkaMoreViewCfg", "sangoZaikoCfg"]){
-    try{ const c = JSON.parse(localStorage.getItem(k) || "null"); if (c && c.gas && c.key) return c; }catch(e){}
+    try{ const c = JSON.parse(localStorage.getItem(k) || "null"); if (c && c.gas && c.key && !out.some(o => o.gas === c.gas && o.key === c.key)) out.push(c); }catch(e){}
   }
-  return null;
+  return out;
 }
-// Apps Script（Googleドライブ）へ送る：タブレットはここから受け取る
+function tkGasCfg(){ return tkGasList()[0] || null; }
+// Apps Script（Googleドライブ）へ送る：タブレットはここから受け取る。
+// 入っているURLを順に試し、チケット用の機能がある Apps Script に送る（別の Apps Script の URL が混ざっていても迷わない）
 async function tkPushGas(pkg){
-  const c = tkGasCfg(); if (!c) return { st:"none" };
-  try{
-    const r = await (await fetch(c.gas, { method:"POST", headers:{ "Content-Type":"text/plain;charset=utf-8" }, body: JSON.stringify({ key:c.key, app:"ticket", part:"data", body:pkg }) })).json();
-    if (r.ok) return { st:"ok", kept: !!r.kept };
-    return { st:"ng", why: r.err === "key" ? "合言葉がちがいます" : r.err === "app" ? "Apps Script が古い版です（追加が必要）" : (r.err || "応答エラー") };
-  }catch(e){ return { st:"ng", why:e.message }; }
+  const list = tkGasList(); if (!list.length) return { st:"none" };
+  let why = "";
+  for (const c of list){
+    try{
+      const r = await (await fetch(c.gas, { method:"POST", headers:{ "Content-Type":"text/plain;charset=utf-8" }, body: JSON.stringify({ key:c.key, app:"ticket", part:"data", body:pkg }) })).json();
+      if (r.ok){ try{ localStorage.setItem("ticketGasCfg", JSON.stringify({ gas:c.gas, key:c.key })); }catch(e){} return { st:"ok", kept: !!r.kept }; }
+      why = r.err === "key" ? "合言葉がちがいます" : "Apps Script が古い版か、別の Apps Script です（チケット用の追加が必要）";
+    }catch(e){ why = e.message; }
+  }
+  return { st:"ng", why };
 }
 function tkSetMsg(done, text){ const m = document.getElementById("tkMsg"); m.textContent = text; m.className = done ? "tkmsg done" : "tkmsg"; }
 async function saveTicketData(){
