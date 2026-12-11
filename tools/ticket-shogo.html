@@ -73,6 +73,9 @@ table.tt td.c{font-variant-numeric:tabular-nums;min-width:96px}
 table.tt td.c.on{background:#b6f0c3;font-weight:bold}
 table.tt td.c.on::after{content:" ○";color:var(--ok);font-size:17px}
 table.tt td.c.stop{background:#d3d3d3;text-decoration:line-through}
+table.tt td.c.zero{background:#e6e6e6;color:#777}
+table.tt td.c.zero::after{content:" 0件";font-size:11px}
+table.tt td.c.unk{outline:2px dashed #d8b400;outline-offset:-3px}
 details summary{cursor:pointer;color:var(--accent);font-size:13px}
 .tools button{margin:3px 4px 3px 0}
 #syncState{font-size:12px;color:var(--sub)}
@@ -81,7 +84,7 @@ details summary{cursor:pointer;color:var(--accent);font-size:13px}
 <body>
 <header class="app">
   <h1 id="ttl">オーダーチケット照合</h1>
-  <span class="ver">ver 2026-12-11</span>
+  <span class="ver">ver 2026-12-11b</span>
   <span class="sp"></span>
   <span class="lang" id="lang"></span>
   <a href="../index.html">← 五和業務ツール</a>
@@ -124,10 +127,12 @@ details summary{cursor:pointer;color:var(--accent);font-size:13px}
       <div style="margin-top:6px">
         <button id="btnDir" class="sec">📁 ドライブのフォルダーを選ぶ（PC）</button>
         <button id="btnSync" class="sec">🔄 今すぐ同期</button>
+        <button id="btnQty" class="sec">📥 受注データ（TXT）を読み込む（毎日）</button>
         <button id="btnLoadData" class="sec">📥 照合用データを読み込む（ファイル）</button>
         <button id="btnExpMarks" class="sec">📤 確認記録を書き出す</button>
         <button id="btnImpMarks" class="sec">📥 確認記録を取り込む</button>
         <input type="file" id="fileData" accept=".json" hidden>
+        <input type="file" id="fileQty" accept=".txt,.csv,.tsv" multiple hidden>
         <input type="file" id="fileMarks" accept=".json" hidden>
       </div>
       <div style="font-size:12px;color:var(--sub);margin-top:6px;line-height:1.6">
@@ -147,10 +152,11 @@ details summary{cursor:pointer;color:var(--accent);font-size:13px}
    ・読んだ瞬間に「何便・何時発・どのルート」を作業者へ大きく表示
    ・全部そろったか、便ごとに残りを見える化（あんどん）
    ========================================================= */
-const VER = "2026-12-11";
+const VER = "2026-12-11b";
 const DB = "ticketShogo";
 const F_DATA = "チケット照合_データ.json";
 const F_MARKS = "チケット照合_確認記録.json";
+const F_QTY = "チケット照合_受注.json";
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const WEEK = ["日","月","火","水","木","金","土"];
@@ -160,19 +166,19 @@ const I18N = {
   ja:{ ttl:"オーダーチケット照合", scan:"チケットのQRを読み取ってください", ok:"OK 読み込みました", dup:"もう読み込み済みです", ng:"早見表にありません",
        bad:"QRの形式がちがいます", stop:"納入停止(STOP)のオーダーです", bin:"便", dep:"発", route:"ルート", left:"あと", done:"全部そろいました",
        missing:"まだ手元にないチケット", day:"日付", routeL:"ルート", dest:"納入先", grid:"一覧（○＝読み込み済み）", tools:"設定・同期・ファイル",
-       nodata:"照合用データがありません。「積み付け表 作成ツール」で早見表を読み込んでください。", ord:"オーダー", count:"枚" },
+       zero:"0件発注のオーダーです（チケットなし）", nodata:"照合用データがありません。「積み付け表 作成ツール」で早見表を読み込んでください。", ord:"オーダー", count:"枚" },
   id:{ ttl:"Pencocokan Tiket Order", scan:"Pindai QR tiket", ok:"OK Terbaca", dup:"Sudah dipindai", ng:"Tidak ada di tabel",
        bad:"Format QR salah", stop:"Pesanan STOP (pengiriman dihentikan)", bin:"Trip", dep:"Berangkat", route:"Rute", left:"Sisa", done:"Semua tiket lengkap",
        missing:"Tiket yang belum ada", day:"Tanggal", routeL:"Rute", dest:"Tujuan", grid:"Daftar (○ = sudah dipindai)", tools:"Pengaturan・Sinkron・File",
-       nodata:"Data belum ada. Muat tabel di \"Alat Tabel Muat\" terlebih dahulu.", ord:"Order", count:"lembar" },
+       zero:"Order 0 lembar (tanpa tiket)", nodata:"Data belum ada. Muat tabel di \"Alat Tabel Muat\" terlebih dahulu.", ord:"Order", count:"lembar" },
   tl:{ ttl:"Pagtutugma ng Order Ticket", scan:"I-scan ang QR ng ticket", ok:"OK Na-scan", dup:"Na-scan na ito", ng:"Wala sa talahanayan",
        bad:"Mali ang format ng QR", stop:"STOP na order (hinto ang paghahatid)", bin:"Biyahe", dep:"Alis", route:"Ruta", left:"Natitira", done:"Kumpleto na ang lahat ng ticket",
        missing:"Mga ticket na wala pa", day:"Petsa", routeL:"Ruta", dest:"Destinasyon", grid:"Listahan (○ = na-scan na)", tools:"Setting・Sync・File",
-       nodata:"Walang data. I-load muna ang talahanayan sa \"Tool ng Loading Table\".", ord:"Order", count:"piraso" },
+       zero:"0 ang order (walang ticket)", nodata:"Walang data. I-load muna ang talahanayan sa \"Tool ng Loading Table\".", ord:"Order", count:"piraso" },
   en:{ ttl:"Order Ticket Check", scan:"Scan the ticket QR", ok:"OK Scanned", dup:"Already scanned", ng:"Not in the table",
        bad:"Wrong QR format", stop:"STOP order (delivery stopped)", bin:"Trip", dep:"Departs", route:"Route", left:"Left", done:"All tickets are here",
        missing:"Tickets not yet here", day:"Date", routeL:"Route", dest:"Destination", grid:"List (○ = scanned)", tools:"Settings・Sync・Files",
-       nodata:"No data yet. Load the schedule in the Loading Table tool first.", ord:"Order", count:"pcs" }
+       zero:"Zero-quantity order (no ticket)", nodata:"No data yet. Load the schedule in the Loading Table tool first.", ord:"Order", count:"pcs" }
 };
 let LANG = (() => { try{ return localStorage.getItem("ticketLang") || "ja"; }catch(e){ return "ja"; } })();
 const T = k => (I18N[LANG] && I18N[LANG][k]) || I18N.ja[k] || k;
@@ -185,6 +191,7 @@ async function dbPut(k, v){ const db = await dbOpen(); return new Promise((res, 
 /* ---------- 状態 ---------- */
 let DATA = null;            // { createdAt, srcName, orders:[...] }
 let MARKS = {};             // key -> { t, dev, on }
+let QTY = { loadedAt:"", srcName:"", qty:{} };   // 受注データ（TXT）：key -> かんばん枚数の合計（0＝0件発注）
 let IDX = new Map();        // key -> [order]
 let ST = { route:"", day:"", bin:"" };
 let dirHandle = null, syncTimer = null, syncMsg = "";
@@ -197,6 +204,9 @@ const dayLabel = d => { const dt = new Date(+d.slice(0,4), +d.slice(4,6)-1, +d.s
 const nowIso = () => new Date().toISOString();
 const timeJa = iso => { const d = new Date(iso), p = n => String(n).padStart(2,"0"); return `${p(d.getMonth()+1)}/${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`; };
 const isOn = k => !!(MARKS[k] && MARKS[k].on);
+// 受注データ（TXT）での状態： zero＝0件発注（チケットなし）／ ok＝枚数あり ／ unk＝受注データにない（まだ分からない）
+const qstate = k => { const q = QTY.qty[k]; return q === undefined ? "unk" : (q === 0 ? "zero" : "ok"); };
+const needTicket = o => o.code0 !== "STOP" && qstate(keyOf(o)) !== "zero";
 
 function setData(d){
   DATA = d;
@@ -227,7 +237,7 @@ function beep(kind){
   }catch(e){}
 }
 function binProgress(route, day, bin){
-  const x = DATA.orders.filter(o => o.route === route && o.rDate === day && o.bin === bin && o.code0 !== "STOP");
+  const x = DATA.orders.filter(o => o.route === route && o.rDate === day && o.bin === bin && needTicket(o));
   const keys = new Set(x.map(keyOf));
   let n = 0; for (const k of keys) if (isOn(k)) n++;
   return { total: keys.size, got: n, left: keys.size - n };
@@ -252,6 +262,9 @@ function onScan(raw){
     <div class="dst">${esc(o.dstName)}　${esc(o.dst)}-${esc(o.dstK)}-${esc(o.uke)}　${esc(T("ord"))} ${esc(ordLabel(o))}</div>`;
   if (o.code0 === "STOP"){
     showNotice("warn", `<div class="st">⚠ ${esc(T("stop"))}</div>${big}`); beep("warn"); render(); return;
+  }
+  if (qstate(k) === "zero"){
+    showNotice("warn", `<div class="st">⚠ ${esc(T("zero"))}</div>${big}`); beep("warn"); render(); return;
   }
   if (isOn(k)){
     const m = MARKS[k];
@@ -311,6 +324,15 @@ function renderAndon(){
     const age = Math.floor((Date.now() - new Date(DATA.createdAt).getTime()) / 86400000);
     it.push(`<div class="item ${age > 35 ? "warn" : "ok"}">照合用データ：${esc(DATA.srcName || "")}（作成 ${esc(timeJa(DATA.createdAt))}・${DATA.orders.length}件）${age > 35 ? "　⚠ " + age + "日前のデータです。月1回の読み込みをしてください" : ""}</div>`);
   }
+  if (DATA){
+    if (QTY.loadedAt){
+      const day = DATA.orders.filter(o => o.route === ST.route && o.rDate === ST.day);
+      const z = day.filter(o => qstate(keyOf(o)) === "zero").length, u = day.filter(o => qstate(keyOf(o)) === "unk" && o.code0 !== "STOP").length;
+      it.push(`<div class="item ${u ? "warn" : "ok"}">受注データ：${esc(QTY.srcName || "")}（読込 ${esc(timeJa(QTY.loadedAt))}）／選んだ日：0件発注 ${z}件は数えていません${u ? "　⚠ 受注データにないオーダーが " + u + " 件あります（黄色の点線・必要として数えています。新しい受注データを読み込むと分かります）" : ""}</div>`);
+    } else {
+      it.push(`<div class="item warn">受注データ（TXT）が未読み込みです。0件発注のオーダー（チケットなし）も「まだ手元にない」に出ます。⚙ から読み込んでください</div>`);
+    }
+  }
   if (syncMsg) it.push(`<div class="item info">${esc(syncMsg)}</div>`);
   $("andon").innerHTML = it.join("");
 }
@@ -338,7 +360,7 @@ function render(keepNotice){
   $("binTabs").querySelectorAll("button").forEach(b => b.onclick = () => { ST.bin = b.dataset.b; render(true); });
   // まだ手元にないチケット（選んだ便）
   const need = new Map();
-  for (const o of DATA.orders) if (o.route === ST.route && o.rDate === ST.day && o.bin === ST.bin && o.code0 !== "STOP"){ const k = keyOf(o); if (!isOn(k)) need.set(k, o); }
+  for (const o of DATA.orders) if (o.route === ST.route && o.rDate === ST.day && o.bin === ST.bin && needTicket(o)){ const k = keyOf(o); if (!isOn(k)) need.set(k, o); }
   const ms = [...need.values()].sort((a,b) => (a.dst + a.dstK + a.uke + a.oSeq).localeCompare(b.dst + b.dstK + b.uke + b.oSeq));
   $("missing").innerHTML = ms.length
     ? `<b>${esc(T("missing"))}（${esc(T("bin"))} ${esc(ST.bin)}・${ms.length}）</b><br>` + ms.map(o => `<span class="chip">${esc(o.dstName)} ${esc(o.dstK)}-${esc(o.uke)}　${esc(ordLabel(o))}</span>`).join("")
@@ -370,7 +392,7 @@ function renderGrid(bs){
         const c = (g.cells[b] || [])[i];
         const cls = ["c", b === ST.bin ? "sel" : ""];
         let txt = "";
-        if (c){ txt = ordLabel(c); if (c.code0 === "STOP") cls.push("stop"); else if (isOn(keyOf(c))) cls.push("on"); }
+        if (c){ txt = ordLabel(c); if (c.code0 === "STOP") cls.push("stop"); else if (qstate(keyOf(c)) === "zero") cls.push("zero"); else if (isOn(keyOf(c))) cls.push("on"); else if (qstate(keyOf(c)) === "unk" && QTY.loadedAt) cls.push("unk"); }
         h += `<td class="${cls.join(" ")}"${c ? ` data-k="${esc(keyOf(c))}"` : ""}>${esc(txt)}</td>`;
       }
       h += "</tr>";
@@ -421,6 +443,11 @@ async function syncNow(){
     const d = await readJson(dirHandle, F_DATA);
     if (d && d.kind === "ticket-data" && (!DATA || new Date(d.createdAt) > new Date(DATA.createdAt))){ setData(d); await dbPut("data", d); }
     else if (DATA && (!d || new Date(DATA.createdAt) > new Date(d.createdAt))){ await writeJson(dirHandle, F_DATA, Object.assign({ kind:"ticket-data", v:1 }, DATA)); }
+    // ①-2 受注データ（0件発注の情報）
+    const q = await readJson(dirHandle, F_QTY);
+    mergeQty(q && q.kind === "ticket-qty" ? q : null);
+    await dbPut("qty", QTY);
+    if (QTY.loadedAt) await writeJson(dirHandle, F_QTY, Object.assign({ kind:"ticket-qty", v:1 }, QTY));
     // ② 確認記録（○）を合わせる
     const r = await readJson(dirHandle, F_MARKS);
     const changed = mergeMarks(r && r.marks);
@@ -473,6 +500,54 @@ $("fileMarks").onchange = async e => {
   e.target.value = "";
 };
 
+/* ---------- 受注データ（TXT）：0件発注のオーダーを見つける ----------
+   受注TXT（タブ区切り・1行目が見出し）の「仕入先・納入先・納入先工区・受入・オーダーNo（日付8桁＋Seq2桁）・かんばん枚数」を使う。
+   同じオーダーの行の枚数を足し、合計0（枚数が空欄の行だけ）＝0件発注＝チケットなし。 */
+function parseQtyText(text){
+  const lines = text.split(/\r?\n/).filter(l => l.trim());
+  if (!lines.length) throw new Error("空のファイルです");
+  const h = lines[0].split("\t").map(x => x.trim());
+  const ix = n => h.indexOf(n);
+  const need = ["仕入先","納入先","納入先工区","受入","オーダーNo","かんばん枚数"];
+  const miss = need.filter(n => ix(n) < 0);
+  if (miss.length) throw new Error("見出しが見つかりません： " + miss.join("、") + "（受注データのTXTか確認してください）");
+  const out = {};
+  for (let i = 1; i < lines.length; i++){
+    const c = lines[i].split("\t"), g = n => (c[ix(n)] || "").trim();
+    const no = g("オーダーNo"); if (no.length < 10) continue;
+    const k = [g("仕入先"), g("納入先"), g("納入先工区"), g("受入"), no.slice(0,8), no.slice(8,10)].join("|").toLowerCase();
+    out[k] = (out[k] || 0) + (parseInt(g("かんばん枚数"), 10) || 0);
+  }
+  return out;
+}
+function mergeQty(remote){
+  if (!remote || !remote.qty) return false;
+  const rNew = !QTY.loadedAt || new Date(remote.loadedAt) > new Date(QTY.loadedAt);
+  const merged = rNew ? Object.assign({}, QTY.qty, remote.qty) : Object.assign({}, remote.qty, QTY.qty);
+  const same = JSON.stringify(merged) === JSON.stringify(QTY.qty);
+  QTY = { loadedAt: rNew ? remote.loadedAt : QTY.loadedAt, srcName: rNew ? remote.srcName : QTY.srcName, qty: merged };
+  return !same;
+}
+$("btnQty").onclick = () => $("fileQty").click();
+$("fileQty").onchange = async e => {
+  const files = [...e.target.files]; if (!files.length) return;
+  try{
+    let all = {}, names = [];
+    for (const f of files.sort((a,b) => a.name.localeCompare(b.name))){
+      const buf = await f.arrayBuffer();
+      let t = new TextDecoder("utf-8").decode(buf);
+      if (t.includes("\ufffd")) t = new TextDecoder("shift_jis").decode(buf);
+      Object.assign(all, parseQtyText(t)); names.push(f.name);
+    }
+    const at = nowIso();
+    QTY = { loadedAt: at, srcName: names.join("・"), qty: Object.assign({}, QTY.qty, all) };
+    await dbPut("qty", QTY);
+    syncMsg = "受注データを読み込みました（" + Object.keys(all).length + "オーダー・うち0件発注 " + Object.values(all).filter(v => v === 0).length + "）";
+    render(true); scheduleSync(500);
+  }catch(err){ alert("読み込めませんでした： " + err.message); }
+  e.target.value = "";
+};
+
 /* ---------- 入力（ハンディ・キーボード型リーダー対応） ---------- */
 const scan = $("scan");
 scan.addEventListener("keydown", e => {
@@ -498,6 +573,7 @@ $("devName").onchange = () => { try{ localStorage.setItem("ticketDev", $("devNam
   showNotice("", `<div class="st" style="color:#57606a">${esc(T("scan"))}</div>`);
   try{ const d = await dbGet("data"); if (d && d.kind === "ticket-data") setData(d); }catch(e){}
   try{ MARKS = (await dbGet("marks")) || {}; }catch(e){ MARKS = {}; }
+  try{ const q = await dbGet("qty"); if (q && q.qty) QTY = q; }catch(e){}
   try{ dirHandle = (await dbGet("dir")) || null; }catch(e){ dirHandle = null; }
   render();
   if (dirHandle){ syncNow(); setInterval(syncNow, 60000); }
