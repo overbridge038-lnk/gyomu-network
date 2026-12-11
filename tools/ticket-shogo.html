@@ -34,6 +34,15 @@ button:disabled{opacity:.4}
 #scanWrap{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 #scan{flex:1;min-width:260px;font-size:22px;padding:12px 14px;border:3px solid var(--accent);border-radius:8px;ime-mode:disabled}
 #scanLabel{font-size:13px;color:var(--sub)}
+#camBox{display:none;margin-top:10px;position:relative;background:#000;border-radius:10px;overflow:hidden;max-width:560px}
+#camBox.on{display:block}
+#camVideo{width:100%;max-height:46vh;display:block;object-fit:cover}
+#camFrame{position:absolute;left:50%;top:50%;width:55%;aspect-ratio:1/1;max-height:80%;transform:translate(-50%,-50%);border:4px solid rgba(255,255,255,.85);border-radius:14px;box-shadow:0 0 0 999px rgba(0,0,0,.25);pointer-events:none}
+#camFrame.hit{border-color:#3fb950;border-width:8px}
+#camBar{position:absolute;left:0;right:0;bottom:0;display:flex;gap:8px;justify-content:space-between;align-items:center;padding:8px;background:linear-gradient(transparent,rgba(0,0,0,.7))}
+#camBar button{font-size:18px;padding:10px 14px}
+#camMsg{color:#fff;font-size:13px;flex:1;text-align:center}
+#btnCam{font-size:22px}
 /* 作業者への表示（大きく・色で分かる） */
 #notice{border-radius:10px;padding:16px 20px;margin-top:10px;border:4px solid #8c959f;background:#eef2f6;min-height:150px}
 #notice.ok{border-color:var(--ok);background:#dafbe1}
@@ -89,7 +98,7 @@ details summary{cursor:pointer;color:var(--accent);font-size:13px}
 <body>
 <header class="app">
   <h1 id="ttl">オーダーチケット照合</h1>
-  <span class="ver">ver 2026-12-11g</span>
+  <span class="ver">ver 2026-12-11h</span>
   <span class="sp"></span>
   <span class="lang" id="lang"></span>
   <a href="../index.html">← 五和業務ツール</a>
@@ -102,8 +111,11 @@ details summary{cursor:pointer;color:var(--accent);font-size:13px}
     <div id="scanWrap">
       <input id="scan" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" inputmode="none">
       <button id="btnKbd" class="sec" title="">⌨</button>
+      <button id="btnCam" class="sec" title="">📷</button>
     </div>
     <div id="scanLabel"></div>
+    <div id="camBox"><video id="camVideo" playsinline muted></video><div id="camFrame"></div>
+      <div id="camBar"><button id="camFlip" class="sec">🔄</button><span id="camMsg"></span><button id="camClose" class="sec">✕</button></div></div>
     <div id="notice"></div>
   </div>
 
@@ -164,7 +176,7 @@ details summary{cursor:pointer;color:var(--accent);font-size:13px}
    ・読んだ瞬間に「何便・何時発・どのルート」を作業者へ大きく表示
    ・全部そろったか、便ごとに残りを見える化（あんどん）
    ========================================================= */
-const VER = "2026-12-11g";
+const VER = "2026-12-11h";
 const DB = "ticketShogo";
 const F_DATA = "チケット照合_データ.json";
 const F_MARKS = "チケット照合_確認記録.json";
@@ -330,6 +342,7 @@ function renderStatic(){
   $("ttl").textContent = T("ttl");
   $("scan").placeholder = T("scan");
   $("scanLabel").textContent = T("scan");
+  $("btnCam").title = CT("open"); $("camFlip").title = CT("flip"); $("camClose").title = CT("close");
   $("lblDay").textContent = T("day");
   $("lblRoute").textContent = T("routeL");
   $("sumGrid").textContent = T("grid");
@@ -837,6 +850,70 @@ function keepFocus(){
 setInterval(keepFocus, 800);
 document.addEventListener("click", e => { if (!e.target.closest("input,select,button,summary,details,td.on")) scan.focus(); });
 // 画面キーボードは普通は出さない（⌨で出す）
+/* ---------- タブレットのカメラで読む（シャッターなし・QRが画面に入ったら自動） ----------
+   端末の QR 読み取り機能（BarcodeDetector・Android の Chrome など）を使う。ない端末は jsQR をネットから読む（つながっているとき）。
+   前・うしろの切りかえあり。同じQRは2.5秒あけて読み直す（二重読み防止）。 */
+const CAMT = {
+  ja:{ open:"カメラで読む", close:"カメラを閉じる", flip:"前／うしろを切りかえ", aim:"QRを枠に入れてください", front:"前カメラ", back:"うしろカメラ", err:"カメラを使えません：", none:"この端末では QR を読めません（ネットにつないで開き直してください）" },
+  id:{ open:"Pindai dengan kamera", close:"Tutup kamera", flip:"Ganti kamera depan/belakang", aim:"Arahkan QR ke dalam bingkai", front:"Kamera depan", back:"Kamera belakang", err:"Kamera tidak bisa dipakai: ", none:"Perangkat ini tidak bisa membaca QR (hubungkan internet lalu buka ulang)" },
+  tl:{ open:"I-scan gamit ang camera", close:"Isara ang camera", flip:"Palitan ang harap/likod", aim:"Ilagay ang QR sa loob ng kahon", front:"Harap na camera", back:"Likod na camera", err:"Hindi magamit ang camera: ", none:"Hindi mabasa ng device na ito ang QR (kumonekta sa internet at buksan muli)" },
+  en:{ open:"Scan with camera", close:"Close camera", flip:"Switch front/back", aim:"Put the QR inside the frame", front:"Front camera", back:"Back camera", err:"Camera unavailable: ", none:"This device cannot read QR (connect to the internet and reopen)" }
+};
+const CT = k => (CAMT[LANG] || CAMT.ja)[k];
+let camStream = null, camFacing = "environment", camTimer = null, camDet = null, camLast = { v:"", t:0 }, jsqrLoading = null;
+async function camDetector(){
+  if (camDet) return camDet;
+  if ("BarcodeDetector" in window){
+    try{ camDet = { type:"native", d:new BarcodeDetector({ formats:["qr_code"] }) }; return camDet; }catch(e){}
+  }
+  if (!window.jsQR){
+    jsqrLoading = jsqrLoading || new Promise((res, rej) => { const sc = document.createElement("script"); sc.src = "https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js"; sc.onload = res; sc.onerror = () => rej(new Error("jsQR")); document.head.appendChild(sc); });
+    try{ await jsqrLoading; }catch(e){ jsqrLoading = null; return null; }
+  }
+  camDet = { type:"jsqr", cv:document.createElement("canvas") }; return camDet;
+}
+async function camDecode(v){
+  if (camDet.type === "native"){ const r = await camDet.d.detect(v); return r && r[0] ? r[0].rawValue : ""; }
+  const w = v.videoWidth, h = v.videoHeight; if (!w) return "";
+  const sc = Math.min(1, 640 / w); camDet.cv.width = Math.round(w * sc); camDet.cv.height = Math.round(h * sc);
+  const cx = camDet.cv.getContext("2d", { willReadFrequently:true }); cx.drawImage(v, 0, 0, camDet.cv.width, camDet.cv.height);
+  const im = cx.getImageData(0, 0, camDet.cv.width, camDet.cv.height); const r = window.jsQR(im.data, im.width, im.height); return r ? r.data : "";
+}
+async function camStart(){
+  camStop(true);
+  $("camBox").classList.add("on"); $("camMsg").textContent = CT("aim");
+  try{
+    if (!(await camDetector())){ $("camMsg").textContent = CT("none"); return; }
+    camStream = await navigator.mediaDevices.getUserMedia({ video:{ facingMode:{ ideal:camFacing }, width:{ ideal:1280 }, height:{ ideal:720 } }, audio:false });
+    const v = $("camVideo"); v.srcObject = camStream; await v.play();
+    $("camMsg").textContent = (camFacing === "user" ? CT("front") : CT("back")) + "　" + CT("aim");
+    let busy = false;
+    camTimer = setInterval(async () => {
+      if (busy || !camStream || v.readyState < 2) return; busy = true;
+      try{
+        const val = await camDecode(v);
+        if (val){
+          const now = Date.now();
+          if (val !== camLast.v || now - camLast.t > 2500){
+            camLast = { v:val, t:now };
+            const f = $("camFrame"); f.classList.add("hit"); setTimeout(() => f.classList.remove("hit"), 500);
+            try{ navigator.vibrate && navigator.vibrate(60); }catch(e){}
+            onScan(val);
+          } else camLast.t = now;
+        }
+      }catch(e){} busy = false;
+    }, 150);
+  }catch(e){ $("camMsg").textContent = CT("err") + (e.name === "NotAllowedError" ? "許可が必要です（ブラウザでカメラを許可）" : e.message); }
+}
+function camStop(keepBox){
+  clearInterval(camTimer); camTimer = null;
+  if (camStream){ camStream.getTracks().forEach(t => t.stop()); camStream = null; }
+  if (!keepBox) $("camBox").classList.remove("on");
+}
+$("btnCam").onclick = () => { $("camBox").classList.contains("on") ? camStop() : camStart(); };
+$("camClose").onclick = () => camStop();
+$("camFlip").onclick = () => { camFacing = camFacing === "environment" ? "user" : "environment"; camStart(); };
+document.addEventListener("visibilitychange", () => { if (document.hidden) camStop(); });
 $("btnKbd").onclick = () => { scan.inputMode = scan.inputMode === "none" ? "text" : "none"; scan.blur(); scan.focus(); };
 $("day").onchange = () => { ST.day = $("day").value.replace(/-/g, ""); ST.bin = ""; render(true); };
 function stepDay(dir){
