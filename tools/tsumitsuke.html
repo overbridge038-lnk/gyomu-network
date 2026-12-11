@@ -93,6 +93,11 @@ table.tt td.unk{color:var(--ng);font-weight:bold}
   .sheet:last-of-type{page-break-after:auto;break-after:auto}
   *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 }
+/* チケット照合用ファイルの保存ボタン（目立つ色）とドライブへの声かけ */
+#btnTicket{background:#e8590c;border-color:#b84400;color:#fff;font-weight:bold;font-size:16px;padding:10px 18px;box-shadow:0 2px 0 #b84400}
+#btnTicket:hover{background:#d9480f}
+.tkmsg{display:inline-block;background:#fff4e6;border:2px solid #e8590c;border-radius:6px;padding:6px 10px;font-weight:bold;color:#a63e00;font-size:14px}
+.tkmsg.done{background:#dafbe1;border-color:#1a7f37;color:#1a7f37}
 /* 印刷直前に付ける体裁（JSで1ページに収まるよう縮小率を計算） */
 body.printing .sheet{width:900px;border:none;padding:0;overflow:visible;font-size:12px}
 body.printing .sheet + .sheet{margin-top:0}
@@ -106,7 +111,7 @@ body.printing .comments{margin-top:4px;line-height:1.4}
 </head>
 <body>
 <header class="app">
-  <h1>積み付け表 作成ツール<span style="font-size:.6em;font-weight:400;opacity:.75;margin-left:.4em;white-space:nowrap">ver 2026-12-11b</span></h1>
+  <h1>積み付け表 作成ツール<span style="font-size:.6em;font-weight:400;opacity:.75;margin-left:.4em;white-space:nowrap">ver 2026-12-11c</span></h1>
   <span class="src" id="srcName">タイムライン早見表（Excel）を読み込んでください</span>
 </header>
 
@@ -145,7 +150,8 @@ body.printing .comments{margin-top:4px;line-height:1.4}
     <div class="toolbar">
       <button id="btnPrintDay">この日を印刷</button>
       <button id="btnPrintAll" class="sec">全日印刷（表示期間）</button>
-      <button id="btnTicket" class="sec" title="オーダーチケット照合ツールで使うデータを、ドライブ共有用のファイルに保存します">🎫 チケット照合用ファイルを保存</button>
+      <button id="btnTicket" title="オーダーチケット照合ツールで使うデータを、ドライブ共有用のファイルに保存します">🎫 チケット照合用ファイルを保存</button>
+      <span id="tkMsg" class="tkmsg">⚠ 保存したら、Googleドライブに入れてね！（ファイル名：チケット照合_データ.json）</span>
       <span class="binsum" id="binsum"></span>
     </div>
   </div>
@@ -616,6 +622,9 @@ document.getElementById("btnTicket").onclick = async () => {
       a.href = URL.createObjectURL(new Blob([text], { type:"application/json" })); a.download = name; a.click();
     }
     await tkPut("data", pkg);
+    const m = document.getElementById("tkMsg");
+    m.textContent = "✅ 保存しました。このファイルをGoogleドライブに入れてね！（入れ終わるまでタブレットには届きません）";
+    m.className = "tkmsg done";
   }catch(e){ if (e && e.name !== "AbortError") alert("保存できませんでした： " + e.message); }
 };
 

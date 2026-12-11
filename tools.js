@@ -9,7 +9,7 @@
      「新しい版があります」と表示されます
    ========================================================= */
 
-var SITE_VER = '2026-12-11c';
+var SITE_VER = '2026-12-11d';
 
 /* GitHub Pages の場所（各ツールのリポジトリはここの下にある） */
 var BASE = 'https://overbridge038-lnk.github.io/';
@@ -180,7 +180,7 @@ var TOOLS = [
 
   { id: 'tsumitsuke', icon: '🧱', name: '積み付け表 作成ツール',
     desc: 'タイムライン早見表から便ごとの積み付け表を作って印刷',
-    file: 'tools/tsumitsuke.html', ver: '2026-12-11b' },
+    file: 'tools/tsumitsuke.html', ver: '2026-12-11c' },
 
   { id: 'ticket-shogo', icon: '🎫', name: 'オーダーチケット照合',
     desc: 'チケットのQRを読んで○をつけ、全部そろったか便ごとに確認。読んだ瞬間に「何便・何時発」を作業者へ表示',
