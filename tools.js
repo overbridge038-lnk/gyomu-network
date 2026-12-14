@@ -9,7 +9,7 @@
      「新しい版があります」と表示されます
    ========================================================= */
 
-var SITE_VER = '2026-12-14';
+var SITE_VER = '2026-12-14b';
 
 /* GitHub Pages の場所（各ツールのリポジトリはここの下にある） */
 var BASE = 'https://overbridge038-lnk.github.io/';
@@ -114,20 +114,10 @@ var TOOLS = [
     names: { id: 'Cek Titik', tl: 'Point Check', en: 'Point Check' },
     file: BASE + 'point-shogo/', ver: '2026-11-12' },
 
-  { id: 'shiji-qr', icon: '📋', name: '出荷指示書QR照合',
-    desc: '便ごとの指示書QRとかんばんを照合',
-    names: { id: 'Cek QR Instruksi', tl: 'QR Check ng Instruction', en: 'Shipping Order QR Check' },
-    file: 'tools/shiji-qr.html', ver: '2026-10-22' },
-
   { id: 'gohin', icon: '✅', name: '誤品照合',
     desc: 'かんばんと現品の取り違えを防ぐ',
     names: { id: 'Cek Salah Barang', tl: 'Check ng Maling Piyesa', en: 'Wrong Part Check' },
     file: BASE + 'gohin/', ver: '2026-11-16' },
-
-  { id: 'kanban-count', icon: '🔢', name: 'かんばんカウンター',
-    desc: '背番号ごとにかんばん枚数を数える',
-    names: { id: 'Hitung Kanban', tl: 'Bilang ng Kanban', en: 'Kanban Counter' },
-    file: 'tools/kanban-counter.html', ver: '2026-11-12' },
 
   { id: 'zaiko-count', icon: '📦', name: '在庫カウント',
     desc: 'パレット・ストアの在庫数を入力',
