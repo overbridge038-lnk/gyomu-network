@@ -73,7 +73,9 @@ body.cam #notice{min-height:0;margin-bottom:10px}
 #binTabs button.done.on{outline:3px solid var(--accent)}
 #binTabs button.late{border-color:var(--ng)}
 #missing{font-size:14px;line-height:1.8}
-#missing .chip{cursor:pointer;font-size:14px;font-family:inherit;color:var(--ink);display:inline-block;border:1px solid var(--ng);background:#ffebe9;border-radius:14px;padding:1px 10px;margin:2px 4px 2px 0;white-space:nowrap}
+#missing .chip{cursor:pointer;font-size:22px;font-weight:bold;font-family:inherit;color:var(--ink);display:inline-flex;align-items:center;gap:10px;min-height:56px;border:2px solid var(--ng);background:#ffebe9;border-radius:14px;padding:8px 18px;margin:6px 8px 6px 0;white-space:nowrap}
+#missing .chip small{font-size:16px;font-weight:normal;color:var(--sub)}
+#missing .chip:active{background:#ffc9c4}
 #missing .all{color:var(--ok);font-weight:bold;font-size:20px}
 /* 積み付け表ふうの一覧 */
 .tbox{overflow:auto;max-height:60vh}
@@ -101,7 +103,7 @@ details summary{cursor:pointer;color:var(--accent);font-size:13px}
 <body>
 <header class="app">
   <h1 id="ttl">オーダーチケット照合</h1>
-  <span class="ver">ver 2026-12-11m</span>
+  <span class="ver">ver 2026-12-14</span>
   <span class="sp"></span>
   <span class="lang" id="lang"></span>
   <a href="../index.html">← 五和業務ツール</a>
@@ -188,7 +190,7 @@ details summary{cursor:pointer;color:var(--accent);font-size:13px}
    ・読んだ瞬間に「何便・何時発・どのルート」を作業者へ大きく表示
    ・全部そろったか、便ごとに残りを見える化（あんどん）
    ========================================================= */
-const VER = "2026-12-11m";
+const VER = "2026-12-14";
 const DB = "ticketShogo";
 const F_DATA = "チケット照合_データ.json";
 const F_MARKS = "チケット照合_確認記録.json";
@@ -436,7 +438,7 @@ function render(keepNotice){
   $("hint").textContent = ms.length ? "👆 " + T("zeroHint") : "";
   $("missing").innerHTML = !bs.length ? `<b>${esc(T("nodayData"))}</b>`
     : ms.length
-    ? `<b>${esc(T("missing"))}（${esc(T("bin"))} ${esc(ST.bin)}・${ms.length}）</b><br>` + ms.map(o => `<button type="button" class="chip" data-k="${esc(keyOf(o))}">${esc(o.dstName)} ${esc(o.dstK)}-${esc(o.uke)}　${esc(ordLabel(o))}</button>`).join("")
+    ? `<b>${esc(T("missing"))}（${esc(T("bin"))} ${esc(ST.bin)}・${ms.length}）</b><br>` + ms.map(o => `<button type="button" class="chip" data-k="${esc(keyOf(o))}"><small>仕入先</small>${esc(o.sup)}　${esc(o.dstName)} ${esc(o.dstK)}-${esc(o.uke)}　${esc(ordLabel(o))}</button>`).join("")
     : `<span class="all">✅ ${esc(T("bin"))} ${esc(ST.bin)}：${esc(T("done"))}</span>`;
   $("missing").querySelectorAll("button.chip").forEach(c => c.onclick = () => setZero(c.dataset.k));
   renderGrid(bs);
