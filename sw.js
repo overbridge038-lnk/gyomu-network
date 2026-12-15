@@ -6,7 +6,7 @@ importScripts('./tools.js');
 
 var CACHE_PREFIX = 'shukka-tools-';
 var CACHE = CACHE_PREFIX + SITE_VER;
-var CORE = ['./', './index.html', './tools.js', './manifest.json',
+var CORE = ['./', './index.html', './tools.js', './ops-log.js', './manifest.json',
             './icon-192.png', './icon-512.png'];
 
 // 新しい版を取り込む（ここではまだ切り替えない＝作業中の画面を止めない）

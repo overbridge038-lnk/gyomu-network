@@ -8,6 +8,7 @@
 <meta name="theme-color" content="#070b14">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
+<script src="ops-log.js"></script>
 <script src="tools.js"></script>
 <style>
   :root{
@@ -229,6 +230,42 @@
   #tplBox input{width:100%;box-sizing:border-box;padding:10px 12px;border-radius:10px;border:1px solid var(--edge);background:rgba(255,255,255,.06);color:var(--ink);font:inherit;font-size:14px;margin:0 0 8px}
   #tplBox input.ng{border-color:#ff6b6b;background:rgba(255,107,107,.12)}
   #tplBox .ft{display:flex;gap:8px;justify-content:flex-end;margin-top:6px}
+
+  /* ---------- あんどん記録（エラーの記録・2026-12-15） ---------- */
+  #logBtn{position:relative}
+  #logBtn .bd{display:none;position:absolute;top:-7px;right:-7px;min-width:22px;height:22px;padding:0 6px;border-radius:99px;
+              background:var(--red);color:#1a0006;font-weight:800;font-size:12px;line-height:22px;text-align:center;
+              box-shadow:0 0 12px var(--red);animation:blink 1s steps(2) infinite}
+  #logBtn.alert .bd{display:block}
+  #logBg{position:fixed;inset:0;z-index:45;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center;padding:16px}
+  #logBg.show{display:flex}
+  #logBox{width:min(760px,100%);max-height:92vh;overflow:auto;border-radius:22px;border:1px solid var(--edge);background:rgba(12,19,36,.97);box-shadow:0 30px 80px rgba(0,0,0,.6);padding:18px}
+  #logBox h2{margin:0 0 6px;font-size:18px}
+  #logBox .note{font-size:12.5px;color:var(--sub);margin:0 0 12px}
+  #logBox .fl{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:0 0 12px}
+  #logBox .fl select{padding:9px 10px;border-radius:10px;border:1px solid var(--edge);background:#121a30;color:var(--ink);font:inherit;font-size:13px;max-width:100%}
+  #logBox .chart{display:flex;align-items:flex-end;gap:6px;height:90px;padding:8px 10px 0;margin:0 0 4px;border-radius:14px;border:1px solid var(--edge);background:var(--glass)}
+  #logBox .chart .c{flex:1;display:flex;flex-direction:column;justify-content:flex-end;height:100%;position:relative}
+  #logBox .chart .c i{display:block;border-radius:4px 4px 0 0}
+  #logBox .chart .c i.e{background:var(--red)} #logBox .chart .c i.n{background:var(--amber)}
+  #logBox .chart .c b{position:absolute;top:-2px;left:0;right:0;text-align:center;font-size:11px;font-family:var(--mono);color:var(--ink)}
+  #logBox .days{display:flex;gap:6px;padding:0 10px;margin:0 0 12px}
+  #logBox .days span{flex:1;text-align:center;font-family:var(--mono);font-size:11px;color:var(--sub)}
+  #logBox .sum{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px}
+  #logBox .sum button{border:1px solid rgba(251,113,133,.5);background:rgba(251,113,133,.12);color:var(--ink);border-radius:12px;padding:8px 12px;font:inherit;font-size:13px;cursor:pointer}
+  #logBox .sum button.sel{background:var(--red);color:#1a0006;font-weight:700}
+  #logBox .sum button b{font-family:var(--mono);margin-left:6px}
+  #logBox .msg{padding:18px;border-radius:14px;border:1px dashed rgba(255,255,255,.18);color:var(--sub);text-align:center;font-size:14px}
+  #logBox .msg.ok{border-color:rgba(163,230,53,.5);color:#d9f99d;font-weight:700}
+  #logBox .it{padding:10px 12px;margin:0 0 8px;border-radius:12px;border:1px solid var(--edge);border-left:5px solid var(--red);background:var(--glass)}
+  #logBox .it.lv-net{border-left-color:var(--amber)} #logBox .it.lv-warn{border-left-color:var(--violet)}
+  #logBox .it.new{background:rgba(251,113,133,.10)}
+  #logBox .it .hd2{display:flex;gap:8px;flex-wrap:wrap;align-items:center;font-size:12px;color:var(--sub);margin:0 0 4px}
+  #logBox .it .hd2 .k{font-weight:700;color:var(--ink)}
+  #logBox .it .hd2 .n{font-family:var(--mono);font-weight:800;color:#fda4af}
+  #logBox .it .m{font-size:14px;overflow-wrap:anywhere;word-break:break-word}
+  #logBox .it .x{font-family:var(--mono);font-size:11px;color:var(--mute);margin-top:3px;overflow-wrap:anywhere}
+  #logBox .ft{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;margin-top:10px;position:sticky;bottom:-18px;padding:10px 0 4px;background:rgba(12,19,36,.97)}
   #sheetBg{position:fixed;inset:0;z-index:40;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center;padding:16px}
   #sheetBg.show{display:flex}
   #sheet{width:min(560px,100%);max-height:88vh;overflow:auto;border-radius:22px;border:1px solid var(--edge);
@@ -277,6 +314,7 @@
     <div class="seg" id="langs"></div>
     <button class="btn" id="cfgBtn" title="接続の設定（Apps Script のURL・合言葉・出荷漏れ照合）" aria-label="接続の設定">⚙</button>
     <button class="btn" id="tplBtn" title="ひな形（Excel）をダウンロード" aria-label="ひな形ダウンロード"></button>
+    <button class="btn" id="logBtn" title="あんどん記録（この端末で起きたエラー）" aria-label="あんどん記録">🚨<span class="bd" id="logBd"></span></button>
   </div>
 </header>
 
@@ -298,6 +336,7 @@
 <div id="sheetBg"><div id="sheet" role="dialog"></div></div>
 <div id="cfgBg"><div id="cfgBox" role="dialog" aria-label="接続の設定"></div></div>
 <div id="tplBg"><div id="tplBox" role="dialog" aria-label="ひな形ダウンロード"></div></div>
+<div id="logBg"><div id="logBox" role="dialog" aria-label="あんどん記録"></div></div>
 <div id="toast"></div>
 
 <script>
@@ -534,6 +573,7 @@ function render(){
   document.getElementById('siteVer').textContent='ver '+SITE_VER;
   document.getElementById('checkBtn').textContent=t.check;
   document.getElementById('tplBtn').textContent='📥 '+TPLT[lang].btn;
+  if(window.logBadge) logBadge();
   document.getElementById('andonTxt').textContent=t.newVer+(newSiteVer?'（ver '+newSiteVer+'）':'');
   document.getElementById('andonBtn').textContent=t.update;
   document.getElementById('langs').innerHTML=LANGS.map(function(l){
@@ -639,7 +679,7 @@ document.getElementById('custom').addEventListener('click',function(e){
 /* 今の並びを tools.js に書き込んで保存（GitHubへ上げると全タブレットの標準になる） */
 function exportTools(){
   var t=T[lang];
-  fetch('tools.js',{cache:'no-store'}).catch(function(){ return fetch('tools.js'); })
+  fetch('tools.js',{cache:'no-store',opsQuiet:true}).catch(function(){ return fetch('tools.js',{opsQuiet:true}); })
   .then(function(r){ return r.text(); }).then(function(src){
     var head=src.indexOf('var AREAS'), tail=src.indexOf('var LINKS');
     if(head<0||tail<0) return;
@@ -695,7 +735,7 @@ function refreshVers(){
   if(verBusy || !navigator.onLine) return; verBusy=true;
   var list=TOOLS.filter(function(x){ return x.verUrl||x.file; });   /* このリポジトリの tools/ のツールも、ファイルそのものの ver を読む（tools.js の ver は予備） */
   Promise.all(list.map(function(x){
-    return fetch(x.verUrl||x.file,{cache:'no-store',headers:{Range:'bytes=0-65535'}})
+    return fetch(x.verUrl||x.file,{cache:'no-store',opsQuiet:true,headers:{Range:'bytes=0-65535'}})
       .then(function(r){ if(!r.ok && r.status!==206) throw 0; return r.text(); })
       .then(function(txt){
         var v=normVer(txt); if(!v) return;
@@ -720,7 +760,7 @@ function checkSaved(){
 
 /* ================= あんどん（新しい版のお知らせ） ================= */
 function showAndon(){
-  fetch('tools.js',{cache:'no-store'}).then(function(r){ return r.text(); }).then(function(s){
+  fetch('tools.js',{cache:'no-store',opsQuiet:true}).then(function(r){ return r.text(); }).then(function(s){
     var m=s.match(/SITE_VER\s*=\s*'([^']+)'/); if(m) newSiteVer=m[1];
   }).catch(function(){}).then(function(){ render(); document.getElementById('andon').classList.add('show'); });
 }
@@ -905,6 +945,102 @@ document.getElementById('tplBg').addEventListener('click',function(e){
     openTpl();
   }
 });
+</script>
+<script>
+/* ================= あんどん記録（この端末で起きたエラー・2026-12-15） =================
+   記録は ops-log.js（表紙・tools/ のツールが読み込む）が localStorage 'opsLog' に残す。どこにも送らない。
+   🚨 の赤い数＝前に見たあとに起きた件数（'opsLogSeen'）。開くと見たことにする */
+var LOGT={
+  ja:{ttl:'🚨 あんどん記録（この端末）', note:'この端末で起きたエラー（画面の不具合・通信の失敗）の記録です。どこにも送りません。合言葉・URLの一部は伏せ字にしています。', d1:'24時間', d7:'7日', all:'全部', kAll:'すべて', kErr:'画面のエラー', kNet:'通信の失敗', tAll:'全部のツール', none:'記録はありません（正常です）', noneF:'この条件の記録はありません', err:'画面', net:'通信', warn:'注意', cover:'表紙', other:'ほかのページ', exp:'書き出す', clr:'記録を消す', clrQ:'この端末の記録を全部消しますか？', cleared:'記録を消しました', exported:'書き出しました', close:'閉じる', times:'回', last:'最後', newT:'新'},
+  id:{ttl:'🚨 Catatan Andon (perangkat ini)', note:'Catatan error di perangkat ini (layar / jaringan). Tidak dikirim ke mana pun.', d1:'24 jam', d7:'7 hari', all:'Semua', kAll:'Semua', kErr:'Error layar', kNet:'Gagal jaringan', tAll:'Semua alat', none:'Tidak ada catatan (normal)', noneF:'Tidak ada catatan untuk filter ini', err:'Layar', net:'Jaringan', warn:'Peringatan', cover:'Sampul', other:'Halaman lain', exp:'Ekspor', clr:'Hapus catatan', clrQ:'Hapus semua catatan di perangkat ini?', cleared:'Catatan dihapus', exported:'Diekspor', close:'Tutup', times:'kali', last:'Terakhir', newT:'Baru'},
+  tl:{ttl:'🚨 Talaan ng Andon (device na ito)', note:'Talaan ng mga error sa device na ito (screen / network). Hindi ipinapadala kahit saan.', d1:'24 oras', d7:'7 araw', all:'Lahat', kAll:'Lahat', kErr:'Error sa screen', kNet:'Pagkabigo ng network', tAll:'Lahat ng tool', none:'Walang talaan (normal)', noneF:'Walang talaan sa filter na ito', err:'Screen', net:'Network', warn:'Babala', cover:'Pabalat', other:'Ibang pahina', exp:'I-export', clr:'Burahin', clrQ:'Burahin ang lahat ng talaan sa device na ito?', cleared:'Nabura', exported:'Na-export', close:'Isara', times:'beses', last:'Huli', newT:'Bago'},
+  en:{ttl:'🚨 Andon Log (this device)', note:'Errors that happened on this device (screen / network). Nothing is sent anywhere.', d1:'24 h', d7:'7 days', all:'All', kAll:'All', kErr:'Screen errors', kNet:'Network failures', tAll:'All tools', none:'No records (all normal)', noneF:'No records for this filter', err:'Screen', net:'Network', warn:'Warning', cover:'Cover', other:'Other page', exp:'Export', clr:'Clear log', clrQ:'Clear all records on this device?', cleared:'Log cleared', exported:'Exported', close:'Close', times:'×', last:'Last', newT:'New'}
+};
+var logF={d:'7', k:'all', p:''}, logSeenAt=0;
+function logList(){ return (window.OpsLog?OpsLog.list():[]); }
+function logSeen(){ return +(localStorage.getItem('opsLogSeen')||0); }
+/* ページの場所 → ツール名（表紙・tools/・別リポジトリ） */
+function logPathOf(f){ try{ return new URL(f, location.href).pathname.replace(/\/index\.html$/,'/'); }catch(e){ return ''; } }
+var LOGNAME=null;
+function logName(p){
+  var t=LOGT[lang];
+  if(!LOGNAME){ LOGNAME={}; TOOLS.forEach(function(x){ var k=logPathOf(x.file); if(k) LOGNAME[k]=x; }); }
+  if(p===logPathOf('./')) return t.cover;
+  var x=LOGNAME[p]; if(x) return (x.icon?x.icon+' ':'')+nm(x);
+  for(var k in LOGNAME) if(p.indexOf(k)===0 && /\/$/.test(k) && k.length>1) return (LOGNAME[k].icon?LOGNAME[k].icon+' ':'')+nm(LOGNAME[k]);
+  return p;
+}
+window.logBadge=function(){
+  var seen=logSeen(), n=0;
+  logList().forEach(function(x){ if(x.u>seen && x.l!=='warn') n+=(x.n||1); });
+  var b=document.getElementById('logBtn'); if(!b) return;
+  b.classList.toggle('alert', n>0);
+  document.getElementById('logBd').textContent=n>99?'99+':String(n);
+};
+function logFmt(ms){ var d=new Date(ms), z=function(n){ return (n<10?'0':'')+n; }; return (d.getMonth()+1)+'/'+d.getDate()+' '+z(d.getHours())+':'+z(d.getMinutes()); }
+function logDrawLog(){
+  var t=LOGT[lang], all=logList(), now=Date.now(), box=document.getElementById('logBox');
+  var lim=logF.d==='1'?now-864e5:logF.d==='7'?now-7*864e5:0;
+  var inT=all.filter(function(x){ return x.u>=lim; });
+  var rows=inT.filter(function(x){ return (logF.k==='all'||x.l===logF.k) && (!logF.p||x.p===logF.p); }).reverse();
+  /* 7日の推移（赤＝画面、黄＝通信） */
+  var days=[], d0=new Date(); d0.setHours(0,0,0,0);
+  for(var i=6;i>=0;i--){ var s=d0.getTime()-i*864e5; days.push({s:s,e:s+864e5,er:0,nt:0}); }
+  all.forEach(function(x){ days.forEach(function(d){ if(x.u>=d.s&&x.u<d.e){ if(x.l==='net') d.nt+=(x.n||1); else d.er+=(x.n||1); } }); });
+  var mx=Math.max(1,Math.max.apply(null,days.map(function(d){ return d.er+d.nt; })));
+  var chart='<div class="chart">'+days.map(function(d){ var tot=d.er+d.nt;
+      return '<div class="c">'+(tot?'<b>'+tot+'</b>':'')+'<i class="n" style="height:'+(d.nt/mx*70)+'px"></i><i class="e" style="height:'+(d.er/mx*70)+'px"></i></div>'; }).join('')+'</div>'+
+    '<div class="days">'+days.map(function(d){ var x=new Date(d.s); return '<span>'+(x.getMonth()+1)+'/'+x.getDate()+'</span>'; }).join('')+'</div>';
+  /* ツールごとの件数（押すと絞り込み） */
+  var cnt={}; inT.forEach(function(x){ if(logF.k==='all'||x.l===logF.k) cnt[x.p]=(cnt[x.p]||0)+(x.n||1); });
+  var keys=Object.keys(cnt).sort(function(a,b){ return cnt[b]-cnt[a]; });
+  var sum=keys.length?'<div class="sum">'+keys.map(function(p){
+      return '<button type="button" data-lp="'+esc(p)+'" class="'+(logF.p===p?'sel':'')+'">'+esc(logName(p))+'<b>'+cnt[p]+'</b></button>'; }).join('')+'</div>':'';
+  var seg=function(key,opts){ return '<div class="seg">'+opts.map(function(o){ return '<button type="button" data-lf="'+key+':'+o[0]+'" class="'+(logF[key]===o[0]?'sel':'')+'">'+o[1]+'</button>'; }).join('')+'</div>'; };
+  var seen=logSeenAt;
+  var list=!all.length?'<div class="msg ok">✓ '+esc(t.none)+'</div>':!rows.length?'<div class="msg">'+esc(t.noneF)+'</div>':
+    rows.slice(0,200).map(function(x){
+      return '<div class="it lv-'+x.l+(x.u>seen?' new':'')+'"><div class="hd2"><span>'+logFmt(x.u)+'</span><span class="k">'+esc(logName(x.p))+'</span><span>'+(t[x.l]||x.l)+'</span>'+
+        ((x.n||1)>1?'<span class="n">×'+x.n+'（'+logFmt(x.t)+'〜）</span>':'')+(x.u>seen?'<span class="n">● '+t.newT+'</span>':'')+'</div>'+
+        '<div class="m">'+esc(x.m)+'</div>'+(x.x?'<div class="x">'+esc(x.x)+'</div>':'')+'</div>'; }).join('');
+  box.innerHTML='<h2>'+t.ttl+'</h2><p class="note">'+esc(t.note)+'</p>'+chart+
+    '<div class="fl">'+seg('d',[['1',t.d1],['7',t.d7],['0',t.all]])+seg('k',[['all',t.kAll],['err',t.kErr],['net',t.kNet]])+'</div>'+
+    sum+list+
+    '<div class="ft">'+(all.length?'<button class="btn" type="button" id="logExp">⤓ '+t.exp+'</button><button class="btn" type="button" id="logClr">🗑 '+t.clr+'</button>':'')+
+    '<button class="btn" type="button" id="logNo">'+t.close+'</button></div>';
+}
+function openLog(){
+  logSeenAt=logSeen(); logF.p='';
+  document.getElementById('logBg').classList.add('show');
+  logDrawLog();
+  try{ localStorage.setItem('opsLogSeen', String(Date.now())); }catch(e){}
+  logBadge();
+}
+function closeLog(){ document.getElementById('logBg').classList.remove('show'); document.getElementById('logBox').innerHTML=''; }
+document.getElementById('logBtn').addEventListener('click',openLog);
+var logDownBg=false;
+document.getElementById('logBg').addEventListener('pointerdown',function(e){ logDownBg=(e.target.id==='logBg'); });
+document.getElementById('logBg').addEventListener('click',function(e){
+  var t=LOGT[lang], el;
+  if((e.target.id==='logBg'&&logDownBg)||e.target.closest('#logNo')){ closeLog(); return; }
+  if((el=e.target.closest('[data-lf]'))){ var v=el.getAttribute('data-lf').split(':'); logF[v[0]]=v[1]; logDrawLog(); return; }
+  if((el=e.target.closest('[data-lp]'))){ var p=el.getAttribute('data-lp'); logF.p=(logF.p===p?'':p); logDrawLog(); return; }
+  if(e.target.closest('#logExp')){
+    var d=new Date(), z=function(n){ return (n<10?'0':'')+n; };
+    var data={site:'五和業務ツール', siteVer:SITE_VER, at:d.toISOString(), ua:navigator.userAgent,
+              log:logList().map(function(x){ return {first:new Date(x.t).toISOString(), last:new Date(x.u).toISOString(), count:x.n||1, kind:x.l, page:x.p, tool:logName(x.p), msg:x.m, detail:x.x||''}; })};
+    var url=URL.createObjectURL(new Blob([JSON.stringify(data,null,1)],{type:'application/json'}));
+    var a=document.createElement('a'); a.href=url; a.download='あんどん記録_'+d.getFullYear()+z(d.getMonth()+1)+z(d.getDate())+'_'+z(d.getHours())+z(d.getMinutes())+'.json';
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(function(){ URL.revokeObjectURL(url); },5000);
+    toast(t.exported); return;
+  }
+  if(e.target.closest('#logClr')){ if(confirm(t.clrQ)){ OpsLog.clear(); logDrawLog(); logBadge(); toast(t.cleared); } return; }
+});
+/* ほかのタブ（ツール）で記録が増えたら、すぐ 🚨 に出す */
+window.addEventListener('storage',function(e){ if(e.key==='opsLog'||e.key==='opsLogSeen'){ logBadge(); if(document.getElementById('logBg').classList.contains('show')) logDrawLog(); } });
+document.addEventListener('visibilitychange',function(){ if(!document.hidden) logBadge(); });
+setInterval(logBadge, 30000);
+logBadge();
 </script>
 </body>
 </html>
