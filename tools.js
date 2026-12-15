@@ -9,7 +9,7 @@
      「新しい版があります」と表示されます
    ========================================================= */
 
-var SITE_VER = '2026-12-15b';
+var SITE_VER = '2026-12-15c';
 
 /* GitHub Pages の場所（各ツールのリポジトリはここの下にある） */
 var BASE = 'https://overbridge038-lnk.github.io/';
@@ -71,14 +71,14 @@ var AREAS = [
   { id: 'shukka', icon: '🚚', name: '出荷場',
     names: { id: 'Pengiriman', tl: 'Shipping', en: 'Shipping' },
     x: 850, y: 210, w: 120, h: 320,
-    tools: ['gohin', 'hojuu-yobidashi', 'shukka-more-view', 'gohin-fts', 'sekisai', 'hayami', 'tsumitsuke', 'shukka-more-auto', 'rinkan-yama', 'shogo-matome', 'ticket-shogo', 'furidashi', 'kanri-sheet'],
+    tools: ['gohin', 'hojuu-yobidashi', 'shukka-more-view', 'gohin-fts', 'sekisai', 'kounyu-kanban', 'hayami', 'tsumitsuke', 'shukka-more-auto', 'rinkan-yama', 'shogo-matome', 'ticket-shogo', 'furidashi', 'kanri-sheet'],
     /* フォルダー（2026-12-11・ユーザー決定）。パネルで折りたたんで見せる。tools の並びがフォルダー内の並び。num:true は①②…の番号を名前の前に出す。
        フォルダーに入っていないツール（長押しで移したもの）は、フォルダーの下にそのまま並ぶ。 */
     folders: [
       { id: 'shukka-pick', icon: '🧺', name: '集荷場', names: { id: 'Area Pengambilan', tl: 'Pickup Area', en: 'Pickup Area' },
         tools: ['gohin', 'hojuu-yobidashi', 'shukka-more-view'] },
       { id: 'shukka-fts', icon: '🏷️', name: 'ＦＴＳ集荷場', names: { id: 'Area Pengambilan FTS', tl: 'FTS Pickup Area', en: 'FTS Pickup Area' },
-        tools: ['gohin-fts', 'sekisai'] },
+        tools: ['gohin-fts', 'sekisai', 'kounyu-kanban'] },
       { id: 'shukka-kj1', icon: '🗂️', name: '現場工務①', names: { id: 'Teknik Lapangan ①', tl: 'Field Engineering ①', en: 'Field Engineering ①' }, num: true,
         tools: ['hayami', 'tsumitsuke', 'shukka-more-auto', 'rinkan-yama', 'shogo-matome'] },
       { id: 'shukka-kj2', icon: '📝', name: '現場工務②', names: { id: 'Teknik Lapangan ②', tl: 'Field Engineering ②', en: 'Field Engineering ②' },
@@ -138,6 +138,11 @@ var TOOLS = [
     desc: 'FTS向けの誤品照合',
     names: { id: 'Cek Salah Barang (FTS)', tl: 'Wrong Part Check (FTS)', en: 'Wrong Part Check (FTS)' },
     file: BASE + 'gihin2-FTS/', ver: '2026-11-12' },
+
+  { id: 'kounyu-kanban', icon: '🧾', name: '購入かんばん便別集計',
+    desc: '購入かんばんのQRを便ごとに読み、品番ごとの枚数をA4のExcelにしてドライブ保存・メール送信',
+    names: { id: 'Rekap Kanban Pembelian per Pengiriman', tl: 'Purchase Kanban bawat Biyahe', en: 'Purchase Kanban by Delivery' },
+    file: BASE + 'FTS-kounyu-kanban-furidashi/', ver: '2026-12-15b' },
 
 
   { id: 'hayami', icon: '📊', name: '早見表（eかんばん・EDI受注数の統合）',
