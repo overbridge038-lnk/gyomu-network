@@ -735,7 +735,7 @@ function refreshVers(){
   if(verBusy || !navigator.onLine) return; verBusy=true;
   var list=TOOLS.filter(function(x){ return x.verUrl||x.file; });   /* このリポジトリの tools/ のツールも、ファイルそのものの ver を読む（tools.js の ver は予備） */
   Promise.all(list.map(function(x){
-    return fetch(x.verUrl||x.file,{cache:'no-store',opsQuiet:true,headers:{Range:'bytes=0-65535'}})
+    return fetch(x.verUrl||x.file,{cache:'no-store',opsQuiet:true,headers:{Range:'bytes=0-'+((x.verBytes||65536)-1)}})
       .then(function(r){ if(!r.ok && r.status!==206) throw 0; return r.text(); })
       .then(function(txt){
         var v=normVer(txt); if(!v) return;

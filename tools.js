@@ -9,7 +9,7 @@
      「新しい版があります」と表示されます
    ========================================================= */
 
-var SITE_VER = '2026-12-15';
+var SITE_VER = '2026-12-15b';
 
 /* GitHub Pages の場所（各ツールのリポジトリはここの下にある） */
 var BASE = 'https://overbridge038-lnk.github.io/';
@@ -31,9 +31,14 @@ var MAP_WALLS = [];
    tools      : このエリアで使うツールの id（下の TOOLS と合わせる）
    --------------------------------------------------------- */
 var AREAS = [
+  /* 品質（2026-12-15・ユーザー決定：事務所の左横に新しい工程） */
+  { id: 'hinshitsu', icon: '🛡️', name: '品質',
+    names: { id: 'Kualitas', tl: 'Kalidad', en: 'Quality' },
+    x: 40, y: 50, w: 150, h: 130, tools: ['fuguai'] },
+
   { id: 'office', icon: '🏢', name: '事務所',
     names: { id: 'Kantor', tl: 'Opisina', en: 'Office' },
-    x: 40, y: 50, w: 280, h: 130, tools: ['uriage', 'mitsumori', 'naiji', 'shukka-houkoku', 'shikyu-naiji'] },
+    x: 210, y: 50, w: 260, h: 130, tools: ['uriage', 'mitsumori', 'naiji', 'shukka-houkoku', 'shikyu-naiji'] },
 
   { id: 'ukeire', icon: '📥', name: '受入・素材',
     names: { id: 'Penerimaan', tl: 'Receiving', en: 'Receiving' },
@@ -164,6 +169,12 @@ var TOOLS = [
     file: BASE + 'dasshi-naiji-HONDA-/',
     verUrl: BASE + 'dasshi-naiji-HONDA-/%E8%84%B1%E8%84%82%E5%86%85%E7%A4%BA%E3%83%87%E3%83%BC%E3%82%BF%E6%8A%BD%E5%87%BA.html',
     ver: '2026-11-17' },
+
+  /* 不具合集計（2026-12-15）：別リポジトリ overbridge038-lnk/fuguai-shukei。ver はファイルの先頭から約67KBにあるので verBytes で読む範囲を広げる */
+  { id: 'fuguai', icon: '📊', name: '不具合集計ダッシュボード',
+    desc: '不具合の件数を集計してグラフで見える化',
+    names: { id: 'Dasbor Rekap Cacat', tl: 'Dashboard ng Depekto', en: 'Defect Dashboard' },
+    file: BASE + 'fuguai-shukei/', ver: '2026-12-09b', verBytes: 200000 },
 
   { id: 'uriage', icon: '💴', name: '売上・仕入照合',
     desc: '売上伝票と仕入明細を照合してOK/NG判定',
