@@ -66,9 +66,18 @@ body.cam #notice{min-height:0;margin-bottom:10px}
 /* 便タブ */
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:6px}
 .row select{font-size:15px;padding:6px 8px;border:1px solid #aab4be;border-radius:6px}
-#binTabs button{background:#fff;color:var(--ink);border:2px solid #aab4be;padding:8px 14px;min-width:120px;text-align:left;line-height:1.3}
-#binTabs button b{font-size:20px}
-#binTabs button .n{display:block;font-size:13px;color:var(--sub)}
+#binTabs{gap:12px}
+#binTabs button{background:#fff;color:var(--ink);border:3px solid #2b3a55;border-radius:14px;padding:12px 18px;min-width:170px;min-height:110px;text-align:center;line-height:1.25;flex:1 1 170px}
+#binTabs button b{font-size:36px;font-weight:900;display:block}
+#binTabs button .n{display:block;font-size:18px;font-weight:700;color:var(--sub)}
+#binTabs button.on{box-shadow:0 0 0 4px #8fb3ff}
+#binTabs button:active{transform:scale(.97)}
+#dayBar{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+#dayBar .lbl{font-size:20px;font-weight:700}
+#dayBar button{font-size:34px;font-weight:900;min-width:84px;min-height:72px;border:3px solid #2b3a55;border-radius:14px;background:#fff;color:var(--ink);padding:0 14px}
+#dayBar #dayToday{font-size:24px}
+#dayBar input[type=date]{font-size:30px;font-weight:900;min-height:72px;padding:4px 16px;border:3px solid #2b3a55;border-radius:14px;color:var(--ink);background:#fff}
+#dayBar button:active{transform:scale(.97)}
 #binTabs button.on{border-color:var(--accent);background:#e3f0ff}
 #binTabs button.done{background:#dafbe1;border-color:var(--ok)}
 #binTabs button.done.on{outline:3px solid var(--accent)}
@@ -104,7 +113,7 @@ details summary{cursor:pointer;color:var(--accent);font-size:13px}
 <body>
 <header class="app">
   <h1 id="ttl">オーダーチケット照合</h1>
-  <span class="ver">ver 2026-12-14</span>
+  <span class="ver">ver 2026-12-16</span>
   <span class="sp"></span>
   <span class="lang" id="lang"></span>
   <a href="../index.html">← 五和業務ツール</a>
@@ -128,10 +137,14 @@ details summary{cursor:pointer;color:var(--accent);font-size:13px}
 
   <div class="card hidden" id="board">
     <div class="row">
-      <button id="dayPrev" class="sec" title="前の日">◀</button>
-      <label><span id="lblDay"></span> <input type="date" id="day" style="font-size:16px;padding:5px 8px;border:1px solid #aab4be;border-radius:6px"></label>
-      <button id="dayNext" class="sec" title="次の日">▶</button>
-      <span id="dayInfo" style="font-size:12px;color:var(--sub)"></span>
+      <div id="dayBar">
+        <span id="lblDay" class="lbl"></span>
+        <button id="dayPrev" title="前の日">◀</button>
+        <input type="date" id="day">
+        <button id="dayNext" title="次の日">▶</button>
+        <button id="dayToday" title="今日">今日</button>
+      </div>
+      <span id="dayInfo" style="font-size:14px;color:var(--sub)"></span>
       <button id="btnXlsx" class="sec" style="margin-left:auto">📊 この日をExcelで出力（A4・1枚）</button>
       <label id="routeWrap" class="hidden"><span id="lblRoute"></span> <select id="route"></select></label>
     </div>
@@ -191,7 +204,7 @@ details summary{cursor:pointer;color:var(--accent);font-size:13px}
    ・読んだ瞬間に「何便・何時発・どのルート」を作業者へ大きく表示
    ・全部そろったか、便ごとに残りを見える化（あんどん）
    ========================================================= */
-const VER = "2026-12-14";
+const VER = "2026-12-16";
 const DB = "ticketShogo";
 const F_DATA = "チケット照合_データ.json";
 const F_MARKS = "チケット照合_確認記録.json";
@@ -378,6 +391,7 @@ function renderStatic(){
   $("scanLabel").textContent = T("scan");
   $("btnCam").title = CT("open"); $("camFlip").title = CT("flip"); $("camClose").title = CT("close");
   $("lblDay").textContent = T("day");
+  $("dayToday").textContent = ({ ja:"今日", id:"Hari ini", tl:"Ngayon", en:"Today" })[LANG] || "今日";
   $("lblRoute").textContent = T("routeL");
   $("sumGrid").textContent = T("grid");
   $("sumTools").textContent = "⚙ " + T("tools");
@@ -997,6 +1011,7 @@ function stepDay(dir){
 }
 $("dayPrev").onclick = () => stepDay(-1);
 $("dayNext").onclick = () => stepDay(1);
+$("dayToday").onclick = () => { const d = new Date(), p = n => String(n).padStart(2, "0"); ST.day = `${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}`; ST.bin = ""; render(true); };
 $("route").onchange = () => { ST.route = $("route").value; ST.day = ""; ST.bin = ""; render(true); };
 $("devName").onchange = () => { try{ localStorage.setItem("ticketDev", $("devName").value); }catch(e){} };
 
