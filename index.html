@@ -239,6 +239,18 @@
   #logBtn.alert .bd{display:block}
   #logBg{position:fixed;inset:0;z-index:45;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center;padding:16px}
   #logBg.show{display:flex}
+  /* ホーム画面にアイコンを置く（2026-12-17） */
+  #instBg{position:fixed;inset:0;z-index:45;background:rgba(0,0,0,.55);display:none;align-items:center;justify-content:center;padding:16px}
+  #instBg.show{display:flex}
+  #instBox{width:min(620px,100%);max-height:92vh;overflow:auto;border-radius:22px;border:1px solid var(--edge);background:rgba(12,19,36,.97);box-shadow:0 30px 80px rgba(0,0,0,.6);padding:18px}
+  #instBox h2{margin:0 0 10px;font-size:20px;word-break:auto-phrase}
+  #instBox .big{display:block;width:100%;min-height:72px;font-size:22px;font-weight:800;background:var(--grad);color:#0b1020;border:0;margin:0 0 14px}
+  #instBox .msg{padding:14px;border-radius:14px;border:1px solid var(--edge);background:var(--glass);font-size:16px;margin:0 0 12px;word-break:auto-phrase}
+  #instBox ol{margin:0 0 12px;padding-left:1.4em;font-size:16px;line-height:1.6}
+  #instBox li{margin:0 0 10px;word-break:auto-phrase}
+  #instBox .url{font-family:var(--mono);font-size:13px;color:var(--sub);overflow-wrap:anywhere;margin:0 0 8px}
+  #instBox .ft{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap}
+  #instBox .ft .btn{min-height:56px;font-size:17px;padding:0 22px}
   #logBox{width:min(760px,100%);max-height:92vh;overflow:auto;border-radius:22px;border:1px solid var(--edge);background:rgba(12,19,36,.97);box-shadow:0 30px 80px rgba(0,0,0,.6);padding:18px}
   #logBox h2{margin:0 0 6px;font-size:18px}
   #logBox .note{font-size:12.5px;color:var(--sub);margin:0 0 12px}
@@ -314,6 +326,7 @@
     <div class="seg" id="langs"></div>
     <button class="btn" id="cfgBtn" title="接続の設定（Apps Script のURL・合言葉・出荷漏れ照合）" aria-label="接続の設定">⚙</button>
     <button class="btn" id="tplBtn" title="ひな形（Excel）をダウンロード" aria-label="ひな形ダウンロード"></button>
+    <button class="btn" id="instBtn" style="display:none" aria-label="ホーム画面にアイコンを置く"></button>
     <button class="btn" id="logBtn" title="あんどん記録（この端末で起きたエラー）" aria-label="あんどん記録">🚨<span class="bd" id="logBd"></span></button>
   </div>
 </header>
@@ -336,6 +349,7 @@
 <div id="sheetBg"><div id="sheet" role="dialog"></div></div>
 <div id="cfgBg"><div id="cfgBox" role="dialog" aria-label="接続の設定"></div></div>
 <div id="tplBg"><div id="tplBox" role="dialog" aria-label="ひな形ダウンロード"></div></div>
+<div id="instBg"><div id="instBox" role="dialog" aria-label="ホーム画面にアイコンを置く"></div></div>
 <div id="logBg"><div id="logBox" role="dialog" aria-label="あんどん記録"></div></div>
 <div id="toast"></div>
 
@@ -573,6 +587,7 @@ function render(){
   document.getElementById('siteVer').textContent='ver '+SITE_VER;
   document.getElementById('checkBtn').textContent=t.check;
   document.getElementById('tplBtn').textContent='📥 '+TPLT[lang].btn;
+  instLabel();
   if(window.logBadge) logBadge();
   document.getElementById('andonTxt').textContent=t.newVer+(newSiteVer?'（ver '+newSiteVer+'）':'');
   document.getElementById('andonBtn').textContent=t.update;
@@ -776,6 +791,52 @@ document.getElementById('checkBtn').addEventListener('click',function(){
     setTimeout(function(){ if(!(swReg.waiting||swReg.installing)){ b.textContent=t.latest; setTimeout(render,2000); } },1500);
   }).catch(function(){ render(); });
 });
+
+/* ================= ホーム画面にアイコンを置く（2026-12-17） =================
+   Chrome などでは「📲」を押すだけでアイコンが置ける（beforeinstallprompt）。
+   置けないブラウザ・タブレットには、代わりの置き方を出す（標準化：どのタブレットも同じ入口に） */
+var INST = {
+  ja:{btn:'ホームに置く', ttl:'📲 ホーム画面にアイコンを置く', go:'📲 アイコンを置く', ok:'ホーム画面に置きました', already:'この端末にはもう入っています。ホーム画面の「五和業務ツール」から開けます。', manual:'このブラウザでは自動で置けません。次のどれかで置いてください。', s1:'Chrome で開き、右上の「⋮」→「ホーム画面に追加」または「アプリをインストール」を押す', s2:'それでもできないとき：ホーム画面のあいている所を長押し →「ウィジェット」→ Chrome の「ブックマーク」を置く', s3:'Play ストアの「Shortcut Maker」などで、下のURLのアイコンを作る', copy:'URLをコピー', copied:'URLをコピーしました', close:'閉じる'},
+  id:{btn:'Ke Beranda', ttl:'📲 Taruh ikon di layar beranda', go:'📲 Taruh ikon', ok:'Ikon sudah ditaruh di beranda', already:'Sudah terpasang di perangkat ini. Buka dari ikon “五和業務ツール” di beranda.', manual:'Browser ini tidak bisa otomatis. Pakai salah satu cara berikut.', s1:'Buka di Chrome, tekan “⋮” di kanan atas → “Tambahkan ke layar utama” atau “Instal aplikasi”', s2:'Jika tetap tidak bisa: tekan lama tempat kosong di beranda → “Widget” → taruh “Bookmark” Chrome', s3:'Buat ikon untuk URL di bawah dengan aplikasi seperti “Shortcut Maker” dari Play Store', copy:'Salin URL', copied:'URL disalin', close:'Tutup'},
+  tl:{btn:'Sa Home', ttl:'📲 Maglagay ng icon sa home screen', go:'📲 Ilagay ang icon', ok:'Nailagay na sa home screen', already:'Naka-install na sa device na ito. Buksan mula sa icon na “五和業務ツール” sa home screen.', manual:'Hindi ito awtomatiko sa browser na ito. Gamitin ang isa sa mga paraan sa ibaba.', s1:'Buksan sa Chrome, pindutin ang “⋮” sa kanang itaas → “Idagdag sa Home screen” o “I-install ang app”', s2:'Kung hindi pa rin: pindutin nang matagal ang bakanteng lugar sa home screen → “Widgets” → ilagay ang “Bookmark” ng Chrome', s3:'Gumawa ng icon para sa URL sa ibaba gamit ang app tulad ng “Shortcut Maker” sa Play Store', copy:'Kopyahin ang URL', copied:'Nakopya ang URL', close:'Isara'},
+  en:{btn:'Add to Home', ttl:'📲 Put an icon on the home screen', go:'📲 Add the icon', ok:'Added to the home screen', already:'Already installed on this device. Open it from the “五和業務ツール” icon on the home screen.', manual:'This browser cannot do it automatically. Use one of these ways.', s1:'Open in Chrome, tap “⋮” at the top right → “Add to Home screen” or “Install app”', s2:'If that still fails: long-press an empty spot on the home screen → “Widgets” → place a Chrome “Bookmark”', s3:'Make an icon for the URL below with an app such as “Shortcut Maker” from the Play Store', copy:'Copy URL', copied:'URL copied', close:'Close'}
+};
+var instEvt = null;
+function instStandalone(){ return (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone===true; }
+function instLabel(){
+  var b=document.getElementById('instBtn'); if(!b || !INST) return;
+  b.textContent='📲 '+INST[lang].btn;
+  b.style.display = instStandalone() ? 'none' : '';   // アイコンから開いているときは出さない
+}
+function instOpen(){
+  var t=INST[lang], h='<h2>'+t.ttl+'</h2>';
+  var url=location.origin+location.pathname;
+  if(instStandalone()) h+='<div class="msg">'+t.already+'</div>';
+  else if(instEvt) h+='<button class="btn big" id="instGo">'+t.go+'</button>';
+  else h+='<div class="msg">'+t.manual+'</div>';
+  if(!instEvt && !instStandalone()) h+='<ol><li>'+t.s1+'</li><li>'+t.s2+'</li><li>'+t.s3+'</li></ol>';
+  h+='<div class="url">'+url+'</div><div class="ft"><button class="btn" id="instCopy">'+t.copy+'</button><button class="btn" id="instClose">'+t.close+'</button></div>';
+  document.getElementById('instBox').innerHTML=h;
+  document.getElementById('instBg').classList.add('show');
+  var go=document.getElementById('instGo');
+  if(go) go.onclick=function(){
+    var e=instEvt; instEvt=null; if(!e) return;
+    e.prompt();
+    (e.userChoice||Promise.resolve({})).then(function(r){ if(r && r.outcome==='accepted'){ instClose(); toast(INST[lang].ok); } else instOpen(); });
+  };
+  document.getElementById('instCopy').onclick=function(){
+    var done=function(){ toast(INST[lang].copied); };
+    if(navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(done,function(){ prompt('URL',url); });
+    else prompt('URL',url);
+  };
+  document.getElementById('instClose').onclick=instClose;
+}
+function instClose(){ document.getElementById('instBg').classList.remove('show'); }
+document.getElementById('instBtn').addEventListener('click',instOpen);
+document.getElementById('instBg').addEventListener('click',function(e){ if(e.target.id==='instBg') instClose(); });
+window.addEventListener('beforeinstallprompt',function(e){ e.preventDefault(); instEvt=e; instLabel(); });
+window.addEventListener('appinstalled',function(){ instEvt=null; toast(INST[lang].ok); });
+instLabel();
 
 /* ================= オフライン保存のしくみ ================= */
 if('serviceWorker' in navigator){
