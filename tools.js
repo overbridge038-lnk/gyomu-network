@@ -127,7 +127,7 @@ var TOOLS = [
   { id: 'zaiko-count', icon: '📦', name: '在庫カウント',
     desc: 'パレット・ストアの在庫数を入力',
     names: { id: 'Hitung Stok', tl: 'Bilang ng Stock', en: 'Stock Count' },
-    file: 'tools/zaiko-count.html', ver: '2026-12-10c' },
+    file: 'tools/zaiko-count.html', ver: '2026-12-18' },
 
   { id: 'hojuu-yobidashi', icon: '🔔', name: '部品供給 呼び出し',
     desc: '部品が少なくなったらボタンを押してリフトマンを呼ぶ。リフトマンの端末は音と全面の点滅で知らせ、「行きます」「届けた」で記録',
