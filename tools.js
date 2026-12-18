@@ -9,7 +9,7 @@
      「新しい版があります」と表示されます
    ========================================================= */
 
-var SITE_VER = '2026-12-18';
+var SITE_VER = '2026-12-18b';
 
 /* GitHub Pages の場所（各ツールのリポジトリはここの下にある） */
 var BASE = 'https://overbridge038-lnk.github.io/';
@@ -127,7 +127,7 @@ var TOOLS = [
   { id: 'zaiko-count', icon: '📦', name: '在庫カウント',
     desc: 'パレット・ストアの在庫数を入力',
     names: { id: 'Hitung Stok', tl: 'Bilang ng Stock', en: 'Stock Count' },
-    file: 'tools/zaiko-count.html', ver: '2026-12-10c' },
+    file: 'tools/zaiko-count.html', ver: '2026-12-18' },
 
   { id: 'hojuu-yobidashi', icon: '🔔', name: '部品供給 呼び出し',
     desc: '部品が少なくなったらボタンを押してリフトマンを呼ぶ。リフトマンの端末は音と全面の点滅で知らせ、「行きます」「届けた」で記録',
@@ -230,7 +230,7 @@ var TOOLS = [
 
   { id: 'kanri-sheet', icon: '🗒️', name: '管理シート作成ツール（協豊・FTS広田・三五・協豊塗装数算出・翌週出荷チェック）',
     desc: '内示から週ごとの管理シートと塗装管理表を作る。協豊の塗装数算出・振出し指示表、翌週出荷チェック（土曜補充ストップ）も',
-    file: 'tools/kanri-sheet.html', ver: '2026-12-18' },
+    file: 'tools/kanri-sheet.html', ver: '2026-12-18b' },
 
   { id: 'dasshi-layout', icon: '🧱', name: '脱脂レイアウト図',
     desc: '脱脂エリアの配置図。ドラッグ＆ドロップで配置を変え、作業者が動く様子を見る',
