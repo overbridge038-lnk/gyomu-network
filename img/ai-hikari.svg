@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="週月ひかり">
+  <!-- 📊 週月ひかり（AI業務課・週と月度のまとめ担当）2026-12-18 オリジナル -->
+  <defs>
+    <linearGradient id="hk-bg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fde68a"/><stop offset="1" stop-color="#f9a8d4"/></linearGradient>
+    <linearGradient id="hk-hair" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5b3a8c"/><stop offset="1" stop-color="#3b2466"/></linearGradient>
+  </defs>
+  <circle cx="32" cy="32" r="31" fill="url(#hk-bg)"/>
+  <!-- うしろ髪（ボブ） -->
+  <path d="M14 34c0-13 8-22 18-22s18 9 18 22v12c0 3-2 5-5 5H19c-3 0-5-2-5-5z" fill="url(#hk-hair)"/>
+  <!-- 首・服（ジャケットとえり） -->
+  <path d="M27 44h10v6H27z" fill="#f5cba7"/>
+  <path d="M12 64c1-9 9-15 20-15s19 6 20 15z" fill="#1d4e7a"/>
+  <path d="M26 49l6 7 6-7z" fill="#ffffff"/>
+  <!-- 顔 -->
+  <ellipse cx="32" cy="33" rx="12" ry="13" fill="#fbd9bd"/>
+  <!-- 前髪 -->
+  <path d="M19 31c1-10 7-15 13-15 7 0 13 5 13 14-4-1-8-4-10-8-2 4-8 8-16 9z" fill="url(#hk-hair)"/>
+  <!-- 目・ほお・口 -->
+  <ellipse cx="27" cy="35" rx="1.9" ry="2.4" fill="#2a1b3d"/>
+  <ellipse cx="37" cy="35" rx="1.9" ry="2.4" fill="#2a1b3d"/>
+  <circle cx="27.6" cy="34.2" r=".6" fill="#fff"/><circle cx="37.6" cy="34.2" r=".6" fill="#fff"/>
+  <ellipse cx="24" cy="39" rx="2.2" ry="1.2" fill="#f9a8b8" opacity=".8"/>
+  <ellipse cx="40" cy="39" rx="2.2" ry="1.2" fill="#f9a8b8" opacity=".8"/>
+  <path d="M29.5 40.5q2.5 2.2 5 0" stroke="#b4535a" stroke-width="1.3" fill="none" stroke-linecap="round"/>
+  <!-- 髪かざり：三日月と星（週・月のひかり） -->
+  <path d="M44.5 15.5a6 6 0 1 0 4.6 9.6a4.8 4.8 0 1 1-4.6-9.6z" fill="#fbbf24" stroke="#fff" stroke-width=".8"/>
+  <path d="M52 12l1 2.3 2.4.3-1.8 1.6.5 2.4-2.1-1.2-2.1 1.2.5-2.4-1.8-1.6 2.4-.3z" fill="#fff"/>
+  <!-- 胸の名札：小さな棒グラフ（まとめ） -->
+  <rect x="35" y="53" width="10" height="7" rx="1.5" fill="#fff"/>
+  <rect x="36.6" y="57" width="1.6" height="2" fill="#22d3ee"/><rect x="39.2" y="55.5" width="1.6" height="3.5" fill="#818cf8"/><rect x="41.8" y="54.3" width="1.6" height="4.7" fill="#f472b6"/>
+</svg>
