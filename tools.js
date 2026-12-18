@@ -9,7 +9,7 @@
      「新しい版があります」と表示されます
    ========================================================= */
 
-var SITE_VER = '2026-12-18c';
+var SITE_VER = '2026-12-18d';
 
 /* GitHub Pages の場所（各ツールのリポジトリはここの下にある） */
 var BASE = 'https://overbridge038-lnk.github.io/';
@@ -20,7 +20,7 @@ var BASE = 'https://overbridge038-lnk.github.io/';
 var MAP_IMAGE = '';
 
 /* マップの表示範囲（左, 上, 幅, 高さ） */
-var MAP_VIEW = '20 30 970 520';   /* 内容の範囲（x40〜970・y50〜530）に合わせて余白を詰め、大きく表示 */
+var MAP_VIEW = '20 -60 970 610';  /* 内容の範囲（x40〜970・y-45〜530）に合わせて余白を詰め、大きく表示。2026-12-18d：上に AI業務課の帯を足した */
 
 /* 建物の外形線（物と情報の流れ図では使わない） */
 var MAP_WALLS = [];
@@ -35,6 +35,28 @@ var AREAS = [
   { id: 'hinshitsu', icon: '🛡️', name: '品質',
     names: { id: 'Kualitas', tl: 'Kalidad', en: 'Quality' },
     x: 40, y: 50, w: 150, h: 130, tools: ['fuguai'] },
+
+  /* AI業務課（2026-12-18d・ユーザー依頼）：流れ図のいちばん上に、全工程をおおう横長の帯＝工場全体を見わたす「見張り台」。
+     （真ん中の上は 事務所⇄出荷場 の線〔ユーザー決定〕と重なるため、帯にした）
+     staff ＝ AI社員（名前入り）。watch ＝ その社員が見回っている工程（その工程の箱に黄色の札「📦 在庫監視ヨーコ」を出す）。
+     ポータルのURLは Public のため書かない（表紙 ⚙ で端末ごとに入れる。在庫カウントの「🔍なぜ？」と同じ保存場所 zaikoCountCfg.ai） */
+  { id: 'ai', icon: '🤖', name: 'AI業務課',
+    names: { id: 'Divisi AI', tl: 'AI Department', en: 'AI Department' },
+    x: 40, y: -45, w: 930, h: 72, band: true, tools: ['ai-portal'],
+    staff: [
+      { icon: '🚨', name: 'AIまとめニキ', short: 'まとめニキ', watch: 'shukka',
+        role: '出荷漏れ照合の結果を取り込んで、案件にまとめる',
+        roles: { id: 'Mengambil hasil cek kebocoran pengiriman dan merangkumnya jadi kasus', tl: 'Kinukuha ang resulta ng shipping miss check at ginagawang kaso', en: 'Imports shipping-miss check results and turns them into cases' } },
+      { icon: '🔍', name: 'AIなぜなぜbot', short: 'なぜなぜbot',
+        role: '案件ごとに「なぜ？」をくり返して、原因の候補を調べる',
+        roles: { id: 'Bertanya “kenapa?” berulang untuk mencari penyebab tiap kasus', tl: 'Paulit-ulit na nagtatanong ng “bakit?” para hanapin ang sanhi', en: 'Asks “why?” repeatedly to find likely causes for each case' } },
+      { icon: '👑', name: 'AI最優先主任', short: '最優先主任',
+        role: '案件の優先度を決めて、いちばん先にやることを示す',
+        roles: { id: 'Menentukan prioritas kasus dan menunjukkan yang harus dikerjakan dulu', tl: 'Nagtatakda ng priyoridad at ipinapakita ang uunahin', en: 'Sets case priority and shows what to do first' } },
+      { icon: '📦', name: '在庫監視ヨーコ', short: '在庫監視ヨーコ', watch: 'store',
+        role: '在庫カウントを見回り、在庫不足なら追加振出し・外注への前倒しを出す',
+        roles: { id: 'Memantau hitung stok; jika kurang, memberi tambahan pengeluaran dan percepatan ke subkon', tl: 'Binabantayan ang stock count; kapag kulang, nagbibigay ng dagdag na order at pagpapaaga sa subcon', en: 'Patrols stock counts; on shortage, suggests extra release and pull-in from subcontractors' } }
+    ] },
 
   { id: 'office', icon: '🏢', name: '事務所',
     names: { id: 'Kantor', tl: 'Opisina', en: 'Office' },
@@ -103,6 +125,7 @@ var LINKS = [
   { from: 'office', to: 'tosou',  type: 'info', label: '塗装数', bend: 0.2 },
   { from: 'shukka', to: 'office', type: 'info', label: '出荷実績', bend: 0.55 }
 ];
+/* AI見回り（AI業務課の staff の watch）は、ここには書かない。流れ図では見回られている工程に黄色の札、パネルに「AI見回り」を出す */
 
 /* ---------------------------------------------------------
    ツール
@@ -114,6 +137,13 @@ var LINKS = [
    names : 他言語名（なければ日本語を表示）
    --------------------------------------------------------- */
 var TOOLS = [
+  /* AI業務課ポータル（Apps Script「AI業務課」）。URLは Public のため書かない：
+     cfg: 'ai' ＝ 表紙 ⚙ で入れた URL（localStorage zaikoCountCfg.ai）を開く。未設定の端末は ⚙ を開く */
+  { id: 'ai-portal', icon: '🤖', name: 'AI業務課ポータル',
+    desc: 'AI社員が見つけた案件（出荷漏れ・在庫不足）を優先度つきで見る。なぜ？・指示書・判断記録も',
+    names: { id: 'Portal Divisi AI', tl: 'Portal ng AI Department', en: 'AI Department Portal' },
+    file: '', cfg: 'ai', ver: '2026-12-18j' },
+
   { id: 'point', icon: '🔍', name: 'ポイント照合システム',
     desc: 'かんばんQRとポイント表で誤品チェック',
     names: { id: 'Cek Titik', tl: 'Point Check', en: 'Point Check' },

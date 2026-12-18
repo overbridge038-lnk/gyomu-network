@@ -113,6 +113,29 @@
   .node.empty .box{stroke-dasharray:5 6;stroke:rgba(255,255,255,.22)}
   .node.empty .cnt{fill:var(--mute)}
   .node .nb{fill:var(--pink);filter:url(#glow)}
+  /* AI業務課（2026-12-18d）：見張り台・AI社員・AI見回りの線 */
+  .link.patrol{stroke:var(--amber);stroke-width:2;stroke-dasharray:2 7;stroke-linecap:round;opacity:.85;animation:flow 1.1s linear infinite}
+  .lbl.pt{fill:#fde68a}
+  .lblbg.pt{stroke:rgba(251,191,36,.45)}
+  .legend i.patrol{width:16px;height:12px;border:1px dashed var(--amber);border-radius:6px;background:rgba(251,191,36,.16)}
+  .node.ai .box{fill:rgba(251,191,36,.07);stroke:rgba(251,191,36,.75)}
+  .node.ai:hover .box,.node.ai.sel .box{fill:rgba(251,191,36,.15)}
+  .node .stf{fill:rgba(7,11,20,.7);stroke:rgba(251,191,36,.4)}
+  .node .stt{font-size:13px;font-weight:700;fill:#fef3c7}
+  .node .pat{font-size:11px;fill:#a3e635;font-weight:700}
+  .node .patd{fill:#a3e635}
+  .node .wbg{fill:rgba(251,191,36,.16);stroke:rgba(251,191,36,.7);stroke-dasharray:3 3;animation:flow 1.2s linear infinite}
+  .node .wtx{font-size:12px;font-weight:700;fill:#fde68a}
+  .staff{display:flex;flex-direction:column;gap:8px;margin:0 0 4px}
+  .grid .staff,.sec .staff{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px;margin:0 0 12px}
+  .stc{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border-radius:16px;border:1px solid rgba(251,191,36,.4);
+       background:rgba(251,191,36,.07);color:var(--ink);text-decoration:none;min-height:64px}
+  .stc:active{transform:scale(.98)}
+  .stc .si{font-size:28px;line-height:1}
+  .stc b{display:block;font-size:16px}
+  .stc .sr{font-size:12.5px;color:var(--sub);margin-top:3px}
+  .stc .sw{display:table;font-size:11px;margin-top:5px;padding:2px 8px;border-radius:99px;background:rgba(163,230,53,.14);color:#bef264}
+  .sthd{font-size:12px;color:#fde68a;font-weight:700;letter-spacing:.06em;margin:2px 0 0}
 
   /* ---------- エリアのパネル ---------- */
   #scrim{position:fixed;inset:0;background:rgba(0,0,0,.45);opacity:0;pointer-events:none;transition:.25s;z-index:30}
@@ -435,13 +458,46 @@ function curVer(t){ return liveVer[t.id] || t.ver; }
 function isNew(t){ var v=curVer(t), o=seen[t.id]; return !o || (v!==o && v>o); }
 function areaTools(a){ return (a.tools||[]).map(function(id){ return TOOL[id]; }).filter(Boolean); }
 
+/* ================= AI業務課（2026-12-18d） =================
+   ポータル（Apps Script）のURLは公開ページに入れない。表紙 ⚙ で端末ごとに入れ、
+   在庫カウントの「🔍なぜ？」と同じ場所（localStorage zaikoCountCfg.ai）に保存する。 */
+var AI_RE=/^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]{20,}\/exec$/;
+function aiUrl(){ try{ var c=JSON.parse(localStorage.getItem('zaikoCountCfg')||'null')||{}; return AI_RE.test(c.ai||'')?c.ai:''; }catch(e){ return ''; } }
+function toolHref(x){ return x.cfg==='ai' ? (aiUrl()||'#') : x.file; }
+var AIT={
+  ja:{staff:'AI社員', patrol:'AI見回り', on:'見回り中', watch:'見回り：', needUrl:'AI業務課ポータルのURLが、この端末にまだ入っていません。⚙ の「🤖 AI業務課ポータル」に入れてください。', open:'ポータルを開く'},
+  id:{staff:'Staf AI', patrol:'Patroli AI', on:'Patroli', watch:'Patroli: ', needUrl:'URL Portal Divisi AI belum ada di perangkat ini. Isi di ⚙ “🤖 AI業務課ポータル”.', open:'Buka portal'},
+  tl:{staff:'AI Staff', patrol:'AI Patrol', on:'Nagpapatrol', watch:'Patrol: ', needUrl:'Wala pang URL ng AI Portal sa device na ito. Ilagay sa ⚙ “🤖 AI業務課ポータル”.', open:'Buksan ang portal'},
+  en:{staff:'AI staff', patrol:'AI patrol', on:'Patrolling', watch:'Patrols: ', needUrl:'The AI Department portal URL is not set on this device. Enter it in ⚙ “🤖 AI業務課ポータル”.', open:'Open portal'}
+};
+/* AI社員の watch から、AI見回りのつながりをつくる（パネルの「AI見回り」と、流れ図の工程の札に使う） */
+function patrolLinks(){
+  var out=[];
+  AREAS.forEach(function(a){ var by={};
+    (a.staff||[]).forEach(function(p){ if(!p.watch||!AREA[p.watch]) return;
+      if(!by[p.watch]){ by[p.watch]={from:a.id,to:p.watch,type:'patrol',names:[]}; out.push(by[p.watch]); }
+      by[p.watch].names.push(p.icon+' '+(p.short||p.name)); });
+  });
+  out.forEach(function(L){ L.label=L.names.join('・'); });
+  return out;
+}
+function staffHtml(a){
+  if(!a.staff||!a.staff.length) return '';
+  var at=AIT[lang], href=esc(aiUrl()||'#');
+  return '<div class="sthd">'+a.icon+' '+at.staff+'</div><div class="staff">'+a.staff.map(function(p){
+    var role=(lang!=='ja'&&p.roles&&p.roles[lang])?p.roles[lang]:p.role, w=p.watch&&AREA[p.watch];
+    return '<a class="stc" href="'+href+'" data-ai="1"><span class="si">'+p.icon+'</span><span><b>'+esc(p.name)+'</b>'+
+      '<span class="sr">'+esc(role)+'</span>'+(w?'<span class="sw">'+at.watch+w.icon+' '+esc(nm(w))+'</span>':'')+'</span></a>';
+  }).join('')+'</div>';
+}
+
 /* ================= ツールカード ================= */
 var NUMS='①②③④⑤⑥⑦⑧⑨⑩⑪⑫';
 function card(x, areaId, num){
   var t=T[lang], other = nm(x)!==x.name;
   var st = savedSet[x.id]===undefined ? '' :
     '<span class="tag '+(savedSet[x.id]?'ok">● '+t.saved:'ng">○ '+t.unsaved)+'</span>';
-  return '<a class="card" href="'+esc(x.file)+'" data-id="'+x.id+'" data-area="'+(areaId||'')+'" draggable="false">'+
+  return '<a class="card" href="'+esc(toolHref(x))+'"'+(x.cfg?' data-ai="1"':'')+' data-id="'+x.id+'" data-area="'+(areaId||'')+'" draggable="false">'+
     (isNew(x)?'<span class="badge">'+t.updBadge+' '+md(curVer(x))+'</span>':'')+
     '<div class="cic">'+(x.icon||'🛠️')+'</div><div>'+
     '<div class="cnm">'+(num?'<span class="num">'+NUMS.charAt(num-1)+'</span>':'')+esc(nm(x))+'</div>'+
@@ -490,6 +546,7 @@ function renderMap(){
      '<linearGradient id="edge" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#22d3ee"/><stop offset=".55" stop-color="#818cf8"/><stop offset="1" stop-color="#c084fc"/></linearGradient>'+
      '<filter id="glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="3" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>'+
      '<marker id="am" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#22d3ee"/></marker>'+
+     '<marker id="ap" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#fbbf24"/></marker>'+
      '<marker id="ai" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#a78bfa"/></marker>'+
      '<pattern id="g" width="25" height="25" patternUnits="userSpaceOnUse"><path d="M25 0H0V25" fill="none" stroke="rgba(255,255,255,.05)"/></pattern>'+
      '</defs><rect width="1000" height="600" fill="url(#g)"/>';
@@ -500,7 +557,7 @@ function renderMap(){
   var labels='';
   LINKS.forEach(function(L,i){
     var A=AREA[L.from], B=AREA[L.to]; if(!A||!B) return;
-    var ca=center(A), cb=center(B), info=L.type==='info', d;
+    var ca=center(A), cb=center(B), pt=L.type==='patrol', info=L.type==='info'||pt, d;
     var mx=(ca.x+cb.x)/2, my=(ca.y+cb.y)/2, dx=cb.x-ca.x, dy=cb.y-ca.y, len=Math.sqrt(dx*dx+dy*dy)||1;
     var k=(L.bend!=null?L.bend:(info?0.4:0))*len*0.5, cx=mx-dy/len*k, cy=my+dx/len*k;
     var p0=edge(A,{x:cx,y:cy},6), p1=edge(B,{x:cx,y:cy},10);
@@ -510,19 +567,20 @@ function renderMap(){
       d=''; L._short=true;
     }
     d='M'+p0.x.toFixed(1)+','+p0.y.toFixed(1)+' Q'+cx.toFixed(1)+','+cy.toFixed(1)+' '+p1.x.toFixed(1)+','+p1.y.toFixed(1);
-    s+='<path id="lk'+i+'" class="link '+(info?'info':'mono')+'" d="'+d+'" marker-end="url(#'+(info?'ai':'am')+')"/>';
-    if(!info) s+='<circle r="4" class="pulse"><animateMotion dur="2.6s" repeatCount="indefinite" begin="'+(i*0.4)+'s"><mpath href="#lk'+i+'"/></animateMotion></circle>';
+    s+='<path id="lk'+i+'" class="link '+(pt?'patrol':info?'info':'mono')+'" d="'+d+'" marker-end="url(#'+(pt?'ap':info?'ai':'am')+')"/>';
+    if(!info) s+='<circle r="4" class="pulse" opacity="0"><set attributeName="opacity" to="1" begin="'+(i*0.4)+'s"/><animateMotion dur="2.6s" repeatCount="indefinite" begin="'+(i*0.4)+'s"><mpath href="#lk'+i+'"/></animateMotion></circle>';   /* 動き出すまでは隠す（原点 0,0 が見える範囲に入ったため・2026-12-18d） */
     if(L.label){
       var lx=.25*p0.x+.5*cx+.25*p1.x, ly=.25*p0.y+.5*cy+.25*p1.y-(L._short?20:0), w=tw(L.label,12)+20;
-      labels+='<g><rect class="lblbg" x="'+(lx-w/2)+'" y="'+(ly-11)+'" width="'+w+'" height="22" rx="11"/>'+
-              '<text class="lbl" x="'+lx+'" y="'+(ly+4)+'" text-anchor="middle">'+esc(L.label)+'</text></g>';
+      labels+='<g><rect class="lblbg'+(pt?' pt':'')+'" x="'+(lx-w/2)+'" y="'+(ly-11)+'" width="'+w+'" height="22" rx="11"/>'+
+              '<text class="lbl'+(pt?' pt':'')+'" x="'+lx+'" y="'+(ly+4)+'" text-anchor="middle">'+esc(L.label)+'</text></g>';
     }
   });
 
   // エリアのボタン
+  var WATCH=patrolLinks();
   AREAS.forEach(function(a){
     var list=areaTools(a), n=list.length, upd=list.some(isNew), other=nm(a)!==a.name;
-    s+='<g class="node'+(n?'':' empty')+(openArea===a.id?' sel':'')+'" data-a="'+a.id+'" transform="translate('+a.x+','+a.y+')" role="button" tabindex="0">'+
+    s+='<g class="node'+(n?'':' empty')+(a.staff?' ai':'')+(openArea===a.id?' sel':'')+'" data-a="'+a.id+'" transform="translate('+a.x+','+a.y+')" role="button" tabindex="0">'+
        '<rect class="box" width="'+a.w+'" height="'+a.h+'" rx="14"/>';
     if(a.w>200 && a.h>150){ // 大きいエリアは中央に大きく名前を透かす
       var fs=Math.min(a.w/(tw(nm(a),1)+1), a.h/3, 64);
@@ -530,9 +588,24 @@ function renderMap(){
     }
     s+='<text x="12" y="31" font-size="20">'+a.icon+'</text>'+
        nameSvg(a, other);
+    if(a.staff){ // AI業務課（横長の帯）：名前の右に「見回り中」、その右にAI社員を名前入りで1列に並べる
+      var at=AIT[lang], nx=42+tw(nm(a),16)+16, x0=Math.max(240, nx+tw(at.on,11)+34), gap=10, cw2=(a.w-x0-12-gap*(a.staff.length-1))/a.staff.length;
+      s+='<circle class="patd" cx="'+nx+'" cy="25" r="4"><animate attributeName="opacity" values="1;.2;1" dur="1.6s" repeatCount="indefinite"/></circle>'+
+         '<text class="pat" x="'+(nx+9)+'" y="29">'+esc(at.on)+'</text>';
+      a.staff.forEach(function(p,k){
+        var sx=x0+k*(cw2+gap), sy=(a.h-32)/2, lb=p.icon+' '+(p.short||p.name);
+        s+='<rect class="stf" x="'+sx.toFixed(1)+'" y="'+sy+'" width="'+cw2.toFixed(1)+'" height="32" rx="16"/>'+
+           '<text class="stt" x="'+(sx+cw2/2).toFixed(1)+'" y="'+(sy+21)+'" text-anchor="middle">'+esc(lb)+'</text>';
+      });
+    } else {
     var cl=n+' '+t.tools, cw=tw(cl,11)+18, cy2=a.h-28, cx2=a.w-cw-12;
     s+='<rect class="cntbg" x="'+cx2+'" y="'+cy2+'" width="'+cw+'" height="20" rx="10"/>'+
        '<text class="cnt" x="'+(cx2+8)+'" y="'+(cy2+14)+'">'+esc(cl)+'</text>';
+    WATCH.forEach(function(L,k){ if(L.to!==a.id) return; // AI社員が見回っている工程に黄色の札
+      L.names.forEach(function(lb,j){ var bw=Math.min(tw(lb,12)+18, a.w-20), by=cy2-30-j*28;
+        s+='<rect class="wbg" x="10" y="'+by+'" width="'+bw+'" height="22" rx="11"/><text class="wtx" x="'+(10+bw/2)+'" y="'+(by+15)+'" text-anchor="middle">'+esc(lb)+'</text>'; });
+    });
+    }
     if(upd) s+='<circle class="nb" cx="'+(a.w-14)+'" cy="14" r="6"/>';
     s+='</g>';
   });
@@ -540,7 +613,7 @@ function renderMap(){
 
   return '<div class="mapbox"><div class="maphead"><span class="k">FLOW MAP</span><b>'+t.mapTtl+'</b>'+
     '<span style="font-size:12px;color:var(--sub)">'+t.mapSub+' ・ '+t.lpHint+'</span>'+
-    '<div class="legend"><span><i></i>'+t.mono+'</span><span><i class="info"></i>'+t.info+'</span></div></div>'+s+'</div>';
+    '<div class="legend"><span><i></i>'+t.mono+'</span><span><i class="info"></i>'+t.info+'</span><span><i class="patrol"></i>'+AIT[lang].patrol+'</span></div></div>'+s+'</div>';
 }
 
 /* ================= 一覧 ================= */
@@ -550,7 +623,7 @@ function renderList(){
     var list=areaTools(a); if(!list.length) return;
     list.forEach(function(x){ used[x.id]=1; });
     h+='<section class="sec"><h2><span class="bar"></span>'+a.icon+' '+esc(nm(a))+
-       '<span class="k">'+a.id.toUpperCase()+'</span></h2>'+(function(){ var fh=folderHtml(a,list); return fh!==null?'<div class="folds">'+fh+'</div>':'<div class="grid">'+list.map(function(x){ return card(x,a.id); }).join('')+'</div>'; })()+'</section>';
+       '<span class="k">'+a.id.toUpperCase()+'</span></h2>'+staffHtml(a)+(function(){ var fh=folderHtml(a,list); return fh!==null?'<div class="folds">'+fh+'</div>':'<div class="grid">'+list.map(function(x){ return card(x,a.id); }).join('')+'</div>'; })()+'</section>';
   });
   var rest=TOOLS.filter(function(x){ return !used[x.id]; });
   if(rest.length) h+='<section class="sec"><h2><span class="bar"></span>'+t.other+'</h2><div class="grid">'+rest.map(function(x){ return card(x,''); }).join('')+'</div></section>';
@@ -562,13 +635,14 @@ function renderPanel(){
   var p=document.getElementById('panel'), a=AREA[openArea], t=T[lang];
   if(!a){ p.classList.remove('show'); document.getElementById('scrim').classList.remove('show'); p.setAttribute('aria-hidden','true'); return; }
   var list=areaTools(a), other=nm(a)!==a.name;
-  var ins=LINKS.filter(function(L){ return L.to===a.id && AREA[L.from]; }).map(function(L){ return '<span class="chip">'+t.from+esc(nm(AREA[L.from]))+(L.label?' · '+esc(L.label):'')+'</span>'; });
-  var outs=LINKS.filter(function(L){ return L.from===a.id && AREA[L.to]; }).map(function(L){ return '<span class="chip">'+t.to+esc(nm(AREA[L.to]))+(L.label?' · '+esc(L.label):'')+'</span>'; });
+  var LL=LINKS.concat(patrolLinks());
+  var ins=LL.filter(function(L){ return L.to===a.id && AREA[L.from]; }).map(function(L){ return '<span class="chip">'+t.from+esc(nm(AREA[L.from]))+(L.label?' · '+esc(L.label):'')+'</span>'; });
+  var outs=LL.filter(function(L){ return L.from===a.id && AREA[L.to]; }).map(function(L){ return '<span class="chip">'+t.to+esc(nm(AREA[L.to]))+(L.label?' · '+esc(L.label):'')+'</span>'; });
   p.innerHTML='<div class="ph"><div class="ic">'+a.icon+'</div><div><h3>'+esc(nm(a))+'</h3>'+
     '<div class="s">'+(other?esc(a.name)+' · ':'')+list.length+' '+t.tools+'</div></div>'+
     '<button class="x" id="closeP" aria-label="close">×</button></div>'+
     '<div class="flowrow">'+ins.concat(outs).join('')+'</div>'+
-    '<div class="pb">'+(list.length?(folderHtml(a,list)!==null?folderHtml(a,list):list.map(function(x){ return card(x,a.id); }).join('')):'<div class="empty-msg">'+t.emptyArea+'</div>')+'</div>';
+    '<div class="pb">'+staffHtml(a)+(list.length?(folderHtml(a,list)!==null?folderHtml(a,list):list.map(function(x){ return card(x,a.id); }).join('')):'<div class="empty-msg">'+t.emptyArea+'</div>')+'</div>';
   p.classList.add('show'); p.setAttribute('aria-hidden','false');
   document.getElementById('scrim').classList.add('show');
 }
@@ -605,9 +679,10 @@ function renderNet(){
 }
 function renderOffline(){
   var keys=Object.keys(savedSet), n=keys.filter(function(k){ return savedSet[k]; }).length;
+  var total=TOOLS.filter(function(x){ return !x.cfg; }).length;   /* AI業務課ポータル（Apps Script）はオフライン保存しないので数えない */
   var vc=verCheckedAt?' ・ '+T[lang].verChk+' '+new Date(verCheckedAt).toLocaleTimeString('ja-JP',{hour:'2-digit',minute:'2-digit'}):'';
-  document.getElementById('offline').textContent=(keys.length?T[lang].ready+' '+n+'/'+TOOLS.length:'')+vc;
-  document.getElementById('meter').style.width=keys.length?(n/TOOLS.length*100)+'%':'0';
+  document.getElementById('offline').textContent=(keys.length?T[lang].ready+' '+n+'/'+total:'')+vc;
+  document.getElementById('meter').style.width=keys.length?(n/total*100)+'%':'0';
 }
 
 /* ================= 長押しで移動・コピー ================= */
@@ -721,6 +796,7 @@ function toast(msg){
 document.addEventListener('click',function(e){
   var el;
   if(lp.fired && e.target.closest('a.card')){ e.preventDefault(); lp.fired=false; return; }
+  if((el=e.target.closest('[data-ai]')) && !aiUrl()){ e.preventDefault(); toast(AIT[lang].needUrl); openCfg(); setTimeout(function(){ var f=document.getElementById('cfA'); if(f){ f.scrollIntoView({block:'center'}); f.focus(); } },50); return; }
   if((el=e.target.closest('.fold-h'))){ var fo=el.parentNode, aid=fo.getAttribute('data-a'), fid=fo.getAttribute('data-f'), was=fo.classList.contains('open');
     [].forEach.call(fo.parentNode.querySelectorAll('.fold'),function(o){ o.classList.remove('open'); o.firstChild.setAttribute('aria-expanded','false'); });
     if(!was){ fo.classList.add('open'); el.setAttribute('aria-expanded','true'); openFold[aid]=fid; try{ fo.scrollIntoView({block:'nearest',behavior:'smooth'}); }catch(_){} } else openFold[aid]=null;
@@ -748,7 +824,7 @@ function normVer(txt){
 var verBusy=false;
 function refreshVers(){
   if(verBusy || !navigator.onLine) return; verBusy=true;
-  var list=TOOLS.filter(function(x){ return x.verUrl||x.file; });   /* このリポジトリの tools/ のツールも、ファイルそのものの ver を読む（tools.js の ver は予備） */
+  var list=TOOLS.filter(function(x){ return !x.cfg && (x.verUrl||x.file); });   /* このリポジトリの tools/ のツールも、ファイルそのものの ver を読む（tools.js の ver は予備） */
   Promise.all(list.map(function(x){
     return fetch(x.verUrl||x.file,{cache:'no-store',opsQuiet:true,headers:{Range:'bytes=0-'+((x.verBytes||65536)-1)}})
       .then(function(r){ if(!r.ok && r.status!==206) throw 0; return r.text(); })
@@ -766,7 +842,7 @@ function refreshVers(){
 /* ================= 保存済みチェック ================= */
 function checkSaved(){
   if(!('caches' in window)) return;
-  Promise.all(TOOLS.map(function(x){
+  Promise.all(TOOLS.filter(function(x){ return !x.cfg; }).map(function(x){
     var keys=[x.file]; if(/\/$/.test(x.file)) keys.push(x.file+'index.html');
     return Promise.all(keys.map(function(k){ return caches.match(k,{ignoreSearch:true}).catch(function(){ return null; }); }))
       .then(function(r){ savedSet[x.id]=r.some(Boolean); });
@@ -886,6 +962,8 @@ function openCfg(){
     '<p class="note">Googleドライブ・スプレッドシートにつなぐための送り先と合言葉です。<b>この端末の中だけ</b>に保存し、公開ページ（GitHub）には入りません。タブレットごとに1回入れてください。</p>'+
     '<fieldset><legend>📦 在庫カウント'+cfgSt(z.gas)+'</legend>'+
       '<label for="cfZ">送信先（Apps Script のURL）</label><input id="cfZ" type="url" autocomplete="off" spellcheck="false" placeholder="https://script.google.com/macros/s/…/exec" value="'+esc(z.gas||'')+'"></fieldset>'+
+    '<fieldset><legend>🤖 AI業務課ポータル'+cfgSt(aiUrl())+'</legend>'+
+      '<label for="cfA">ポータルのURL（在庫カウントの「🔍なぜ？」も同じURLを使います）</label><input id="cfA" type="url" autocomplete="off" spellcheck="false" placeholder="https://script.google.com/macros/s/…/exec" value="'+esc(z.ai||'')+'"></fieldset>'+
     '<fieldset><legend>🏭 生産管理しくみ'+cfgSt(sk.gasUrl&&sk.key)+'</legend>'+
       '<label for="cfS">Apps Script のURL</label><input id="cfS" type="url" autocomplete="off" spellcheck="false" placeholder="https://script.google.com/macros/s/…/exec" value="'+esc(sk.gasUrl||'')+'">'+
       '<label for="cfK">合言葉</label><div class="row"><input id="cfK" type="password" autocomplete="off" value="'+esc(sk.key||'')+'"><button class="btn" id="cfEye" type="button">表示</button></div></fieldset>'+
@@ -904,14 +982,16 @@ function openCfg(){
 }
 function closeCfg(){ document.getElementById('cfgBg').classList.remove('show'); document.getElementById('cfgBox').innerHTML=''; }
 function saveCfg(){
-  ['cfZ','cfS','cfV','cfM','cfG'].forEach(function(id){ var e=document.getElementById(id); if(e) fixUrl(e); });
+  ['cfZ','cfA','cfS','cfV','cfM','cfG'].forEach(function(id){ var e=document.getElementById(id); if(e) fixUrl(e); });
   var vi=document.getElementById('cfV'), vu=vi.value.trim(), vki=document.getElementById('cfVK'), vk=vki.value.trim(), gi=document.getElementById('cfG'), gu=gi.value.trim(), gki=document.getElementById('cfGK'), gk=gki.value.trim();
   var zi=document.getElementById('cfZ'), si=document.getElementById('cfS'), ki=document.getElementById('cfK'), er=document.getElementById('cfErr');
   var mi=document.getElementById('cfM'), mu=mi.value.trim(), mki=document.getElementById('cfMK'), mk=mki.value.trim();
+  var ai=document.getElementById('cfA'), au=ai.value.trim();
   var zu=zi.value.trim(), su=si.value.trim(), k=ki.value.trim(), bad=[];
-  [zi,si,ki,vi,vki,gi,gki,mi,mki].forEach(function(x){ x.classList.remove('ng'); });
+  [ai,zi,si,ki,vi,vki,gi,gki,mi,mki].forEach(function(x){ x.classList.remove('ng'); });
   /* ポカヨケ：URLの形がちがう・URLと合言葉の片方だけ、は保存しない */
   if(zu&&!CFG_RE.test(zu)){ zi.classList.add('ng'); bad.push('在庫カウントのURLの形がちがいます（https://script.google.com/macros/s/…/exec）'); }
+  if(au&&!CFG_RE.test(au)){ ai.classList.add('ng'); bad.push('AI業務課ポータルのURLの形がちがいます（https://script.google.com/macros/s/…/exec）'); }
   if(su&&!CFG_RE.test(su)){ si.classList.add('ng'); bad.push('生産管理しくみのURLの形がちがいます（https://script.google.com/macros/s/…/exec）'); }
   if(!!su!==!!k){ (su?ki:si).classList.add('ng'); bad.push('生産管理しくみは、URLと合言葉を両方入れてください'); }
   if(vu&&!CFG_RE.test(vu)){ vi.classList.add('ng'); bad.push('出荷漏れ照合（閲覧用）のURLの形がちがいます（https://script.google.com/macros/s/…/exec）'); }
@@ -921,11 +1001,11 @@ function saveCfg(){
   if(mu&&!CFG_RE.test(mu)){ mi.classList.add('ng'); bad.push('出荷漏れ自動照合のURLの形がちがいます（https://script.google.com/macros/s/…/exec）'); }
   if(!!mu!==!!mk){ (mu?mki:mi).classList.add('ng'); bad.push('出荷漏れ自動照合は、URLと合言葉を両方入れてください'); }
   if(bad.length){ er.innerHTML=bad.map(esc).join('<br>'); return; }
-  var z=lsGet('zaikoCountCfg'); z.gas=zu;
+  var z=lsGet('zaikoCountCfg'); z.gas=zu; z.ai=au;
   var sk=lsGet('sk_settings'), was=sk.gasUrl||''; sk.gasUrl=su; sk.key=k; if(su&&!was) sk.mode='live';
   var mv=lsGet('shukkaMoreViewCfg'); delete mv.url; mv.gas=vu; mv.key=vk;
   if(!(lsSet('zaikoCountCfg',z)&&lsSet('sk_settings',sk)&&lsSet('shukkaMoreViewCfg',mv)&&lsSet('sangoZaikoCfg',{gas:gu,key:gk})&&lsSet('shukkaAutoGas',{gas:mu,key:mk}))){ er.textContent='この端末に保存できませんでした（Chromeで開いてください）'; return; }
-  closeCfg(); toast('接続の設定を保存しました（この端末）');
+  closeCfg(); toast('接続の設定を保存しました（この端末）'); render();
 }
 document.getElementById('cfgBtn').addEventListener('click',openCfg);
 // URLを選ぶときにマウスが枠の外で離れても閉じない（押した場所も外のときだけ閉じる）
