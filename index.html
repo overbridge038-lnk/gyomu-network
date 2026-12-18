@@ -494,7 +494,7 @@ function staffHtml(a){ // 表示される画面（ポータル）は1つなの�
     (x&&isNew(x)?'<span class="badge">'+t.updBadge+' '+md(curVer(x))+'</span>':'')+head+
     '<div class="sthd">'+at.staff+'</div>'+a.staff.map(function(p){
     var role=(lang!=='ja'&&p.roles&&p.roles[lang])?p.roles[lang]:p.role, w=p.watch&&AREA[p.watch];
-    return '<div class="stc"><span class="si">'+p.icon+'</span><span><b>'+esc(p.name)+'</b>'+
+    return '<div class="stc"><span class="si">'+(p.img?'<img src="'+esc(p.img)+'" alt="" width="44" height="44" style="display:block;border-radius:50%">':p.icon)+'</span><span><b>'+esc(p.name)+'</b>'+
       '<span class="sr">'+esc(role)+'</span>'+(w?'<span class="sw">'+at.watch+w.icon+' '+esc(nm(w))+'</span>':'')+'</span></div>';
   }).join('')+'</a>';
 }
@@ -604,9 +604,13 @@ function renderMap(){
       s+='<circle class="patd" cx="'+nx+'" cy="25" r="4"><animate attributeName="opacity" values="1;.2;1" dur="1.6s" repeatCount="indefinite"/></circle>'+
          '<text class="pat" x="'+(nx+9)+'" y="29">'+esc(at.on)+'</text>';
       a.staff.forEach(function(p,k){
-        var sx=x0+k*(cw2+gap), sy=(a.h-32)/2, lb=p.icon+' '+(p.short||p.name);
-        s+='<rect class="stf" x="'+sx.toFixed(1)+'" y="'+sy+'" width="'+cw2.toFixed(1)+'" height="32" rx="16"/>'+
-           '<text class="stt" x="'+(sx+cw2/2).toFixed(1)+'" y="'+(sy+21)+'" text-anchor="middle">'+esc(lb)+'</text>';
+        var sx=x0+k*(cw2+gap), sy=(a.h-32)/2, lb=(p.img?'':p.icon+' ')+(p.short||p.name);
+        s+='<rect class="stf" x="'+sx.toFixed(1)+'" y="'+sy+'" width="'+cw2.toFixed(1)+'" height="32" rx="16"/>';
+        if(p.img){ // キャラクターのアイコン（img）があるときは、名前の左に丸いアイコン
+          var tw2=tw(lb,13), ix=sx+(cw2-tw2-30)/2;
+          s+='<image href="'+esc(p.img)+'" x="'+ix.toFixed(1)+'" y="'+(sy+3)+'" width="26" height="26"/>'+
+             '<text class="stt" x="'+(ix+30).toFixed(1)+'" y="'+(sy+21)+'">'+esc(lb)+'</text>';
+        } else s+='<text class="stt" x="'+(sx+cw2/2).toFixed(1)+'" y="'+(sy+21)+'" text-anchor="middle">'+esc(lb)+'</text>';
       });
     } else {
     var cl=n+' '+t.tools, cw=tw(cl,11)+18, cy2=a.h-28, cx2=a.w-cw-12;

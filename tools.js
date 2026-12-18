@@ -9,7 +9,7 @@
      「新しい版があります」と表示されます
    ========================================================= */
 
-var SITE_VER = '2026-12-18e';
+var SITE_VER = '2026-12-18f';
 
 /* GitHub Pages の場所（各ツールのリポジトリはここの下にある） */
 var BASE = 'https://overbridge038-lnk.github.io/';
@@ -55,7 +55,11 @@ var AREAS = [
         roles: { id: 'Menentukan prioritas kasus dan menunjukkan yang harus dikerjakan dulu', tl: 'Nagtatakda ng priyoridad at ipinapakita ang uunahin', en: 'Sets case priority and shows what to do first' } },
       { icon: '📦', name: '在庫監視ヨーコ', short: '在庫監視ヨーコ', watch: 'store',
         role: '在庫カウントを見回り、在庫不足なら追加振出し・外注への前倒しを出す',
-        roles: { id: 'Memantau hitung stok; jika kurang, memberi tambahan pengeluaran dan percepatan ke subkon', tl: 'Binabantayan ang stock count; kapag kulang, nagbibigay ng dagdag na order at pagpapaaga sa subcon', en: 'Patrols stock counts; on shortage, suggests extra release and pull-in from subcontractors' } }
+        roles: { id: 'Memantau hitung stok; jika kurang, memberi tambahan pengeluaran dan percepatan ke subkon', tl: 'Binabantayan ang stock count; kapag kulang, nagbibigay ng dagdag na order at pagpapaaga sa subcon', en: 'Patrols stock counts; on shortage, suggests extra release and pull-in from subcontractors' } },
+      /* 2026-12-18f：週・月のまとめ担当。img ＝ キャラクターのアイコン（オリジナル・img/ai-hikari.svg） */
+      { icon: '📊', img: 'img/ai-hikari.svg', name: '週月ひかり', short: '週月ひかり',
+        role: '週・月度ごとに異常をまとめ、何が問題かと取り組む内容（TPS）を出す',
+        roles: { id: 'Merangkum masalah per minggu/bulan dan memberi saran perbaikan (TPS)', tl: 'Ibinubuod ang mga problema bawat linggo/buwan at nagmumungkahi ng gagawin (TPS)', en: 'Summarizes issues by week and month and suggests what to work on (TPS)' } }
     ] },
 
   { id: 'office', icon: '🏢', name: '事務所',
