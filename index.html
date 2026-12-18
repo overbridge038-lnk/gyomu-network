@@ -126,16 +126,20 @@
   .node .patd{fill:#a3e635}
   .node .wbg{fill:rgba(251,191,36,.16);stroke:rgba(251,191,36,.7);stroke-dasharray:3 3;animation:flow 1.2s linear infinite}
   .node .wtx{font-size:12px;font-weight:700;fill:#fde68a}
-  .staff{display:flex;flex-direction:column;gap:8px;margin:0 0 4px}
-  .grid .staff,.sec .staff{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px;margin:0 0 12px}
-  .stc{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border-radius:16px;border:1px solid rgba(251,191,36,.4);
-       background:rgba(251,191,36,.07);color:var(--ink);text-decoration:none;min-height:64px}
-  .stc:active{transform:scale(.98)}
+  a.card.stbox{flex-direction:column;gap:0;padding:14px 16px;border:1px solid rgba(251,191,36,.55);background:rgba(251,191,36,.06);flex-shrink:0}
+  .sec a.card.stbox{margin:0 0 12px}
+  .stbox .sbh{display:flex;gap:12px;align-items:flex-start;padding:0 0 10px;width:100%}
+  .stbox .sbh b{font-size:18px}
+  .stc{display:flex;gap:12px;align-items:flex-start;padding:10px 0;border-top:1px solid rgba(251,191,36,.22);width:100%}
   .stc .si{font-size:28px;line-height:1}
   .stc b{display:block;font-size:16px}
   .stc .sr{font-size:12.5px;color:var(--sub);margin-top:3px}
   .stc .sw{display:table;font-size:11px;margin-top:5px;padding:2px 8px;border-radius:99px;background:rgba(163,230,53,.14);color:#bef264}
-  .sthd{font-size:12px;color:#fde68a;font-weight:700;letter-spacing:.06em;margin:2px 0 0}
+  .sthd{font-size:12px;color:#fde68a;font-weight:700;letter-spacing:.06em;margin:0 0 4px}
+  .stbox .sbh .sr,.stc .sr{display:block}
+  .stbox .sbh .si{font-size:30px;line-height:1}
+  .stbox .sbh .sr{font-size:13px;color:var(--sub);margin-top:3px}
+  .stbox .sbh .cmeta{display:flex;margin-top:6px}
 
   /* ---------- エリアのパネル ---------- */
   #scrim{position:fixed;inset:0;background:rgba(0,0,0,.45);opacity:0;pointer-events:none;transition:.25s;z-index:30}
@@ -481,15 +485,22 @@ function patrolLinks(){
   out.forEach(function(L){ L.label=L.names.join('・'); });
   return out;
 }
-function staffHtml(a){
+function staffHtml(a){ // 表示される画面（ポータル）は1つなので、ポータルとAI社員4名を1つの枠にまとめる（2026-12-18e・ユーザー依頼）
   if(!a.staff||!a.staff.length) return '';
-  var at=AIT[lang], href=esc(aiUrl()||'#');
-  return '<div class="sthd">'+a.icon+' '+at.staff+'</div><div class="staff">'+a.staff.map(function(p){
+  var at=AIT[lang], x=TOOL['ai-portal'], t=T[lang];
+  var head=x?'<div class="sbh"><span class="si">'+x.icon+'</span><span><b>'+esc(nm(x))+'</b><span class="sr">'+esc(x.desc)+'</span>'+
+    '<span class="cmeta"><span class="tag">v'+curVer(x)+'</span></span></span></div>':'';
+  return '<a class="card stbox" href="'+esc(aiUrl()||'#')+'" data-ai="1"'+(x?' data-id="'+x.id+'" data-area="'+a.id+'"':'')+' draggable="false">'+
+    (x&&isNew(x)?'<span class="badge">'+t.updBadge+' '+md(curVer(x))+'</span>':'')+head+
+    '<div class="sthd">'+at.staff+'</div>'+a.staff.map(function(p){
     var role=(lang!=='ja'&&p.roles&&p.roles[lang])?p.roles[lang]:p.role, w=p.watch&&AREA[p.watch];
-    return '<a class="stc" href="'+href+'" data-ai="1"><span class="si">'+p.icon+'</span><span><b>'+esc(p.name)+'</b>'+
-      '<span class="sr">'+esc(role)+'</span>'+(w?'<span class="sw">'+at.watch+w.icon+' '+esc(nm(w))+'</span>':'')+'</span></a>';
-  }).join('')+'</div>';
+    return '<div class="stc"><span class="si">'+p.icon+'</span><span><b>'+esc(p.name)+'</b>'+
+      '<span class="sr">'+esc(role)+'</span>'+(w?'<span class="sw">'+at.watch+w.icon+' '+esc(nm(w))+'</span>':'')+'</span></div>';
+  }).join('')+'</a>';
 }
+/* AI業務課の工程では、ポータルのカードは上の枠に入っているので別には出さない */
+function noAiCard(a,list){ return a.staff ? list.filter(function(x){ return x.cfg!=='ai'; }) : list; }
+
 
 /* ================= ツールカード ================= */
 var NUMS='①②③④⑤⑥⑦⑧⑨⑩⑪⑫';
@@ -621,7 +632,7 @@ function renderList(){
   var t=T[lang], used={}, h='';
   AREAS.forEach(function(a){
     var list=areaTools(a); if(!list.length) return;
-    list.forEach(function(x){ used[x.id]=1; });
+    list.forEach(function(x){ used[x.id]=1; }); list=noAiCard(a,list);
     h+='<section class="sec"><h2><span class="bar"></span>'+a.icon+' '+esc(nm(a))+
        '<span class="k">'+a.id.toUpperCase()+'</span></h2>'+staffHtml(a)+(function(){ var fh=folderHtml(a,list); return fh!==null?'<div class="folds">'+fh+'</div>':'<div class="grid">'+list.map(function(x){ return card(x,a.id); }).join('')+'</div>'; })()+'</section>';
   });
@@ -642,7 +653,7 @@ function renderPanel(){
     '<div class="s">'+(other?esc(a.name)+' · ':'')+list.length+' '+t.tools+'</div></div>'+
     '<button class="x" id="closeP" aria-label="close">×</button></div>'+
     '<div class="flowrow">'+ins.concat(outs).join('')+'</div>'+
-    '<div class="pb">'+staffHtml(a)+(list.length?(folderHtml(a,list)!==null?folderHtml(a,list):list.map(function(x){ return card(x,a.id); }).join('')):'<div class="empty-msg">'+t.emptyArea+'</div>')+'</div>';
+    '<div class="pb">'+staffHtml(a)+(function(L){ return L.length?(folderHtml(a,L)!==null?folderHtml(a,L):L.map(function(x){ return card(x,a.id); }).join('')):(a.staff?'':'<div class="empty-msg">'+t.emptyArea+'</div>'); })(noAiCard(a,list))+'</div>';
   p.classList.add('show'); p.setAttribute('aria-hidden','false');
   document.getElementById('scrim').classList.add('show');
 }
