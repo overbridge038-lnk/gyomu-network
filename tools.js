@@ -9,7 +9,7 @@
      「新しい版があります」と表示されます
    ========================================================= */
 
-var SITE_VER = '2026-12-18f';
+var SITE_VER = '2026-12-22';
 
 /* GitHub Pages の場所（各ツールのリポジトリはここの下にある） */
 var BASE = 'https://overbridge038-lnk.github.io/';
@@ -59,7 +59,11 @@ var AREAS = [
       /* 2026-12-18f：週・月のまとめ担当。img ＝ キャラクターのアイコン（オリジナル・img/ai-hikari.svg） */
       { icon: '📊', img: 'img/ai-hikari.svg', name: '週月ひかり', short: '週月ひかり',
         role: '週・月度ごとに異常をまとめ、何が問題かと取り組む内容（TPS）を出す',
-        roles: { id: 'Merangkum masalah per minggu/bulan dan memberi saran perbaikan (TPS)', tl: 'Ibinubuod ang mga problema bawat linggo/buwan at nagmumungkahi ng gagawin (TPS)', en: 'Summarizes issues by week and month and suggests what to work on (TPS)' } }
+        roles: { id: 'Merangkum masalah per minggu/bulan dan memberi saran perbaikan (TPS)', tl: 'Ibinubuod ang mga problema bawat linggo/buwan at nagmumungkahi ng gagawin (TPS)', en: 'Summarizes issues by week and month and suggests what to work on (TPS)' } },
+      /* 2026-12-22：6人目。不良が起きたら、まずここへ入れる。どのツールに何を織り込めば防げるかの対策案を出す（ポータルの「🩹 救Q箱」タブ）。img/ai-kyuq.png ＝キャラクターの顔（丸） */
+      { icon: '🩹', img: 'img/ai-kyuq.png', name: '救Q箱', short: '救Q箱',
+        role: '不良が起きたら、まず入れる。どのツールに何を織り込めば防げるか、対策案を出す',
+        roles: { id: 'Masukkan dulu saat terjadi cacat; mengusulkan alat mana yang perlu ditambah agar tidak terulang', tl: 'Unang ilagay kapag may depekto; nagmumungkahi kung aling tool ang dapat dagdagan para maiwasan', en: 'Drop defects in first; proposes which tool to build the countermeasure into' } }
     ] },
 
   { id: 'office', icon: '🏢', name: '事務所',
@@ -144,9 +148,9 @@ var TOOLS = [
   /* AI業務課ポータル（Apps Script「AI業務課」）。URLは Public のため書かない：
      cfg: 'ai' ＝ 表紙 ⚙ で入れた URL（localStorage zaikoCountCfg.ai）を開く。未設定の端末は ⚙ を開く */
   { id: 'ai-portal', icon: '🤖', name: 'AI業務課ポータル',
-    desc: 'AI社員が見つけた案件（出荷漏れ・在庫不足）を優先度つきで見る。なぜ？・指示書・判断記録も',
+    desc: 'AI社員が見つけた案件（出荷漏れ・在庫不足）を優先度つきで見る。なぜ？・指示書・判断記録・週月まとめ・不良の対策（救Q箱）も',
     names: { id: 'Portal Divisi AI', tl: 'Portal ng AI Department', en: 'AI Department Portal' },
-    file: '', cfg: 'ai', ver: '2026-12-18j' },
+    file: '', cfg: 'ai', ver: '2026-12-21b' },
 
   { id: 'point', icon: '🔍', name: 'ポイント照合システム',
     desc: 'かんばんQRとポイント表で誤品チェック',
