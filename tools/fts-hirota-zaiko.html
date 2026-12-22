@@ -101,7 +101,7 @@ body.count #fSave,body.count #hand,body.count #drop,body.count #undo,body.count 
 .set label{display:block}
 </style></head><body>
 <div id="top">
- <h1>FTS広田 在庫管理ツール</h1><span class="ver">ver 2026-12-22i</span>
+ <h1>FTS広田 在庫管理ツール</h1><span class="ver">ver 2026-12-23</span>
  <div id="bar"><button id="bIn" class="big">📝 在庫入力</button><button id="fSave" class="fb" style="background:#1d4ed8;color:#fff">💾 振出しを保存（確定＋Excel）</button><button id="fPrt" class="fb">🖨 振出し表を印刷（A4横1枚）</button><button id="bSet">⚙ 共有の設定</button><span id="syncSt"></span></div>
  <div id="conf"></div>
  <div id="drop">📂 <b>基準在庫のExcel（管理シート）</b>と<b>内示CSV</b>・<b>受注実績CSV</b>を、この画面にドロップしてください（何枚でも一度にOK）
@@ -115,7 +115,7 @@ body.count #fSave,body.count #hand,body.count #drop,body.count #undo,body.count 
  <div class="lg" style="margin:4px 0;font-size:15px"><b>1日の流れ</b>：8:00～9:00 完成品の集荷（翌稼働日の出荷分）→ 9:00～10:00 素材と完成品を数える → 16:00～翌朝 素材と完成品のストア入れ</div>
  <div class="lg" style="margin:4px 0">長期連休（飛ばす日）：<input type="date" id="hf"> ～ <input type="date" id="ht"><button id="hadd">追加</button><span id="hlist"></span></div>
  <div class="lg">単位：<b>箱</b>　在庫の色：<span style="background:#ff9b9b">赤＝1日分を切る</span><span style="background:#ffe566">黄＝基準在庫を切る</span><span style="background:#a9d0ff">青＝基準の2倍より多い</span><span>「見」＝出荷が空欄の分は内示で引き、自動の振出しも入れた見込み（今日以降の色は見込みで判定）</span><span style="border:2px solid #2a9d3a">緑枠＝今朝(8～9時)集荷する分</span></div>
- <div class="lg" id="hand">出荷：受注実績CSVの数が自動で入ります。手で入れた数があれば、そちらを使います（空にすると受注実績に戻る）。<br>振出し：その日の出荷＋在庫の過不足（基準との差を5日に分ける）で自動計算し、日あたり数の±20%でカットします。<b style="border:3px solid #1d4ed8;padding:0 6px">青い枠</b>＝今振り出す数（白＝未確定／緑＝確定）。手で入れた数があれば、そちらを使います。<br>手入力：素材LT・合計LT・出荷・振出し・素材在庫・不良調整・在庫・繰越のマスをクリック → 数を入れて Enter（消すときは空にして Enter）。日付の見出しをクリックで休み⇔稼働を切替。</div>
+ <div class="lg" id="hand">出荷：受注実績CSVの数が自動で入ります。手で入れた数があれば、そちらを使います（空にすると受注実績に戻る）。<br>振出し：その日の出荷＋在庫の過不足（基準との差を5日に分ける）で自動計算し、日あたり数の±20%でカットします。<b style="border:3px solid #1d4ed8;padding:0 6px">青い枠</b>＝今振り出す数＝翌稼働日の分（白＝未確定／緑＝確定）。手で入れた数があれば、そちらを使います。<br>手入力：素材LT・合計LT・出荷・振出し・素材在庫・不良調整・在庫・繰越のマスをクリック → 数を入れて Enter（消すときは空にして Enter）。日付の見出しをクリックで休み⇔稼働を切替。</div>
  <h3 style="margin:6px 0">あんどん <span id="cnt"></span></h3>
  <div id="andon"></div>
 </div>
@@ -307,8 +307,8 @@ const shipOf=(p,d)=>S.man[p]?.ship[d]??ordBox(p,d);
 const CAP=0.2, FIX_DAYS=5;
 const wkItem=(it,d)=>{const w=weekOf(d);return w&&w.items.find(x=>x.p===it.p)||it};
 const need=(it,d)=>shipOf(it.p,d)??naijiBox(it,d)??undefined;
-// 今振り出す日（休みの日は次の稼働日）
-const furiDay=()=>isHol(TODAY)?addWork(TODAY,1):TODAY;
+// 今振り出す分の日付＝翌稼働日（朝の集荷と同じ日。緑枠と青枠がそろう）
+const furiDay=()=>addWork(TODAY,1);
 let AUTO={};
 function autoFuri(it,cols,man,nyu,start){
  const out={}, cut={}, last=cols[cols.length-1], end=addWork(last,ltNow(it).lt+2), lv={};
@@ -319,7 +319,7 @@ function autoFuri(it,cols,man,nyu,start){
   if(s!==null){lv[d]=s;s+=nyu[d]||0}
  }
  let plus=0;
- for(let f=furiDay();f<=last;f=addWork(f,1)){
+ for(let f=isHol(TODAY)?addWork(TODAY,1):TODAY;f<=last;f=addWork(f,1)){
   if(man.furi[f]!==undefined)continue;
   const q=need(it,f);if(q===undefined)continue;
   const w=wkItem(it,f), use=addWork(arrive(it,f,'lt'),1), has=lv[use]!==undefined;
@@ -409,7 +409,7 @@ function render(){
    h+='</tr>'})
  });
  if(cuts.length)push('参考',`今回の振出しで、日あたり数の±20%にカットした品番 ${cuts.length}点：`+cuts.join('、')+'。残りは翌日以降に回します');
- if(fd===TODAY&&hm()>=600&&!furiFixed(rw,fd))push('注意','今日の振出しがまだ確定していません。「💾 振出しを保存」を押してください');
+ if(!isHol(TODAY)&&hm()>=600&&!furiFixed(rw,fd))push('注意',fd.slice(5).replace('-','/')+' 分の振出しがまだ確定していません。「💾 振出しを保存」を押してください');
  timeAndon(rw,push);
  if(noStock.length)push('参考',`在庫が未入力の品番 ${noStock.length}点（繰越在庫か、数えた在庫を入れると計算が始まります）`);
  if(nj){const have=new Set(rw.items.map(i=>i.p));const ex=Object.keys(nj.items).filter(p=>!have.has(p)&&nj.items[p].month>0);
@@ -497,8 +497,8 @@ const furiFixed=(rw,d)=>rw.items.every(it=>S.man[it.p]?.furi[d]!==undefined||AUT
 function furiSheet(){const rw=refWeek();if(!rw){alert('基準在庫のExcelを先に入れてください');return null}
  const d=furiDay(), rows=rw.items.map(it=>({se:it.se,so:it.so,p:it.p,loc:it.loc.trim().replace(/[\s\u3000]+/g,' '),mk:it.mk,q:furiOf(it.p,d)}));
  if(!rows.some(x=>x.q!==undefined)){alert(d+' の振出し数がありません。受注実績CSVか内示CSVを入れてください');return null}
- const x=pd(d);return {rw,d,rows,fixed:furiFixed(rw,d),sum:rows.reduce((s,x)=>s+(x.q||0),0),label:`${x.getFullYear()}/${x.getMonth()+1}/${x.getDate()}（${WD[x.getDay()]}）`}}
-function askCount(sh){const m=sh.d===TODAY?sh.rw.items.filter(it=>counted(it.p,TODAY,'stock')===undefined).length:0;
+ const x=pd(d);return {rw,d,rows,fixed:furiFixed(rw,d),sum:rows.reduce((s,x)=>s+(x.q||0),0),label:`${x.getFullYear()}/${x.getMonth()+1}/${x.getDate()}（${WD[x.getDay()]}）分`}}
+function askCount(sh){const m=!isHol(TODAY)?sh.rw.items.filter(it=>counted(it.p,TODAY,'stock')===undefined).length:0;
  return !m||confirm(`今日の完成品カウントが未入力の品番が ${m}点あります。\n数えてからの方が、正しい振出し数になります。このまま進めますか？`)}
 const FH=['素材背番','振出し数（箱）','出荷背番','出荷品番','ロケーション','素材メーカー','確認'];
 function halves(rows){const n=Math.ceil(rows.length/2);return [rows.slice(0,n),rows.slice(n)]}
@@ -528,8 +528,9 @@ function furiXlsx(sh){ // 罫線・A4横1枚つきのExcel（SheetJSの無料版
  z.FullPaths.forEach((p,i)=>{if(/Sh33tJ5/.test(p))XLSX.CFB.utils.cfb_del(z,p)});
  return new Uint8Array(XLSX.CFB.write(z,{type:'array',fileType:'zip'}))}
 function saveFuri(){if(!isPC())return;let sh=furiSheet();if(!sh)return;
- if(!sh.fixed){if(!askCount(sh)||!confirm(`${sh.label} の振出し数（合計 ${sh.sum}箱）を確定し、Excelを保存します。よいですか？`))return;
-  snap();for(const x of sh.rows)if(x.q!==undefined)M(x.p).furi[sh.d]=x.q;save();redraw();sh=furiSheet()}
+ if(!sh.fixed){const old=sh.rw.items.filter(it=>S.man[it.p]?.furi[TODAY]===undefined&&AUTO[it.p]?.[TODAY]!==undefined);
+  if(!askCount(sh)||!confirm(`${sh.label} の振出し数（合計 ${sh.sum}箱）を確定し、Excelを保存します。${old.length?`\n今日 ${TODAY.slice(5).replace('-','/')} 分で未確定の ${old.length}点も、画面の数で確定します（${old.slice(0,10).map(it=>it.se+'＝'+AUTO[it.p][TODAY]+'箱').join('、')}${old.length>10?' ほか':''}）。`:''}\nよいですか？`))return;
+  snap();for(const it of old)M(it.p).furi[TODAY]=AUTO[it.p][TODAY];for(const x of sh.rows)if(x.q!==undefined)M(x.p).furi[sh.d]=x.q;save();redraw();sh=furiSheet()}
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([furiXlsx(sh)],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));a.download=`FTS広田_振出し表_${sh.d}.xlsx`;a.click()}
 $('fSave').onclick=saveFuri;$('fPrt').onclick=printFuri;
 /* ---------- 在庫入力と共有（GAS → Googleドライブ） ----------
