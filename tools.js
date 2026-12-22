@@ -9,7 +9,7 @@
      「新しい版があります」と表示されます
    ========================================================= */
 
-var SITE_VER = '2026-12-22e';
+var SITE_VER = '2026-12-22f';
 
 /* GitHub Pages の場所（各ツールのリポジトリはここの下にある） */
 var BASE = 'https://overbridge038-lnk.github.io/';
@@ -31,10 +31,15 @@ var MAP_WALLS = [];
    tools      : このエリアで使うツールの id（下の TOOLS と合わせる）
    --------------------------------------------------------- */
 var AREAS = [
+  /* 新規立ち上がり（2026-12-22・ユーザー依頼：品質の左横に新しい工程） */
+  { id: 'shinki', icon: '🚀', name: '新規立ち上がり',
+    names: { id: 'Produk Baru', tl: 'Bagong Produkto', en: 'New Launch' },
+    x: 40, y: 50, w: 142, h: 130, tools: ['sinki-jyutyuu'] },
+
   /* 品質（2026-12-15・ユーザー決定：事務所の左横に新しい工程） */
   { id: 'hinshitsu', icon: '🛡️', name: '品質',
     names: { id: 'Kualitas', tl: 'Kalidad', en: 'Quality' },
-    x: 40, y: 50, w: 150, h: 130, tools: ['fuguai'] },
+    x: 194, y: 50, w: 146, h: 130, tools: ['fuguai'] },
 
   /* AI業務課（2026-12-18d・ユーザー依頼）：流れ図のいちばん上に、全工程をおおう横長の帯＝工場全体を見わたす「見張り台」。
      （真ん中の上は 事務所⇄出荷場 の線〔ユーザー決定〕と重なるため、帯にした）
@@ -68,7 +73,7 @@ var AREAS = [
 
   { id: 'office', icon: '🏢', name: '事務所',
     names: { id: 'Kantor', tl: 'Opisina', en: 'Office' },
-    x: 210, y: 50, w: 260, h: 130, tools: ['uriage', 'mitsumori', 'naiji', 'shukka-houkoku', 'shikyu-naiji'] },
+    x: 352, y: 50, w: 160, h: 130, tools: ['uriage', 'mitsumori', 'naiji', 'shukka-houkoku', 'shikyu-naiji'] },
 
   { id: 'ukeire', icon: '📥', name: '受入・素材',
     names: { id: 'Penerimaan', tl: 'Receiving', en: 'Receiving' },
@@ -129,8 +134,8 @@ var LINKS = [
   { from: 'store',  to: 'shukka', type: 'mono' },
   { from: 'dasshi', to: 'shukka', type: 'mono', bend: 0.25 },
   { from: 'office', to: 'shukka', type: 'info', label: '受注・指示', bend: -0.45 },
-  { from: 'office', to: 'ukeire', type: 'info', label: '発注・振出し', bend: 0.5 },
-  { from: 'office', to: 'tosou',  type: 'info', label: '塗装数', bend: 0.2 },
+  { from: 'office', to: 'ukeire', type: 'info', label: '発注・振出し', bend: 0.12 },
+  { from: 'office', to: 'tosou',  type: 'info', label: '塗装数', bend: 0.6 },
   { from: 'shukka', to: 'office', type: 'info', label: '出荷実績', bend: 0.55 }
 ];
 /* AI見回り（AI業務課の staff の watch）は、ここには書かない。流れ図では見回られている工程に黄色の札、パネルに「AI見回り」を出す */
@@ -224,6 +229,12 @@ var TOOLS = [
     desc: '不具合の件数を集計してグラフで見える化',
     names: { id: 'Dasbor Rekap Cacat', tl: 'Dashboard ng Depekto', en: 'Defect Dashboard' },
     file: BASE + 'fuguai-shukei/', ver: '2026-12-09b', verBytes: 200000 },
+
+  /* 新規受注状況（2026-12-22）：別リポジトリ overbridge038-lnk/sinki-jyutyuu-kanri */
+  { id: 'sinki-jyutyuu', icon: '🆕', name: '新規受注状況',
+    desc: '車型・客先・品番ごとの新規受注の状況と写真を共有',
+    names: { id: 'Status Order Baru', tl: 'Status ng Bagong Order', en: 'New Order Status' },
+    file: BASE + 'sinki-jyutyuu-kanri/', ver: '2026-12-22p' },
 
   { id: 'uriage', icon: '💴', name: '売上・仕入照合',
     desc: '売上伝票と仕入明細を照合してOK/NG判定',
