@@ -86,10 +86,10 @@ body.count #hand,body.count #drop,body.count #undo,body.count #redo,body.count #
 .set label{display:block}
 </style></head><body>
 <div id="top">
- <h1>FTS広田 在庫管理ツール（協豊製作所）</h1><span class="ver">ver 2026-12-22f</span>
+ <h1>FTS広田 在庫管理ツール</h1><span class="ver">ver 2026-12-22g</span>
  <div id="bar"><button id="bIn" class="big">📝 在庫入力</button><button id="bSet">⚙ 共有の設定</button><span id="syncSt"></span></div>
  <div id="conf"></div>
- <div id="drop">📂 <b>基準在庫のExcel（管理シート）</b>と<b>内示CSV</b>を、この画面にドロップしてください（何枚でも一度にOK）
+ <div id="drop">📂 <b>基準在庫のExcel（管理シート）</b>と<b>内示CSV</b>・<b>受注実績CSV</b>を、この画面にドロップしてください（何枚でも一度にOK）
   <label class="btn">ファイルを選ぶ<input type="file" id="file" multiple accept=".xlsx,.csv" hidden></label>
   <div id="info"></div></div>
  <div>
@@ -100,7 +100,7 @@ body.count #hand,body.count #drop,body.count #undo,body.count #redo,body.count #
  <div class="lg" style="margin:4px 0;font-size:15px"><b>1日の流れ</b>：8:00～9:00 完成品の集荷（翌稼働日の出荷分）→ 9:00～10:00 素材と完成品を数える → 16:00～翌朝 素材と完成品のストア入れ</div>
  <div class="lg" style="margin:4px 0">長期連休（飛ばす日）：<input type="date" id="hf"> ～ <input type="date" id="ht"><button id="hadd">追加</button><span id="hlist"></span></div>
  <div class="lg">単位：<b>箱</b>　在庫の色：<span style="background:#ff9b9b">赤＝1日分を切る</span><span style="background:#ffe566">黄＝基準在庫を切る</span><span style="background:#a9d0ff">青＝基準の2倍より多い</span><span>「見」＝出荷が空欄の分を内示で引いた見込み（今日以降の色は見込みで判定）</span><span style="border:2px solid #2a9d3a">緑枠＝今朝(8～9時)集荷する分</span></div>
- <div class="lg" id="hand">手入力：素材LT・合計LT・出荷・振出し・素材在庫・不良調整・在庫・繰越のマスをクリック → 数を入れて Enter（消すときは空にして Enter）。日付の見出しをクリックで休み⇔稼働を切替。</div>
+ <div class="lg" id="hand">出荷：受注実績CSVの数が自動で入ります。手で入れた数があれば、そちらを使います（空にすると受注実績に戻る）。<br>手入力：素材LT・合計LT・出荷・振出し・素材在庫・不良調整・在庫・繰越のマスをクリック → 数を入れて Enter（消すときは空にして Enter）。日付の見出しをクリックで休み⇔稼働を切替。</div>
  <h3 style="margin:6px 0">あんどん <span id="cnt"></span></h3>
  <div id="andon"></div>
 </div>
@@ -151,8 +151,8 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
 const SEED=/*SEED*/null;
 const KEY='ftsHirotaZaiko_v1', PLACE='広田工場';
 let S=load(), undoS=[], redoS=[];
-function blank(){return {weeks:{},naiji:{},man:{},hol:{},lth:{},ranges:[]}}
-function fill(s){s.lth=s.lth||{};s.ranges=s.ranges||[];return s}
+function blank(){return {weeks:{},naiji:{},man:{},hol:{},lth:{},ranges:[],ord:{}}}
+function fill(s){s.ord=s.ord||{};s.lth=s.lth||{};s.ranges=s.ranges||[];return s}
 function load(){try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.weeks)return fill(s)}catch(e){}return SEED?fill(JSON.parse(JSON.stringify(SEED))):blank()}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S));saveErr=false}catch(e){saveErr=true}
  if(typeof touched==='function')touched()}
@@ -202,11 +202,27 @@ function parseExcel(buf,name){
  if(!items.length)throw 'ロケーションのある品番がありません';
  S.weeks[start]={start,end,file:name,label:period[0],items};
 }
+// 受注実績CSV：納入指示日＝出荷日。伝票の行ごとに覚えるので、同じファイルを何度入れても二重にならない
+function parseOrder(a,h){
+ const c=n=>{const i=h.indexOf(n);if(i<0)throw '受注実績CSVに列「'+n+'」がありません';return i};
+ const C={d:c('納入指示日'),pl:c('納入先工場名'),p:c('表示用品番'),q:c('納入指示数'),cap:c('収容数'),no:c('納品書番号'),id:c('発行番号')};
+ const got=a.slice(1).filter(r=>String(r[C.pl]).trim()===PLACE&&String(r[C.p]).trim());
+ if(!got.length)throw '納入先「'+PLACE+'」の行がありません';
+ for(const r of got){
+  const p=String(r[C.p]).trim(), x=String(r[C.d]).trim().match(/^(\d{4})(\d\d)(\d\d)$/), q=Number(r[C.q]), cap=Number(r[C.cap]);
+  if(!x)throw p+' の納入指示日が読めません（'+r[C.d]+'）';
+  if(String(r[C.q]).trim()===''||!(q>=0)||!(cap>0))throw p+' の納入指示数か収容数が数字ではありません';
+  const d=x[1]+'-'+x[2]+'-'+x[3], o=S.ord[d]||(S.ord[d]={});
+  (o[p]||(o[p]={}))[String(r[C.no]).trim()+'_'+String(r[C.id]).trim()]=[ceil(q/cap),cap];
+ }
+ const lim=add(TODAY,-100);for(const d in S.ord)if(d<lim)delete S.ord[d];
+}
 function parseCSV(buf,name){
  let t;try{t=new TextDecoder('utf-8',{fatal:true}).decode(buf)}catch(e){t=new TextDecoder('shift_jis').decode(buf)}
  const rows=XLSX.read(t,{type:'string',raw:true});
  const a=XLSX.utils.sheet_to_json(rows.Sheets[rows.SheetNames[0]],{header:1,defval:'',raw:true});
  const h=a[0].map(v=>String(v).trim());
+ if(h.includes('納入指示日'))return parseOrder(a,h);
  const c=n=>{const i=h.indexOf(n);if(i<0)throw '内示CSVに列「'+n+'」がありません';return i};
  const C={y:c('年'),m:c('月'),pl:c('納入場所'),is:c('発行日'),p:c('社内品番'),q:c('所要量'),dq:c('日当り所要量'),cap:c('収容数'),d1:c('日別01')};
  const got=a.slice(1).filter(r=>String(r[C.pl]).trim()===PLACE&&String(r[C.p]).trim());
@@ -264,6 +280,11 @@ function dates(){
 // その朝に集荷する出荷日（翌稼働日まで。間の休みの分も含む）
 function pickDays(d){const a=[];do{d=add(d,1);a.push(d)}while(isHol(d));return a}
 function naijiBox(it,d){const n=S.naiji[d.slice(0,7)];if(!n)return null;const x=n.items[it.p];if(!x)return null;const q=x.daily[pd(d).getDate()-1];return q?ceil(q/(it.cap||x.cap)):0}
+// 受注の箱数。受注を取り込んだ日に品番がなければ0（いちばん後の日は、発行の途中かもしれないので空欄のまま）
+const ordLast=()=>Object.keys(S.ord).sort().pop();
+function ordBox(p,d){const o=S.ord[d];if(!o)return undefined;if(o[p])return Object.values(o[p]).reduce((s,x)=>s+x[0],0);return d===ordLast()?undefined:0}
+// 出荷：手で入れた数 ＞ 受注実績
+const shipOf=(p,d)=>S.man[p]?.ship[d]??ordBox(p,d);
 function calc(it,cols){
  const man=M(it.p), nyu={}, mat={};
  for(const[f,v]of Object.entries(man.furi)){const a=arrive(it,f,'lt');nyu[a]=(nyu[a]||0)+v;
@@ -276,7 +297,7 @@ function calc(it,cols){
  // st・fc は「朝の集荷後」の在庫。その日の入荷は翌稼働日の集荷から使える
  for(;d<=end;d=add(d,1)){
   const inn=nyu[d]||0, adj=man.adj[d]||0;let out=0,outQ=0;
-  if(!isHol(d))for(const x of pickDays(d)){out+=man.ship[x]||0;outQ+=man.ship[x]??(naijiBox(it,x)||0)}
+  if(!isHol(d))for(const x of pickDays(d)){const z=shipOf(it.p,x);out+=z||0;outQ+=z??(naijiBox(it,x)||0)}
   if(s!==null){s+=adj-out;q+=adj-outQ}
   const v=counted(it.p,d,'stock');if(v!==undefined){if(s!==null&&v!==s)diff[d]=v-s;s=q=v}
   if(s!==null){st[d]=s;fc[d]=q;s+=inn;q+=inn}
@@ -292,11 +313,13 @@ const locHtml=v=>{const[a,...b]=v.trim().split(/[\s\u3000]+/);return esc(a)+(b.l
 function render(){
  $('hlist').innerHTML=S.ranges.map((g,i)=>`<button data-i="${i}" title="削除">${g.from.slice(5).replace('-','/')}～${g.to.slice(5).replace('-','/')} ✕</button>`).join('');
  const rw=refWeek(), tbl=$('tbl');
- $('info').innerHTML=rw?'基準在庫：'+Object.keys(S.weeks).sort().map(k=>esc(S.weeks[k].label)).join('、')+'　／　内示：'+(Object.keys(S.naiji).sort().map(k=>k+'（発行 '+esc(S.naiji[k].issued)+'）').join('、')||'なし'):'まだデータがありません';
+ $('info').innerHTML=rw?'基準在庫：'+Object.keys(S.weeks).sort().map(k=>esc(S.weeks[k].label)).join('、')+'　／　内示：'+(Object.keys(S.naiji).sort().map(k=>k+'（発行 '+esc(S.naiji[k].issued)+'）').join('、')||'なし'):'基準在庫：なし（Excelの管理シートを入れると表が出ます）';
+ const od=Object.keys(S.ord).sort(), md=d=>d.slice(5).replace('-','/');
+ if(od.length)$('info').innerHTML+='　／　受注実績：'+md(od[0])+'～'+md(od[od.length-1])+' 出荷分';
  const al=[];const push=(lv,msg,p,d)=>al.push({lv,msg,p,d});
  fileErrs.forEach(m=>push('NG','取り込めませんでした → '+m));
  if(saveErr)push('NG','この端末に自動保存できていません。「保存データを書き出す」で残してください');
- if(!rw){tbl.innerHTML='';drawAndon(al);return}
+ if(!rw){if(od.length)push('注意','受注実績は取り込みました。基準在庫のExcel（管理シート）を入れると、表に出ます');tbl.innerHTML='';drawAndon(al);return}
  const cols=dates(), nk=TODAY.slice(0,7), nj=S.naiji[nk]||S.naiji[Object.keys(S.naiji).sort().pop()];
  if(!weekOf(TODAY)&&!isHol(TODAY))push('注意','今日の週の基準在庫Excelがありません（色分けは負の数だけになります）');
  if(!S.naiji[nk])push('NG','今月（'+nk+'）の内示CSVがありません');
@@ -310,6 +333,8 @@ function render(){
   if(S.naiji[nk]&&!S.naiji[nk].items[it.p])push('NG',it.se+' '+it.p+'：今月の内示に品番がありません',it.p);
   if(!it.cap)push('NG',it.se+' '+it.p+'：収容数が空欄です',it.p);
   if(n&&it.cap&&n.cap!==it.cap)push('注意',`${it.se} ${it.p}：収容数がちがいます（Excel ${it.cap}／内示 ${n.cap}）`,it.p);
+  const oc=od.map(d=>S.ord[d][it.p]).filter(Boolean).flatMap(o=>Object.values(o)).map(x=>x[1]).find(c=>c!==it.cap);
+  if(it.cap&&oc)push('注意',`${it.se} ${it.p}：収容数がちがいます（Excel ${it.cap}／受注実績 ${oc}）。出荷の箱数は受注実績の収容数で計算しています`,it.p);
   if(!Object.keys(r.st).length)noStock.push(it.se);
   const L=ltNow(it);
   if(L.slt>L.lt)push('注意',`${it.se} ${it.p}：素材LT（${L.slt}）が合計LT（${L.lt}）より長いです`,it.p);
@@ -330,6 +355,7 @@ function render(){
     else if(cls==='zk'){const s=r.st[d];c+=' e';if(counted(it.p,d,'stock')!==undefined)c+=' lock';
      if(s!==undefined){const q=r.fc[d];v=s+(d>=TODAY&&q!==s?`<span class="sm">見${q}</span>`:'');const k=judge(d>=TODAY?q:s,d);if(k&&!isHol(d))c+=' '+k}}
     else{c+=' e';const x=f==='mz'?counted(it.p,d,'mz'):man[f][d];v=x??'';if(x!==undefined)c+=' lock';
+     if(f==='ship'){const q=ordBox(it.p,d);if(x===undefined)v=q??'';else if(q!==undefined&&q!==x)v=x+`<span class="sm">受${q}</span>`}
      if(f==='adj'&&r.diff[d]){v=(x??'')+`<span class="sm">差${r.diff[d]>0?'+':''}${r.diff[d]}</span>`}}
     h+=`<td class="${c}"${f?` data-f="${f}" data-d="${d}"`:''}>${v}</td>`;
    }
@@ -339,6 +365,8 @@ function render(){
  if(noStock.length)push('参考',`在庫が未入力の品番 ${noStock.length}点（繰越在庫か、数えた在庫を入れると計算が始まります）`);
  if(nj){const have=new Set(rw.items.map(i=>i.p));const ex=Object.keys(nj.items).filter(p=>!have.has(p)&&nj.items[p].month>0);
   if(ex.length)push('参考',`表にない内示品番（ロケーションなし）${ex.length}点：`+ex.map(p=>p+'('+nj.items[p].month+'個)').join('、'))}
+ {const have=new Set(rw.items.map(i=>i.p)), ex=[...new Set(od.flatMap(d=>Object.keys(S.ord[d])))].filter(p=>!have.has(p));
+  if(ex.length)push('参考',`表にない受注品番 ${ex.length}点：`+ex.join('、'))}
  const nx=cols[cols.length-1].slice(0,7);if(!S.naiji[nx])push('参考',nx+' の日別内示はまだありません。翌月の休みは土日（と1/1～1/3）にしています。ちがう日は見出しをクリックして直してください');
  tbl.innerHTML=h+'</tbody>';drawAndon(al)}
 const hm=()=>{const n=new Date();return n.getHours()*60+n.getMinutes()};
@@ -372,7 +400,7 @@ function setLT(p,k,v){const it=item(p),now=ltNow(it),nv=v===undefined?it[k]:v;if
  const h=(S.lth[p]||[]).filter(c=>c.from!==TODAY);h.push({from:TODAY,slt:now.slt,lt:now.lt,[k]:nv});S.lth[p]=h;save();cur=null;ed.style.display='none';redraw()}
 function open(td){const f=td.dataset.f;if(f==='mz'||f==='stock'){openInput(f,td.parentNode.dataset.p,td.dataset.d);return}
  if(!isPC())return;cur={p:td.parentNode.dataset.p,f,d:td.dataset.d};const m=M(cur.p);
- const v=cur.f==='carry'?m.carry:cur.f==='slt'||cur.f==='lt'?ltNow(item(cur.p))[cur.f]:m[cur.f][cur.d];const b=td.getBoundingClientRect();
+ const v=cur.f==='carry'?m.carry:cur.f==='slt'||cur.f==='lt'?ltNow(item(cur.p))[cur.f]:cur.f==='ship'?shipOf(cur.p,cur.d):m[cur.f][cur.d];const b=td.getBoundingClientRect();
  ed.style.cssText=`display:block;left:${b.left+scrollX}px;top:${b.top+scrollY}px;width:${b.width}px;height:${b.height}px`;ed.value=v??'';ed.style.background='#fff';ed.focus();ed.select()}
 function commit(){if(!cur)return true;
  const t=ed.value.trim().replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-65248)).replace(/[－ー−]/g,'-');
@@ -381,7 +409,7 @@ function commit(){if(!cur)return true;
  if(isLT){setLT(cur.p,cur.f,t===''?undefined:+t);cur=null;ed.style.display='none';return true}
  const m=M(cur.p), o=cur.f==='carry'?m:m[cur.f], k=cur.f==='carry'?'carry':cur.d;
  const nv=t===''?undefined:+t;
- if(o[k]!==nv){
+ if(o[k]!==nv&&!(cur.f==='ship'&&o[k]===undefined&&nv===ordBox(cur.p,cur.d))){
   snap();if(nv===undefined)delete o[k];else o[k]=nv;save();cur=null;ed.style.display='none';const x=scrollX,y=scrollY;render();scrollTo(x,y)}
  cur=null;ed.style.display='none';return true}
 function cell(c){return !c.d?document.querySelector(`tr[data-p="${c.p}"] td[data-f="${c.f}"]`):document.querySelector(`tr[data-p="${c.p}"] td[data-f="${c.f}"][data-d="${c.d}"]`)}
@@ -497,7 +525,7 @@ async function sync(force){
  if(SY.conflict&&!force){paintSync();return}
  SY.busy=true;const seq=CFG.seq, send=Object.keys(CN.pend).map(id=>({...CN.all[id]}));
  const req={key:CFG.key,base:CFG.base,counts:send};
- if(dirty()||force){req.master={weeks:S.weeks,naiji:S.naiji,man:S.man,hol:S.hol,lth:S.lth,ranges:S.ranges};if(force)req.force=true}
+ if(dirty()||force){req.master={weeks:S.weeks,naiji:S.naiji,man:S.man,hol:S.hol,lth:S.lth,ranges:S.ranges,ord:S.ord};if(force)req.force=true}
  try{
   const r=await(await fetch(CFG.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(req)})).json();
   if(!r.ok)throw new Error(r.err||'GASのエラー');
