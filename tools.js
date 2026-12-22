@@ -9,7 +9,7 @@
      「新しい版があります」と表示されます
    ========================================================= */
 
-var SITE_VER = '2026-12-22';
+var SITE_VER = '2026-12-22b';
 
 /* GitHub Pages の場所（各ツールのリポジトリはここの下にある） */
 var BASE = 'https://overbridge038-lnk.github.io/';
@@ -92,7 +92,7 @@ var AREAS = [
 
   { id: 'store', icon: '🗄️', name: 'ストア',
     names: { id: 'Gudang', tl: 'Store', en: 'Store' },
-    x: 670, y: 210, w: 150, h: 130, tools: ['zaiko-count', 'sango'] },
+    x: 670, y: 210, w: 150, h: 130, tools: ['zaiko-count', 'sango', 'fts-hirota-zaiko'] },
 
   { id: 'kojo', icon: '🏭', name: '工場レイアウト',
     names: { id: 'Tata Letak Pabrik', tl: 'Layout ng Pabrika', en: 'Factory Layout' },
@@ -194,6 +194,12 @@ var TOOLS = [
   { id: 'sango', icon: '🏭', name: '三五在庫管理',
     desc: '在庫管理表・内示PDF・受注CSVから在庫と素材発注を算出（ドライブで2台のPCが同じデータ）',
     file: BASE + 'sango-zaiko/', ver: '2026-11-26.8' },
+
+  /* FTS広田 在庫管理（2026-12-22・ストア） */
+  { id: 'fts-hirota-zaiko', icon: '🏷️', name: 'FTS広田 在庫管理',
+    desc: 'FTS広田（協豊製作所）の在庫を入力・閲覧',
+    names: { id: 'Stok FTS Hirota', tl: 'Stock ng FTS Hirota', en: 'FTS Hirota Stock' },
+    file: 'tools/fts-hirota-zaiko.html', ver: '2026-12-22f' },
 
   { id: 'furidashi', icon: '🧾', name: '購入かんばん振出しチェック',
     desc: '振出し表と読取データを照合',
