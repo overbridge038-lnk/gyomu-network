@@ -23,11 +23,11 @@ th,td{border-right:1px solid #bbb;border-bottom:1px solid #ccc;padding:1px 4px;w
 thead th{position:sticky;top:0;z-index:3;background:#dde5ef;text-align:center;height:40px;line-height:1.2}
 .s{position:sticky;z-index:2}
 thead th.s{z-index:5}
-.c1{left:0;min-width:112px;max-width:112px}
-.c2{left:112px;min-width:148px;max-width:148px}
-.c3,.c4{min-width:56px;max-width:56px;vertical-align:middle}.c3{left:260px}.c4{left:316px}td.c3,td.c4{font-size:18px;font-weight:bold}td.ov{background:#ffe566!important;text-decoration:underline}
+.c1{left:0;min-width:132px;max-width:132px}
+.c2{left:132px;min-width:148px;max-width:148px}
+.c3,.c4{min-width:56px;max-width:56px;vertical-align:middle}.c3{left:280px}.c4{left:336px}td.c3,td.c4{font-size:18px;font-weight:bold}td.ov{background:#ffe566!important;text-decoration:underline}
 .ck small{font-size:10px;font-weight:normal}td.pick{box-shadow:inset 0 0 0 2px #2a9d3a}
-.ck{left:372px;min-width:118px;max-width:118px;text-align:left}
+.ck{left:392px;min-width:118px;max-width:118px;text-align:left}
 .c2,.c1{text-align:center;vertical-align:middle;font-weight:bold}
 tbody td.c1,tbody td.c2{padding:0 2px}
 .bn{font-size:62px;line-height:1.8;letter-spacing:-2px}.bn+.bn{border-top:2px solid #999;color:#7a3e00}
@@ -86,7 +86,7 @@ body.count #hand,body.count #drop,body.count #undo,body.count #redo,body.count #
 .set label{display:block}
 </style></head><body>
 <div id="top">
- <h1>FTS広田 在庫管理ツール</h1><span class="ver">ver 2026-12-22g</span>
+ <h1>FTS広田 在庫管理ツール</h1><span class="ver">ver 2026-12-22h</span>
  <div id="bar"><button id="bIn" class="big">📝 在庫入力</button><button id="bSet">⚙ 共有の設定</button><span id="syncSt"></span></div>
  <div id="conf"></div>
  <div id="drop">📂 <b>基準在庫のExcel（管理シート）</b>と<b>内示CSV</b>・<b>受注実績CSV</b>を、この画面にドロップしてください（何枚でも一度にOK）
@@ -368,7 +368,13 @@ function render(){
  {const have=new Set(rw.items.map(i=>i.p)), ex=[...new Set(od.flatMap(d=>Object.keys(S.ord[d])))].filter(p=>!have.has(p));
   if(ex.length)push('参考',`表にない受注品番 ${ex.length}点：`+ex.join('、'))}
  const nx=cols[cols.length-1].slice(0,7);if(!S.naiji[nx])push('参考',nx+' の日別内示はまだありません。翌月の休みは土日（と1/1～1/3）にしています。ちがう日は見出しをクリックして直してください');
- tbl.innerHTML=h+'</tbody>';drawAndon(al)}
+ tbl.innerHTML=h+'</tbody>';fitBig();drawAndon(al)}
+// 背番・ロケーションの大きな文字が枠からはみ出すときは、枠に入る大きさまで縮める（端末の文字の幅は機種でちがうため）
+function fitBig(){const g=document.createRange();
+ [...document.querySelectorAll('#tbl .bn,#tbl .lc,#tbl .lc small')].map(e=>{
+  const n=[...e.childNodes].find(x=>x.nodeType===3);if(!n)return null;g.selectNodeContents(n);
+  const w=g.getBoundingClientRect().width, max=e.clientWidth-4;return w>max?[e,Math.floor(parseFloat(getComputedStyle(e).fontSize)*max/w)]:null
+ }).filter(Boolean).forEach(([e,s])=>{e.style.fontSize=s+'px'})}
 const hm=()=>{const n=new Date();return n.getHours()*60+n.getMinutes()};
 function timeAndon(rw,push){if(isHol(TODAY)||hm()<540)return;
  for(const[k,name,col]of[['mz','素材','so'],['stock','完成品','se']]){
@@ -388,7 +394,7 @@ function andonItem(it,r,push){
 function drawAndon(al){const o={NG:0,注意:1,参考:2};al.sort((a,b)=>o[a.lv]-o[b.lv]);
  $('cnt').textContent=`NG ${al.filter(a=>a.lv==='NG').length}件／注意 ${al.filter(a=>a.lv==='注意').length}件`;
  $('andon').innerHTML=al.map(a=>`<div class="al ${a.lv}" data-p="${esc(a.p||'')}" data-d="${a.d||''}"><b>${a.lv}</b>${esc(a.msg)}</div>`).join('')||'<div class="al">異常はありません</div>'}
-function scrollToDate(d){const th=document.querySelector(`th[data-h="${d}"]`);if(!th)return;scrollTo({left:th.offsetLeft-502,top:scrollY})}
+function scrollToDate(d){const th=document.querySelector(`th[data-h="${d}"]`);if(!th)return;scrollTo({left:th.offsetLeft-522,top:scrollY})}
 $('andon').onclick=e=>{const a=e.target.closest('.al');if(!a||!a.dataset.p)return;const tr=document.querySelector(`tr.first[data-p="${a.dataset.p}"]`);if(tr){scrollTo({top:tr.offsetTop+$('tbl').offsetTop-50,left:scrollX});if(a.dataset.d)scrollToDate(a.dataset.d)}};
 
 /* ---------- 手入力 ---------- */
