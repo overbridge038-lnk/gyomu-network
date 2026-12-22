@@ -101,7 +101,7 @@ body.count #fSave,body.count #hand,body.count #drop,body.count #undo,body.count 
 .set label{display:block}
 </style></head><body>
 <div id="top">
- <h1>FTS広田 在庫管理ツール</h1><span class="ver">ver 2026-12-23</span>
+ <h1>FTS広田 在庫管理ツール</h1><span class="ver">ver 2026-12-23b</span>
  <div id="bar"><button id="bIn" class="big">📝 在庫入力</button><button id="fSave" class="fb" style="background:#1d4ed8;color:#fff">💾 振出しを保存（確定＋Excel）</button><button id="fPrt" class="fb">🖨 振出し表を印刷（A4横1枚）</button><button id="bSet">⚙ 共有の設定</button><span id="syncSt"></span></div>
  <div id="conf"></div>
  <div id="drop">📂 <b>基準在庫のExcel（管理シート）</b>と<b>内示CSV</b>・<b>受注実績CSV</b>を、この画面にドロップしてください（何枚でも一度にOK）
@@ -549,10 +549,10 @@ function touched(){if(CFG.url&&CFG.role==='pc'){CFG.seq++;jsave(GKEY,CFG);syncSo
 function putEntry(e){CN.all[e.id]=e;CN.pend[e.id]=1;jsave(CKEY,CN);syncSoon()}
 
 const T={
-ja:{title:'在庫入力',back:'戻る',stock:'完成品在庫',mz:'素材在庫',search:'背番・品番（スキャン可）',add:'足す',box:'箱',del:'取消',next:'次へ ▶',none:'まだ入力がありません',nodata:'基準データがありません。現場PCで取り込んでから、共有してください。',early:'8～9時の集荷が終わった後の数ですか？',late:'16時を過ぎています。ストア入れの前に数えた数ですか？',big:'999箱より多い数は入れられません',done:'入力済'},
-id:{title:'Input stok',back:'Kembali',stock:'Stok barang jadi',mz:'Stok material',search:'No. punggung / part (bisa scan)',add:'Tambah',box:'box',del:'Hapus',next:'Berikut ▶',none:'Belum ada input',nodata:'Data dasar belum ada. Muat di PC lapangan lalu bagikan.',early:'Apakah ini jumlah SETELAH pengambilan jam 8-9?',late:'Sudah lewat jam 16. Apakah dihitung SEBELUM barang masuk store?',big:'Tidak bisa lebih dari 999 box',done:'Sudah'},
-tl:{title:'Ilagay ang stock',back:'Bumalik',stock:'Stock ng tapos na produkto',mz:'Stock ng materyales',search:'Seban / part no. (puwede i-scan)',add:'Idagdag',box:'kahon',del:'Burahin',next:'Susunod ▶',none:'Wala pang nailagay',nodata:'Wala pang batayang datos. I-load muna sa PC at i-share.',early:'Bilang ba ito PAGKATAPOS ng pagkuha ng 8-9?',late:'Lampas na ng 16:00. Nabilang ba BAGO ipasok sa store?',big:'Hindi puwedeng higit sa 999 kahon',done:'Tapos na'},
-en:{title:'Stock input',back:'Back',stock:'Finished goods',mz:'Material',search:'Back no. / part no. (scan OK)',add:'Add',box:'box',del:'Delete',next:'Next ▶',none:'No entry yet',nodata:'No base data yet. Load it on the site PC and share.',early:'Is this the count AFTER the 8-9 picking?',late:'It is after 16:00. Was it counted BEFORE store-in?',big:'More than 999 boxes is not allowed',done:'Counted'}};
+ja:{title:'在庫入力',back:'戻る',stock:'完成品在庫',mz:'素材在庫',search:'背番・品番（スキャン可）',add:'足す',box:'箱',del:'取消',next:'次へ ▶',none:'まだ入力がありません',nodata:'基準データがありません。現場PCで取り込んでから、共有してください。',late:'16時を過ぎています。ストア入れの前に数えた数ですか？',big:'999箱より多い数は入れられません',done:'入力済'},
+id:{title:'Input stok',back:'Kembali',stock:'Stok barang jadi',mz:'Stok material',search:'No. punggung / part (bisa scan)',add:'Tambah',box:'box',del:'Hapus',next:'Berikut ▶',none:'Belum ada input',nodata:'Data dasar belum ada. Muat di PC lapangan lalu bagikan.',late:'Sudah lewat jam 16. Apakah dihitung SEBELUM barang masuk store?',big:'Tidak bisa lebih dari 999 box',done:'Sudah'},
+tl:{title:'Ilagay ang stock',back:'Bumalik',stock:'Stock ng tapos na produkto',mz:'Stock ng materyales',search:'Seban / part no. (puwede i-scan)',add:'Idagdag',box:'kahon',del:'Burahin',next:'Susunod ▶',none:'Wala pang nailagay',nodata:'Wala pang batayang datos. I-load muna sa PC at i-share.',late:'Lampas na ng 16:00. Nabilang ba BAGO ipasok sa store?',big:'Hindi puwedeng higit sa 999 kahon',done:'Tapos na'},
+en:{title:'Stock input',back:'Back',stock:'Finished goods',mz:'Material',search:'Back no. / part no. (scan OK)',add:'Add',box:'box',del:'Delete',next:'Next ▶',none:'No entry yet',nodata:'No base data yet. Load it on the site PC and share.',late:'It is after 16:00. Was it counted BEFORE store-in?',big:'More than 999 boxes is not allowed',done:'Counted'}};
 const L=k=>(T[CFG.lang]||T.ja)[k];
 let IN={k:'stock',p:null,num:'',ok:false};
 const items=()=>{const w=refWeek();return w?w.items:[]};
@@ -582,7 +582,7 @@ function key(n){const d=$('iDate').value||TODAY, all=items(), i=all.findIndex(x=
   IN.p=all[i+1]?all[i+1].p:null;IN.ok=false}
  else if(n==='C')IN.num='';else if(n==='←')IN.num=IN.num.slice(0,-1);
  else if(n==='ADD'){if(IN.num==='')return;const v=+IN.num;if(v>999){alert(L('big'));return}
-  if(d===TODAY&&!IN.ok){const msg=hm()>=960?L('late'):IN.k==='stock'&&hm()<540?L('early'):'';if(msg){if(!confirm(msg))return;IN.ok=true}}
+  if(d===TODAY&&!IN.ok){const msg=hm()>=960?L('late'):'';if(msg){if(!confirm(msg))return;IN.ok=true}}
   const m=S.man[IN.p];if(m&&m[IN.k])delete m[IN.k][d];
   IN.num='';putEntry({id:Date.now().toString(36)+Math.random().toString(36).slice(2,8),d,p:IN.p,k:IN.k,box:v,by:CFG.name,t:Date.now()});redraw()}
  else if(IN.num.length<4)IN.num=(IN.num==='0'?'':IN.num)+n;
