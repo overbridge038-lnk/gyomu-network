@@ -57,6 +57,11 @@ td.today{box-shadow:inset 2px 0 #fb8500,inset -2px 0 #fb8500}
 tr.nj td{background:#eee;color:#555;font-style:italic}
 tr.sk td{color:#0645ad;font-weight:bold}
 tr.fr td{background:#fff7b0}
+tr.lo td{background:#e8f5ff;font-weight:bold}tr.lo td.hit{color:#fff;background:#1565c0}tr.lo td.now{border:2px solid #1d4ed8}
+#lots{display:flex;flex-wrap:wrap;gap:10px;margin:8px 0}.lot{border:3px solid #1d4ed8;border-radius:10px;padding:8px 14px;background:#f3f9ff;display:flex;align-items:center;gap:16px;font-size:16px}
+.lot .no{font-size:44px;font-weight:bold;line-height:1;text-align:center}.lot .no small{display:block;font-size:14px;font-weight:normal;margin-top:4px}
+.lot .bx{display:flex;gap:5px}.lot .bx i{width:34px;height:34px;border:3px solid #1565c0;border-radius:5px;background:#fff}.lot .bx i.on{background:#1565c0}
+.lot .go{font-size:24px;font-weight:bold}
 tr.mi td{background:#eee;color:#555;font-style:italic}
 tr.ad td{color:#c00}
 tr.kj td{color:#666;font-size:12px}
@@ -101,7 +106,7 @@ body.count #fSave,body.count #hand,body.count #drop,body.count #undo,body.count 
 .set label{display:block}
 </style></head><body>
 <div id="top">
- <h1>FTS広田 在庫管理ツール</h1><span class="ver">ver 2026-12-23b</span>
+ <h1>FTS広田 在庫管理ツール</h1><span class="ver">ver 2026-12-23c</span>
  <div id="bar"><button id="bIn" class="big">📝 在庫入力</button><button id="fSave" class="fb" style="background:#1d4ed8;color:#fff">💾 振出しを保存（確定＋Excel）</button><button id="fPrt" class="fb">🖨 振出し表を印刷（A4横1枚）</button><button id="bSet">⚙ 共有の設定</button><span id="syncSt"></span></div>
  <div id="conf"></div>
  <div id="drop">📂 <b>基準在庫のExcel（管理シート）</b>と<b>内示CSV</b>・<b>受注実績CSV</b>を、この画面にドロップしてください（何枚でも一度にOK）
@@ -115,7 +120,8 @@ body.count #fSave,body.count #hand,body.count #drop,body.count #undo,body.count 
  <div class="lg" style="margin:4px 0;font-size:15px"><b>1日の流れ</b>：8:00～9:00 完成品の集荷（翌稼働日の出荷分）→ 9:00～10:00 素材と完成品を数える → 16:00～翌朝 素材と完成品のストア入れ</div>
  <div class="lg" style="margin:4px 0">長期連休（飛ばす日）：<input type="date" id="hf"> ～ <input type="date" id="ht"><button id="hadd">追加</button><span id="hlist"></span></div>
  <div class="lg">単位：<b>箱</b>　在庫の色：<span style="background:#ff9b9b">赤＝1日分を切る</span><span style="background:#ffe566">黄＝基準在庫を切る</span><span style="background:#a9d0ff">青＝基準の2倍より多い</span><span>「見」＝出荷が空欄の分は内示で引き、自動の振出しも入れた見込み（今日以降の色は見込みで判定）</span><span style="border:2px solid #2a9d3a">緑枠＝今朝(8～9時)集荷する分</span></div>
- <div class="lg" id="hand">出荷：受注実績CSVの数が自動で入ります。手で入れた数があれば、そちらを使います（空にすると受注実績に戻る）。<br>振出し：その日の出荷＋在庫の過不足（基準との差を5日に分ける）で自動計算し、日あたり数の±20%でカットします。<b style="border:3px solid #1d4ed8;padding:0 6px">青い枠</b>＝今振り出す数＝翌稼働日の分（白＝未確定／緑＝確定）。手で入れた数があれば、そちらを使います。<br>手入力：素材LT・合計LT・出荷・振出し・素材在庫・不良調整・在庫・繰越のマスをクリック → 数を入れて Enter（消すときは空にして Enter）。日付の見出しをクリックで休み⇔稼働を切替。</div>
+ <div class="lg" id="hand">出荷：受注実績CSVの数が自動で入ります。手で入れた数があれば、そちらを使います（空にすると受注実績に戻る）。<br>振出し：その日の出荷＋在庫の過不足（基準との差を5日に分ける）で自動計算し、日あたり数の±20%でカットします（ロットアップの背番は、出荷した箱をためて、素材1箱分たまるごとに素材1箱。マスの数は素材の箱数）。<b style="border:3px solid #1d4ed8;padding:0 6px;display:inline-block">青い枠</b>＝今振り出す数＝翌稼働日の分（白＝未確定／緑＝確定）。手で入れた数があれば、そちらを使います。<br>手入力：素材LT・合計LT・出荷・振出し・素材在庫・不良調整・在庫・繰越のマスをクリック → 数を入れて Enter（消すときは空にして Enter）。日付の見出しをクリックで休み⇔稼働を切替。</div>
+ <div id="lots"></div>
  <h3 style="margin:6px 0">あんどん <span id="cnt"></span></h3>
  <div id="andon"></div>
 </div>
@@ -280,7 +286,7 @@ function isHol(d){if(d in S.hol)return S.hol[d];
  if(x.getMonth()===0&&x.getDate()<=3)return true;
  return x.getDay()%6===0}
 function addWork(d,n){while(n>0){d=add(d,1);if(!isHol(d))n--}return d}
-const M=p=>{const m=S.man[p]||(S.man[p]={ship:{},furi:{},adj:{},stock:{}});if(!m.mz)m.mz={};return m};
+const M=p=>{const m=S.man[p]||(S.man[p]={ship:{},furi:{},adj:{},stock:{}});for(const k of['mz','lot','lrem'])if(!m[k])m[k]={};return m};
 function ltNow(it){const h=S.lth[it.p];return h&&h.length?h[h.length-1]:{slt:it.slt,lt:it.lt}}
 // LT変更は「変更した日にまだ入荷していない分」だけに効かせる
 function arrive(it,f,key){let n=it[key], a=addWork(f,n);
@@ -328,14 +334,53 @@ function autoFuri(it,cols,man,nyu,start){
   out[f]=v;plus+=v;if(v!==raw)cut[f]=raw;
  }
  return {out,cut}}
+/* ---------- ロットアップ（素材1箱で完成品が何箱もできる背番） ----------
+   出荷した完成品の箱をためて、LOT 箱たまるごとに素材1箱を振り出す。残りは次の日へ持ち越す。
+   man.furi[日付] は素材の箱数。man.lot[日付]＝そのときの自動の数（この印がない日は、前の版で入れた完成品の箱数）。
+   手で変えた数はその日だけ（残りは自動の数で計算）。man.lrem[日付]＝手で直した残り。
+   確定したあとに出荷の数が変わったときは、その差も残りに入る */
+const LOT={'101':2,'5':2};
+const lotOf=it=>LOT[String(it.se).trim().replace(/^0+/,'')]||1;
+let LOTS={};
+function lotFuri(it,cols,man){
+ const n=lotOf(it), out={}, st={}, last=cols[cols.length-1], f0=isHol(TODAY)?addWork(TODAY,1):TODAY;
+ let rem=0, f=[f0,...Object.keys(man.lot).filter(d=>man.furi[d]!==undefined),...Object.keys(man.lrem)].sort()[0];
+ for(;f<=last;f=add(f,1)){
+  const fixed=man.furi[f]!==undefined, mine=fixed&&man.lot[f]!==undefined, q=need(it,f), before=rem;
+  if(isHol(f)&&!fixed){rem+=q||0;continue}
+  const total=rem+(q||0), k=Math.max(0,Math.floor(total/n)), old=fixed&&!mine;
+  if(q===undefined&&!fixed&&man.lrem[f]===undefined)continue;
+  if(!old)rem=total-(mine?man.lot[f]:f<f0?0:k)*n;
+  if(!fixed&&f>=f0&&q!==undefined)out[f]=k;
+  if(man.lrem[f]!==undefined)rem=man.lrem[f];
+  st[f]={before,q,total,k,rem,old};
+ }
+ LOTS[it.p]=st;return {out,cut:{}}}
+// 振出し数を入れる。ロットアップの背番は「素材の箱数」の印（そのときの自動の数）もいっしょに残す
+function setFuri(p,d,v){const m=M(p), it=item(p), n=it?lotOf(it):1;
+ if(v===undefined){delete m.furi[d];delete m.lot[d];return}
+ if(n>1&&m.lot[d]===undefined)m.lot[d]=LOTS[p]?.[d]?.k??Math.floor((need(it,d)||0)/n);
+ m.furi[d]=v}
+const lotOld=(it,d)=>lotOf(it)>1&&S.man[it.p]?.furi[d]!==undefined&&S.man[it.p].lot?.[d]===undefined;
+function drawLots(rw,fd){
+ const md=fd.slice(5).replace('-','/');
+ $('lots').innerHTML=rw.items.filter(it=>lotOf(it)>1).map(it=>{
+  const n=lotOf(it), s=LOTS[it.p]?.[fd], q=furiOf(it.p,fd), fix=S.man[it.p]?.furi[fd]!==undefined;let a,b='';
+  if(!s)a=`${md} 分：出荷の数がまだありません`;
+  else{
+   const r=s.rem;
+   a=s.old?`${md} 分：<span class="go">完成品 ${q}箱分で確定済み</span><br>たまる計算は、次の振出し分から始めます`
+    :`${md} 分：前日までの残り ${s.before}箱 ＋ 出荷 ${s.q??0}箱 ＝ ${s.total}箱<br><span class="go">→ 素材 ${q??0}箱を振出し${q!==undefined&&q!==s.k?`（自動は ${s.k}箱）`:''}</span>　${fix?'確定':'未確定'}`;
+   b=`<div><div class="bx">${Array.from({length:n},(_,i)=>`<i${i<r?' class="on"':''}></i>`).join('')}</div>残り <b>${r}/${n}箱</b>${S.man[it.p]?.lrem?.[fd]!==undefined?'（手で直した数）':''}<br>${r<0?`先に ${-r}箱分 振出し済み`:r>=n?'次の振出しに入ります':`あと ${n-r}箱で素材1箱`}</div>`}
+  return `<div class="lot"><div class="no">${esc(it.se)}<small>ロットアップ<br>素材1箱＝完成品${n}箱</small></div><div>${a}</div>${b}</div>`}).join('')}
 function calc(it,cols){
- const man=M(it.p), nyu={}, mat={}, an={};
+ const man=M(it.p), nyu={}, mat={}, an={}, n=lotOf(it);
  const put=(o,f,v,k)=>{const a=arrive(it,f,k);if(a)o[a]=(o[a]||0)+v};
- for(const[f,v]of Object.entries(man.furi)){put(nyu,f,v,'lt');put(mat,f,v,'slt')}
+ for(const[f,v]of Object.entries(man.furi)){const old=n>1&&man.lot[f]===undefined;put(nyu,f,old?v:v*n,'lt');put(mat,f,old?ceil(v/n):v,'slt')}
  let d=cols[0];for(const o of [man.ship,man.furi,man.adj,man.stock])for(const k in o)if(k<d)d=k;
  for(const e of Object.values(CN.all))if(e.p===it.p&&!e.del&&e.d<d)d=e.d;
- const auto=autoFuri(it,cols,man,nyu,d);
- for(const[f,v]of Object.entries(auto.out)){put(an,f,v,'lt');put(mat,f,v,'slt')}
+ const auto=n>1?lotFuri(it,cols,man):autoFuri(it,cols,man,nyu,d);
+ for(const[f,v]of Object.entries(auto.out)){put(an,f,v*n,'lt');put(mat,f,v,'slt')}
  const end=cols[cols.length-1];
  let s=man.carry??null, q=s;const st={}, fc={}, diff={};
  // 1日の流れ：朝8:00～9:00 翌稼働日の出荷分を集荷 → 9:00～10:00 数える → 16:00～翌朝 素材と完成品をストア入れ
@@ -365,7 +410,7 @@ function render(){
  const al=[];const push=(lv,msg,p,d)=>al.push({lv,msg,p,d});
  fileErrs.forEach(m=>push('NG','取り込めませんでした → '+m));
  if(saveErr)push('NG','この端末に自動保存できていません。「保存データを書き出す」で残してください');
- if(!rw){if(od.length)push('注意','受注実績は取り込みました。基準在庫のExcel（管理シート）を入れると、表に出ます');tbl.innerHTML='';drawAndon(al);return}
+ if(!rw){if(od.length)push('注意','受注実績は取り込みました。基準在庫のExcel（管理シート）を入れると、表に出ます');tbl.innerHTML='';$('lots').innerHTML='';drawAndon(al);return}
  const cols=dates(), nk=TODAY.slice(0,7), nj=S.naiji[nk]||S.naiji[Object.keys(S.naiji).sort().pop()];
  if(!weekOf(TODAY)&&!isHol(TODAY))push('注意','今日の週の基準在庫Excelがありません（色分けは負の数だけになります）');
  if(!S.naiji[nk])push('NG','今月（'+nk+'）の内示CSVがありません');
@@ -373,7 +418,7 @@ function render(){
  let h='<thead><tr><th class="s c1">出荷背番<br>素材背番</th><th class="s c2">出荷品番<br>ロケーション</th><th class="s c3">素材LT</th><th class="s c4">合計LT</th>'+head.map(x=>'<th>'+x+'</th>').join('')+'<th class="s ck">項目</th><th>繰越<br>在庫</th>';
  for(const d of cols){const x=pd(d);h+=`<th class="${isHol(d)?'hol ':''}${d===TODAY?'today':''}" data-h="${d}">${x.getMonth()+1}/${x.getDate()}<br>${WD[x.getDay()]}</th>`}
  h+='</tr></thead><tbody>';
- AUTO={};const cuts=[], fd=furiDay();const noStock=[], picks=isHol(TODAY)?[]:pickDays(TODAY);
+ AUTO={};LOTS={};const cuts=[], fd=furiDay();const noStock=[], picks=isHol(TODAY)?[]:pickDays(TODAY);
  rw.items.forEach((it,i)=>{
   curP=it.p;const r=calc(it,cols);AUTO[it.p]=r.auto.out;if(r.auto.cut[fd]!==undefined)cuts.push(`${it.se}（${r.auto.cut[fd]}→${r.auto.out[fd]}箱）`);const man=M(it.p), n=nj&&nj.items[it.p];
   if(S.naiji[nk]&&!S.naiji[nk].items[it.p])push('NG',it.se+' '+it.p+'：今月の内示に品番がありません',it.p);
@@ -387,30 +432,34 @@ function render(){
   andonItem({...it,lt:L.lt},r,push);
   const vals=[it.cap,n?n.month.toLocaleString():'',n?n.perDay.toLocaleString():'',it.dayR,it.fure,it.alpha||'',it.base+(it.rin!==null&&it.rin!==it.base?'（臨'+it.rin+'）':'')];
   const kinds=[['nj','受注・内示'],['sk','出荷(出荷日)','ship'],['fr','振出し','furi'],['mi','素材入荷<small> 16時～翌朝</small>'],['ms','素材在庫<small> 9-10時</small>','mz'],['ny','入荷<small> 16時～翌朝</small>'],['ad','不良・調整','adj'],['kj','基準在庫'],['zk','完成品在庫<small> 9-10時</small>','stock']];
+  if(lotOf(it)>1){kinds[2][1]='振出し<small> 素材の箱</small>';kinds.splice(3,0,['lo','ロットアップ<small> 残り</small>','lrem'])}
+  const rs=kinds.length;
   kinds.forEach(([cls,label,f],j)=>{
    h+=`<tr class="${cls}${j?'':' first'}" data-p="${esc(it.p)}">`;
-   if(!j){h+=`<td class="s c1" rowspan="9">${[it.se,it.so].map(v=>`<div class="bn${v.length>3?' l4':''}">${esc(v)}</div>`).join('')}</td><td class="s c2" rowspan="9"><div class="hin">${esc(it.p)}</div><div class="lc">${locHtml(it.loc)}</div><div class="mk">${esc(it.mk)}</div></td>`+['slt','lt'].map((k,z)=>`<td rowspan="9" class="s c${z+3} e${L[k]!==it[k]?' ov':''}" data-f="${k}">${L[k]}</td>`).join('')+vals.map(v=>`<td rowspan="9">${esc(v)}</td>`).join('')}
+   if(!j){h+=`<td class="s c1" rowspan="${rs}">${[it.se,it.so].map(v=>`<div class="bn${v.length>3?' l4':''}">${esc(v)}</div>`).join('')}</td><td class="s c2" rowspan="${rs}"><div class="hin">${esc(it.p)}</div><div class="lc">${locHtml(it.loc)}</div><div class="mk">${esc(it.mk)}</div></td>`+['slt','lt'].map((k,z)=>`<td rowspan="${rs}" class="s c${z+3} e${L[k]!==it[k]?' ov':''}" data-f="${k}">${L[k]}</td>`).join('')+vals.map(v=>`<td rowspan="${rs}">${esc(v)}</td>`).join('')}
    h+=`<td class="s ck">${label}</td>`;
    h+=cls==='zk'?`<td class="e${man.carry!=null?' lock':''}" data-f="carry">${man.carry??''}</td>`:'<td></td>';
    for(const d of cols){
     let v='',c='d'+(isHol(d)?' hol':'')+(d===TODAY?' today':'')+((cls==='nj'||cls==='sk')&&picks.includes(d)&&!isHol(d)?' pick':'');
     if(cls==='nj'){const o=ordBox(it.p,d), b=naijiBox(it,d);v=o===undefined?b||'':o+(b!==null&&b!==o?`<span class="sm">内${b}</span>`:'')}
+    else if(cls==='lo'){const s=LOTS[it.p][d];if(s&&!isHol(d)){v=s.old&&man.lrem[d]===undefined?'':`${s.rem}/${lotOf(it)}`;if(!s.old&&(furiOf(it.p,d)||0)>0)c+=' hit'}if(man.lrem[d]!==undefined)c+=' lock';if(d===fd)c+=' now';if(!isHol(d))c+=' e'}
     else if(cls==='mi')v=r.mat[d]||'';
     else if(cls==='ny')v=r.nyu[d]||'';
     else if(cls==='kj'){const w=weekOf(d),x=w&&w.items.find(z=>z.p===it.p);v=x&&!isHol(d)?x.base:''}
     else if(cls==='zk'){const s=r.st[d];c+=' e';if(counted(it.p,d,'stock')!==undefined)c+=' lock';
      if(s!==undefined){const q=r.fc[d];v=s+(d>=TODAY&&q!==s?`<span class="sm">見${q}</span>`:'');const k=judge(d>=TODAY?q:s,d);if(k&&!isHol(d))c+=' '+k}}
     else{c+=' e';const x=f==='mz'?counted(it.p,d,'mz'):man[f][d];v=x??'';if(x!==undefined)c+=' lock';
-     if(f==='furi'){const q=r.auto.out[d];if(x===undefined&&q!==undefined){v=q;c+=' au'}if(d===fd)c+=' now'}
+     if(f==='furi'){const q=r.auto.out[d];if(x===undefined&&q!==undefined){v=q;c+=' au'}if(d===fd)c+=' now';if(lotOld(it,d))v+='<span class="sm">完成品</span>'}
      if(f==='ship'){const q=ordBox(it.p,d);if(x===undefined)v=q??'';else if(q!==undefined&&q!==x)v=x+`<span class="sm">受${q}</span>`}
      if(f==='adj'&&r.diff[d]){v=(x??'')+`<span class="sm">差${r.diff[d]>0?'+':''}${r.diff[d]}</span>`}}
-    h+=`<td class="${c}"${f?` data-f="${f}" data-d="${d}"`:''}>${v}</td>`;
+    h+=`<td class="${c}"${f&&!(cls==='lo'&&isHol(d))?` data-f="${f}" data-d="${d}"`:''}>${v}</td>`;
    }
    h+='</tr>'})
  });
  if(cuts.length)push('参考',`今回の振出しで、日あたり数の±20%にカットした品番 ${cuts.length}点：`+cuts.join('、')+'。残りは翌日以降に回します');
  if(!isHol(TODAY)&&hm()>=600&&!furiFixed(rw,fd))push('注意',fd.slice(5).replace('-','/')+' 分の振出しがまだ確定していません。「💾 振出しを保存」を押してください');
- timeAndon(rw,push);
+ timeAndon(rw,push);drawLots(rw,fd);
+ {const no=Object.keys(LOT).filter(k=>!rw.items.some(it=>String(it.se).trim().replace(/^0+/,'')===k));if(no.length)push('注意','ロットアップの出荷背番 '+no.map(k=>k.padStart(3,'0')).join('、')+' が、基準在庫のExcelにありません')}
  if(noStock.length)push('参考',`在庫が未入力の品番 ${noStock.length}点（繰越在庫か、数えた在庫を入れると計算が始まります）`);
  if(nj){const have=new Set(rw.items.map(i=>i.p));const ex=Object.keys(nj.items).filter(p=>!have.has(p)&&nj.items[p].month>0);
   if(ex.length)push('参考',`表にない内示品番（ロケーションなし）${ex.length}点：`+ex.map(p=>p+'('+nj.items[p].month+'個)').join('、'))}
@@ -455,17 +504,18 @@ function setLT(p,k,v){const it=item(p),now=ltNow(it),nv=v===undefined?it[k]:v;if
  const h=(S.lth[p]||[]).filter(c=>c.from!==TODAY);h.push({from:TODAY,slt:now.slt,lt:now.lt,[k]:nv});S.lth[p]=h;save();cur=null;ed.style.display='none';redraw()}
 function open(td){const f=td.dataset.f;if(f==='mz'||f==='stock'){openInput(f,td.parentNode.dataset.p,td.dataset.d);return}
  if(!isPC())return;cur={p:td.parentNode.dataset.p,f,d:td.dataset.d};const m=M(cur.p);
- const v=cur.f==='carry'?m.carry:cur.f==='slt'||cur.f==='lt'?ltNow(item(cur.p))[cur.f]:cur.f==='ship'?shipOf(cur.p,cur.d):cur.f==='furi'?m.furi[cur.d]??AUTO[cur.p]?.[cur.d]:m[cur.f][cur.d];const b=td.getBoundingClientRect();
+ const v=cur.f==='carry'?m.carry:cur.f==='slt'||cur.f==='lt'?ltNow(item(cur.p))[cur.f]:cur.f==='ship'?shipOf(cur.p,cur.d):cur.f==='furi'?m.furi[cur.d]??AUTO[cur.p]?.[cur.d]:cur.f==='lrem'?LOTS[cur.p]?.[cur.d]?.rem:m[cur.f][cur.d];const b=td.getBoundingClientRect();
  ed.style.cssText=`display:block;left:${b.left+scrollX}px;top:${b.top+scrollY}px;width:${b.width}px;height:${b.height}px`;ed.value=v??'';ed.style.background='#fff';ed.focus();ed.select()}
 function commit(){if(!cur)return true;
  const t=ed.value.trim().replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-65248)).replace(/[－ー−]/g,'-');
- const min=cur.f==='adj'?-9999:0, isLT=cur.f==='slt'||cur.f==='lt', max=isLT?60:9999;
+ const min=cur.f==='adj'?-9999:0, isLT=cur.f==='slt'||cur.f==='lt', max=isLT?60:cur.f==='lrem'?lotOf(item(cur.p))-1:9999;
+ if(cur.f==='lrem'&&t!==''&&M(cur.p).lrem[cur.d]===undefined&&+t===LOTS[cur.p]?.[cur.d]?.rem){cur=null;ed.style.display='none';return true}
  if(t!==''&&!(/^-?\d+$/.test(t)&&+t>=min&&+t<=max)){ed.style.background='#ff9b9b';return false}
  if(isLT){setLT(cur.p,cur.f,t===''?undefined:+t);cur=null;ed.style.display='none';return true}
  const m=M(cur.p), o=cur.f==='carry'?m:m[cur.f], k=cur.f==='carry'?'carry':cur.d;
  const nv=t===''?undefined:+t;
  if(o[k]!==nv&&!(cur.f==='ship'&&o[k]===undefined&&nv===ordBox(cur.p,cur.d))&&!(cur.f==='furi'&&o[k]===undefined&&nv===AUTO[cur.p]?.[cur.d])){
-  snap();if(nv===undefined)delete o[k];else o[k]=nv;save();cur=null;ed.style.display='none';const x=scrollX,y=scrollY;render();scrollTo(x,y)}
+  snap();if(cur.f==='furi')setFuri(cur.p,k,nv);else if(nv===undefined)delete o[k];else o[k]=nv;save();cur=null;ed.style.display='none';const x=scrollX,y=scrollY;render();scrollTo(x,y)}
  cur=null;ed.style.display='none';return true}
 function cell(c){return !c.d?document.querySelector(`tr[data-p="${c.p}"] td[data-f="${c.f}"]`):document.querySelector(`tr[data-p="${c.p}"] td[data-f="${c.f}"][data-d="${c.d}"]`)}
 ed.onkeydown=e=>{
@@ -474,7 +524,7 @@ ed.onkeydown=e=>{
   if(e.key==='Tab'){if(c.d)c.d=add(c.d,e.shiftKey?-1:1)}
   else{const it=refWeek().items, i=it.findIndex(x=>x.p===c.p)+1;if(i>=it.length)return;c.p=it[i].p}
   const td=cell(c);if(td&&c.f!=='mz'&&c.f!=='stock'){td.scrollIntoView({block:'nearest',inline:'nearest'});open(td)}}};
-ed.onblur=()=>{if(cur&&!commit()){alert('数字（0～9999、LTは0～60、不良・調整は－も可）を入れてください。変更は取り消しました');cur=null;ed.style.display='none'}};
+ed.onblur=()=>{if(cur&&!commit()){alert('数字（0～9999、LTは0～60、ロットアップの残りは素材1箱分より少ない数、不良・調整は－も可）を入れてください。変更は取り消しました');cur=null;ed.style.display='none'}};
 $('tbl').onclick=e=>{const th=e.target.closest('th[data-h]');
  if(th){if(!isPC())return;const d=th.dataset.h;if(confirm(d+' を「'+(isHol(d)?'稼働日':'休み')+'」に切りかえますか？')){snap();S.hol[d]=!isHol(d);save();const x=scrollX,y=scrollY;render();scrollTo(x,y)}return}
  const td=e.target.closest('td[data-f]');if(td)open(td)};
@@ -495,17 +545,20 @@ $('imp').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)re
 const furiOf=(p,d)=>S.man[p]?.furi[d]??AUTO[p]?.[d];
 const furiFixed=(rw,d)=>rw.items.every(it=>S.man[it.p]?.furi[d]!==undefined||AUTO[it.p]?.[d]===undefined)&&rw.items.some(it=>S.man[it.p]?.furi[d]!==undefined);
 function furiSheet(){const rw=refWeek();if(!rw){alert('基準在庫のExcelを先に入れてください');return null}
- const d=furiDay(), rows=rw.items.map(it=>({se:it.se,so:it.so,p:it.p,loc:it.loc.trim().replace(/[\s\u3000]+/g,' '),mk:it.mk,q:furiOf(it.p,d)}));
+ const d=furiDay(), rows=rw.items.map(it=>({se:it.se,so:it.so,p:it.p,loc:it.loc.trim().replace(/[\s\u3000]+/g,' '),mk:it.mk,q:furiOf(it.p,d),n:lotOf(it),old:lotOld(it,d)}));
  if(!rows.some(x=>x.q!==undefined)){alert(d+' の振出し数がありません。受注実績CSVか内示CSVを入れてください');return null}
  const x=pd(d);return {rw,d,rows,fixed:furiFixed(rw,d),sum:rows.reduce((s,x)=>s+(x.q||0),0),label:`${x.getFullYear()}/${x.getMonth()+1}/${x.getDate()}（${WD[x.getDay()]}）分`}}
 function askCount(sh){const m=!isHol(TODAY)?sh.rw.items.filter(it=>counted(it.p,TODAY,'stock')===undefined).length:0;
  return !m||confirm(`今日の完成品カウントが未入力の品番が ${m}点あります。\n数えてからの方が、正しい振出し数になります。このまま進めますか？`)}
+// 印刷・Excelの下に書く、箱の数え方の注意
+function lotNote(rows){const a=rows.filter(x=>x.n>1&&!x.old), b=rows.filter(x=>x.old);
+ return [a.length?`出荷背番 ${a.map(x=>x.se).join('・')} は素材の箱数（素材1箱＝完成品${a[0].n}箱）`:'',b.length?`出荷背番 ${b.map(x=>x.se).join('・')} は完成品の箱数（素材1箱＝完成品${b[0].n}箱）`:''].filter(Boolean).join('　')}
 const FH=['素材背番','振出し数（箱）','出荷背番','出荷品番','ロケーション','素材メーカー','確認'];
 function halves(rows){const n=Math.ceil(rows.length/2);return [rows.slice(0,n),rows.slice(n)]}
 function printFuri(){const sh=furiSheet();if(!sh)return;
  if(!sh.fixed&&!confirm(isPC()?'まだ確定していません。先に「💾 振出しを保存」を押すと、数が固定されます。\n「未確定」と書いて、このまま印刷しますか？':'まだ確定していません。「未確定」と書いて印刷しますか？'))return;
- const hs=halves(sh.rows), h=Math.min(11,160/hs[0].length), w=[18,23,18,30,20,18,9];
- $('prt').innerHTML=`<div class="pt"><b>振出し表　${sh.label}</b><span>${sh.fixed?'確定':'<b>【未確定】</b>'}　合計 <b>${sh.sum}</b> 箱</span><span>確認者：＿＿＿＿＿＿＿</span></div><div class="pg" style="--h:${h}mm">`+hs.map(a=>`<table><colgroup>${w.map(x=>`<col style="width:${x}mm">`).join('')}</colgroup><tr>${FH.map(x=>`<th>${x}</th>`).join('')}</tr>`+a.map(x=>`<tr class="${x.q?'':'z'}"><td class="b">${esc(x.so)}</td><td class="q">${x.q??'－'}</td><td class="b">${esc(x.se)}</td><td>${esc(x.p)}</td><td>${esc(x.loc)}</td><td style="font-size:7pt">${esc(x.mk)}</td><td class="k">${x.q?'□':''}</td></tr>`).join('')+'</table>').join('')+`</div><div class="pn">太い枠＝振り出す箱数。振り出したら□に✓。灰色＝振出しなし。　FTS広田 在庫管理ツール ${document.querySelector('.ver').textContent}　印刷 ${new Date().toLocaleString('ja-JP')}</div>`;
+ const hs=halves(sh.rows), h=Math.min(11,156/hs[0].length), w=[18,23,18,30,20,18,9];
+ $('prt').innerHTML=`<div class="pt"><b>振出し表　${sh.label}</b><span>${sh.fixed?'確定':'<b>【未確定】</b>'}　合計 <b>${sh.sum}</b> 箱</span><span>確認者：＿＿＿＿＿＿＿</span></div><div class="pg" style="--h:${h}mm">`+hs.map(a=>`<table><colgroup>${w.map(x=>`<col style="width:${x}mm">`).join('')}</colgroup><tr>${FH.map(x=>`<th>${x}</th>`).join('')}</tr>`+a.map(x=>`<tr class="${x.q?'':'z'}"><td class="b">${esc(x.so)}</td><td class="q">${x.q??'－'}</td><td class="b">${esc(x.se)}</td><td>${esc(x.p)}</td><td>${esc(x.loc)}</td><td style="font-size:7pt">${esc(x.mk)}</td><td class="k">${x.q?'□':''}</td></tr>`).join('')+'</table>').join('')+`</div><div class="pn">太い枠＝振り出す箱数。振り出したら□に✓。灰色＝振出しなし。　<b>${esc(lotNote(sh.rows))}</b><br>FTS広田 在庫管理ツール ${document.querySelector('.ver').textContent}　印刷 ${new Date().toLocaleString('ja-JP')}</div>`;
  document.body.classList.add('prt');window.print()}
 addEventListener('afterprint',()=>document.body.classList.remove('prt'));
 function furiXlsx(sh){ // 罫線・A4横1枚つきのExcel（SheetJSの無料版は書式を書けないので、中身を直接作る）
@@ -514,6 +567,7 @@ function furiXlsx(sh){ // 罫線・A4横1枚つきのExcel（SheetJSの無料版
  R.push(`<row r="1" ht="30" customHeight="1">${c(0,1,`振出し表　${sh.label}　　確定　　合計 ${sh.sum} 箱　　確認者：`,1)}</row>`);
  R.push(`<row r="2" ht="20" customHeight="1">${[0,8].map(o=>FH.map((x,i)=>c(o+i,2,x,2)).join('')).join('')}</row>`);
  for(let k=0;k<n;k++){const r=k+3;R.push(`<row r="${r}" ht="${Math.min(60,Math.round(720/n))}" customHeight="1">${hs.map((a,z)=>{const x=a[k],o=z*8;if(!x)return'';return [[x.so,3],[x.q??'－',4],[x.se,3],[x.p,5],[x.loc,5],[x.mk,5],[x.q?'□':'',5]].map(([v,s],i)=>c(o+i,r,v,s)).join('')}).join('')}</row>`)}
+ const ln=lotNote(sh.rows);if(ln)R.push(`<row r="${n+3}" ht="24" customHeight="1">${c(0,n+3,'※ '+ln,0)}</row>`);
  const X='<?xml version="1.0" encoding="UTF-8" standalone="yes"?>', M='http://schemas.openxmlformats.org/', ws=[10,14,10,15,12,14,6];
  const fo=(z,b)=>`<font>${b?'<b/>':''}<sz val="${z}"/><name val="Meiryo"/></font>`, bd=t=>`<border>${['left','right','top','bottom'].map(s=>`<${s} style="${t}"><color auto="1"/></${s}>`).join('')}<diagonal/></border>`;
  const xf=(f,b,l,a)=>`<xf numFmtId="0" fontId="${f}" fillId="${l}" borderId="${b}" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="${a}" vertical="center" shrinkToFit="1"/></xf>`;
@@ -530,7 +584,7 @@ function furiXlsx(sh){ // 罫線・A4横1枚つきのExcel（SheetJSの無料版
 function saveFuri(){if(!isPC())return;let sh=furiSheet();if(!sh)return;
  if(!sh.fixed){const old=sh.rw.items.filter(it=>S.man[it.p]?.furi[TODAY]===undefined&&AUTO[it.p]?.[TODAY]!==undefined);
   if(!askCount(sh)||!confirm(`${sh.label} の振出し数（合計 ${sh.sum}箱）を確定し、Excelを保存します。${old.length?`\n今日 ${TODAY.slice(5).replace('-','/')} 分で未確定の ${old.length}点も、画面の数で確定します（${old.slice(0,10).map(it=>it.se+'＝'+AUTO[it.p][TODAY]+'箱').join('、')}${old.length>10?' ほか':''}）。`:''}\nよいですか？`))return;
-  snap();for(const it of old)M(it.p).furi[TODAY]=AUTO[it.p][TODAY];for(const x of sh.rows)if(x.q!==undefined)M(x.p).furi[sh.d]=x.q;save();redraw();sh=furiSheet()}
+  snap();for(const it of old)setFuri(it.p,TODAY,AUTO[it.p][TODAY]);for(const x of sh.rows)if(x.q!==undefined&&M(x.p).furi[sh.d]===undefined)setFuri(x.p,sh.d,x.q);save();redraw();sh=furiSheet()}
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([furiXlsx(sh)],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));a.download=`FTS広田_振出し表_${sh.d}.xlsx`;a.click()}
 $('fSave').onclick=saveFuri;$('fPrt').onclick=printFuri;
 /* ---------- 在庫入力と共有（GAS → Googleドライブ） ----------
