@@ -60,7 +60,7 @@ tr.fr td{background:#fff7b0}
 tr.pa td{background:#e6f6f3}tr.pa td.au{color:#0b5e56;font-style:italic}tr.pa td.now{border:4px solid #0f766e;font-size:20px;font-weight:bold;font-style:normal;text-align:center;background:#fff}tr.pa td.now.lock{background:#d5f3dc}
 tr.lo td{background:#e8f5ff;font-weight:bold}tr.lo td.hit{color:#fff;background:#1565c0}tr.lo td.now{border:2px solid #1d4ed8}
 #lots{display:flex;flex-wrap:wrap;gap:10px;margin:8px 0}.lot{border:3px solid #1d4ed8;border-radius:10px;padding:8px 14px;background:#f3f9ff;display:flex;align-items:center;gap:16px;font-size:16px}
-#sats{display:flex;flex-wrap:wrap;gap:10px;margin:8px 0}.lot.sat{border-color:#0e7490;background:#ecfeff}.lot.sat .no{font-size:24px;color:#0e7490}.lot.sat button{font-size:18px;min-height:52px;padding:8px 18px}.lot.sat button.on{background:#0e7490;color:#fff;font-weight:bold}.sm.sa{color:#0e7490;font-weight:bold;font-style:normal}
+#sats{display:flex;flex-wrap:wrap;gap:10px;margin:8px 0}.lot.sat{border-color:#0e7490;background:#ecfeff}.lot.sat .no{font-size:24px;color:#0e7490}.lot.sat button{font-size:18px;min-height:52px;padding:8px 18px}.lot.sat button.on{background:#0e7490;color:#fff;font-weight:bold}.sm.st{color:#b45309;font-weight:bold}.sm.sa{color:#0e7490;font-weight:bold;font-style:normal}
 .lot .no{font-size:44px;font-weight:bold;line-height:1;text-align:center}.lot .no small{display:block;font-size:14px;font-weight:normal;margin-top:4px}
 .lot .bx{display:flex;gap:5px}.lot .bx i{width:34px;height:34px;border:3px solid #1565c0;border-radius:5px;background:#fff}.lot .bx i.on{background:#1565c0}
 .lot .go{font-size:24px;font-weight:bold}
@@ -108,7 +108,7 @@ body.count #fSave,body.count #pSave,body.count #hand,body.count #drop,body.count
 .set label{display:block}
 </style></head><body>
 <div id="top">
- <h1>FTS広田 在庫管理ツール</h1><span class="ver">ver 2026-12-23j</span>
+ <h1>FTS広田 在庫管理ツール</h1><span class="ver">ver 2026-12-23k</span>
  <div id="bar"><button id="bIn" class="big">📝 在庫入力</button><button id="pSave" class="fb" style="background:#0f766e;color:#fff">💾 塗装指示書を保存（確定＋Excel）</button><button id="pPrt" class="fb" style="border:3px solid #0f766e">🖨 塗装指示書を印刷（A4横1枚）</button><button id="fSave" class="fb" style="background:#1d4ed8;color:#fff">💾 振出しを保存（確定＋Excel）</button><button id="fPrt" class="fb">🖨 振出し表を印刷（A4横1枚）</button><button id="bSet">⚙ 共有の設定</button><span id="syncSt"></span></div>
  <div id="conf"></div>
  <div id="drop">📂 <b>基準在庫のExcel（管理シート）</b>と<b>内示CSV</b>・<b>受注実績CSV</b>を、この画面にドロップしてください（何枚でも一度にOK）
@@ -122,7 +122,7 @@ body.count #fSave,body.count #pSave,body.count #hand,body.count #drop,body.count
  <div class="lg" style="margin:4px 0;font-size:15px"><b>1日の流れ</b>：8:00～9:00 完成品の集荷（翌稼働日の出荷分。土曜日分は金曜日に出荷するので、木曜日の朝に集荷）→ 9:00～10:00 素材と完成品を数える → 16:00～翌朝 素材と完成品のストア入れ</div>
  <div class="lg" style="margin:4px 0">長期連休（飛ばす日）：<input type="date" id="hf"> ～ <input type="date" id="ht"><button id="hadd">追加</button><span id="hlist"></span></div>
  <div class="lg">単位：<b>箱</b>　在庫の色：<span style="background:#ff9b9b">赤＝1日分を切る</span><span style="background:#ffe566">黄＝基準在庫を切る</span><span style="background:#a9d0ff">青＝基準の2倍より多い</span><span>「見」＝出荷が空欄の分は内示で引き、自動の振出しも入れた見込み（今日以降の色は見込みで判定）</span><span style="border:2px solid #2a9d3a">緑枠＝今朝(8～9時)集荷する分</span></div>
- <div class="lg" id="hand">出荷：受注実績CSVの数が自動で入ります。手で入れた数があれば、そちらを使います（空にすると受注実績に戻る）。<br>振出し：その日の出荷＋在庫の過不足（基準との差を5日に分ける）で自動計算し、日あたり数の±20%でカットします（ロットアップの背番は、出荷した箱をためて、素材1箱分たまるごとに素材1箱。マスの数は素材の箱数）。土曜日分は、水曜日までに完成品在庫になるように、5稼働日に分けて先に足します（「土n」＝その中の土曜日分）。<b style="border:3px solid #1d4ed8;padding:0 6px;display:inline-block">青い枠</b>＝今振り出す数＝翌稼働日の分（白＝未確定／緑＝確定）。手で入れた数があれば、そちらを使います。<br>塗装指示：前の稼働日に入荷する素材を、次の稼働日に塗ります。数は、素材入荷の数＋完成品在庫の過不足（基準との差を5日に分ける。足し引きは日あたり数の20%まで）。<b style="border:3px solid #0f766e;padding:0 6px;display:inline-block">緑の太枠</b>＝今指示する数＝翌稼働日に塗る分。<br>手入力：素材LT・合計LT・出荷・振出し・塗装指示・素材在庫・不良調整・在庫・繰越のマスをクリック → 数を入れて Enter（消すときは空にして Enter）。日付の見出しをクリックで休み⇔稼働を切替。<br>素材LTを変えると、素材入荷の行は全部の日が変わります。合計LTは、まだ入荷していない分だけ変わります。</div>
+ <div class="lg" id="hand">出荷：受注実績CSVの数が自動で入ります。手で入れた数があれば、そちらを使います（空にすると受注実績に戻る）。<br>振出し：その日の出荷＋在庫の過不足（基準との差を5日に分ける）で自動計算し、日あたり数の±20%でカットします（ロットアップの背番は、出荷した箱をためて、素材1箱分たまるごとに素材1箱。マスの数は素材の箱数）。土曜日分は、水曜日までに完成品在庫になるように、5稼働日に分けて先に足します（「土n」＝その中の土曜日分）。<b style="border:3px solid #1d4ed8;padding:0 6px;display:inline-block">青い枠</b>＝今振り出す数＝翌稼働日の分（白＝未確定／緑＝確定）。手で入れた数があれば、そちらを使います。<br>塗装指示：前の稼働日に入荷する素材を、次の稼働日に塗ります。<b style="border:3px solid #0f766e;padding:0 6px;display:inline-block">緑の太枠</b>＝今指示する数＝翌稼働日に塗る分。<br><b>素材在庫を数えた品番は、素材在庫と完成品在庫を分けて管理します</b>：塗装指示は、出荷と完成品在庫の過不足で決めます（素材がある分まで）。振出しは、塗る分と素材在庫で決めます。素材在庫が適正（これから塗る2日分。毎日は出荷がない品番は素材LTの日数分まで）より多い間は、適正に下がるまで振出しを減らします（「素材多」の印）。「見」＝素材在庫の見込み。素材在庫を数えていない品番は、素材入荷に合わせて塗る今までの計算です。<br>手入力：素材LT・合計LT・出荷・振出し・塗装指示・素材在庫・不良調整・在庫・繰越のマスをクリック → 数を入れて Enter（消すときは空にして Enter）。日付の見出しをクリックで休み⇔稼働を切替。<br>素材LTを変えると、素材入荷の行は全部の日が変わります。合計LTは、まだ入荷していない分だけ変わります。</div>
  <div id="sats"></div>
  <div id="lots"></div>
  <h3 style="margin:6px 0">あんどん <span id="cnt"></span></h3>
@@ -292,7 +292,7 @@ function isHol(d){if(d in S.hol)return S.hol[d];
  if(x.getMonth()===0&&x.getDate()<=3)return true;
  return x.getDay()%6===0}
 function addWork(d,n){while(n>0){d=add(d,1);if(!isHol(d))n--}return d}
-const M=p=>{const m=S.man[p]||(S.man[p]={ship:{},furi:{},adj:{},stock:{}});for(const k of['mz','lot','lrem','pt','sat'])if(!m[k])m[k]={};return m};
+const M=p=>{const m=S.man[p]||(S.man[p]={ship:{},furi:{},adj:{},stock:{}});for(const k of['mz','lot','lrem','pt','sat','ps'])if(!m[k])m[k]={};return m};
 function ltNow(it){const h=S.lth[it.p];return h&&h.length?h[h.length-1]:{slt:it.slt,lt:it.lt}}
 // 合計LTの変更は「変更した日にまだ入荷していない分」だけに効かせる（過ぎた日の完成品在庫を変えないため）。
 // 素材LTの変更は、素材入荷の行の全部の日に効かせる（素材入荷は見るだけの行で、在庫の計算には使わない）
@@ -335,24 +335,29 @@ let AUTO={};
    素材の振出しは、水曜日の入荷に間に合う日までの SAT_DAYS 稼働日に分けて足す（±20%のカットの外）。
    man.sat[振出しの日]={土曜日:箱数}＝確定した振出しに入っている土曜日分。残りだけを、これからの日に分ける */
 const SAT_DAYS=5;
-let HOLS=[], SATP={}, SATL={};
+let HOLS=[], SATP={}, SATL={}, SATQ={};
 const satRoute=h=>{const f=prevWork(h), p=prevWork(f);return {h,ship:f,pick:p,by:prevWork(p)}};
-function satLast(it,by){let f=by;for(let i=0;i<70&&arrive(it,f,'lt')>by;i++)f=prevWork(f);return f}
-function satPlan(it,man){
- const out={}, late=[], all=[], f0=isHol(TODAY)?addWork(TODAY,1):TODAY;
+// 素材在庫と完成品在庫を分けて管理する品番（pt=true）は、振出しではなく塗装指示に足す（man.ps[塗る日]＝確定した塗装指示の中の土曜日分）
+function satLast(it,by,arr){arr=arr||(f=>arrive(it,f,'lt'));let f=by;for(let i=0;i<70&&arr(f)>by;i++)f=prevWork(f);return f}
+function satPlan(it,man,pt){
+ const out={}, late=[], all=[], done=[], f0=pt?furiDay():isHol(TODAY)?addWork(TODAY,1):TODAY, fix=pt?man.pt:man.furi, gap=paintGap(it), arr=pt?d=>addWork(d,gap):f=>arrive(it,f,'lt');
+ if(pt)for(const d in man.ps)if(man.pt[d]!==undefined)done.push({A:arr(d),o:man.ps[d]});
+ for(const f in man.sat)if(man.furi[f]!==undefined){
+  if(pt){const e=addWork(arrive(it,f,'slt'),1);if(man.ps[e]||e>=f0&&man.pt[e]===undefined)continue} // 前の版で振出しに足して、もう塗った分
+  done.push({A:arrive(it,f,'lt'),o:man.sat[f]})}
  for(const h of HOLS){
   const q=need(it,h);if(!q)continue;const r=satRoute(h);all.push({...r,q});if(r.pick<=TODAY)continue;
-  let left=q;for(const f in man.sat)if(man.furi[f]!==undefined)left-=man.sat[f][h]||0;
+  let left=q;for(const x of done)left-=x.o[h]||0;
   if(left<=0)continue;
-  let a=[], f=satLast(it,r.by);for(let i=0;i<SAT_DAYS;i++,f=prevWork(f))if(f>=f0&&man.furi[f]===undefined)a.unshift(f);
-  if(!a.length){f=f0;while(man.furi[f]!==undefined)f=addWork(f,1);a=[f];late.push({...r,q:left})}
+  let a=[], f=satLast(it,r.by,arr);for(let i=0;i<SAT_DAYS;i++,f=prevWork(f))if(f>=f0&&fix[f]===undefined)a.unshift(f);
+  if(!a.length){f=f0;while(fix[f]!==undefined)f=addWork(f,1);a=[f];late.push({...r,q:left})}
   let s=0;a.forEach((f,i)=>{const c=ceil(left*(i+1)/a.length);if(c>s)(out[f]=out[f]||{})[h]=c-s;s=c});
  }
- return {out,late,all}}
+ return {out,late,all,done,arr}}
 const satSum=o=>Object.values(o||{}).reduce((s,x)=>s+x,0);
 // その朝の在庫のうち、まだ集荷していない土曜日分（基準在庫とは別に持つ分。過剰とみて振出しを減らさないため）
-function satKeep(it,man,plan,x){let s=0;const g=(f,o)=>{if(addWork(arrive(it,f,'lt'),1)<=x)for(const h in o)if(satRoute(h).pick>x)s+=o[h]};
- for(const f in man.sat)if(man.furi[f]!==undefined)g(f,man.sat[f]);for(const f in plan.out)g(f,plan.out[f]);return s}
+function satKeep(plan,x){let s=0;const g=(A,o)=>{if(addWork(A,1)<=x)for(const h in o)if(satRoute(h).pick>x)s+=o[h]};
+ for(const e of plan.done)g(e.A,e.o);for(const f in plan.out)g(plan.arr(f),plan.out[f]);return s}
 function autoFuri(it,cols,man,nyu,start,plan){
  const out={}, cut={}, last=cols[cols.length-1], end=addWork(last,ltNow(it).lt+2), lv={};
  let s=man.carry??null;
@@ -366,7 +371,7 @@ function autoFuri(it,cols,man,nyu,start,plan){
   if(man.furi[f]!==undefined)continue;
   const q=need(it,f), sa=satSum(plan.out[f]);if(q===undefined){if(sa){out[f]=sa;plus+=sa}continue}
   const w=wkItem(it,f), use=addWork(arrive(it,f,'lt'),1), has=lv[use]!==undefined;
-  const raw=Math.max(0,Math.round(q+(has?(w.base+satKeep(it,man,plan,use)-(lv[use]+plus+sa+q))/FIX_DAYS:0)));
+  const raw=Math.max(0,Math.round(q+(has?(w.base+satKeep(plan,use)-(lv[use]+plus+sa+q))/FIX_DAYS:0)));
   let v=raw;if(w.dayR>0)v=Math.min(Math.max(raw,Math.floor(w.dayR*(1-CAP)+1e-9)),ceil(w.dayR*(1+CAP)));
   if(v!==raw)cut[f]=raw+sa;v+=sa;out[f]=v;plus+=v;
  }
@@ -411,7 +416,7 @@ function drawLots(rw,fd){
   else{
    const r=s.rem;
    a=s.old?`${md} 分：<span class="go">完成品 ${q}箱分で確定済み</span><br>たまる計算は、次の振出し分から始めます`
-    :`${md} 分：前日までの残り ${s.before}箱 ＋ 出荷 ${s.q??0}箱${s.sat?`（土曜日分 ${s.sat}箱を含む）`:''} ＝ ${s.total}箱<br><span class="go">→ 素材 ${q??0}箱を振出し${q!==undefined&&q!==s.k?`（自動は ${s.k}箱）`:''}</span>　${fix?'確定':'未確定'}`;
+    :`${md} 分：前日までの残り ${s.before}箱 ＋ 出荷 ${s.q??0}箱${s.sat?`（土曜日分 ${s.sat}箱を含む）`:''} ＝ ${s.total}箱<br><span class="go">→ 素材 ${q??0}箱を振出し${q===undefined||q===s.k?'':!fix&&DEC[it.p]?.stop[fd]!==undefined?`（ロットの計算は ${s.k}箱。素材在庫が多いので減らしています）`:`（自動は ${s.k}箱）`}</span>　${fix?'確定':'未確定'}`;
    b=`<div><div class="bx">${Array.from({length:n},(_,i)=>`<i${i<r?' class="on"':''}></i>`).join('')}</div>残り <b>${r}/${n}箱</b>${S.man[it.p]?.lrem?.[fd]!==undefined?'（手で直した数）':''}<br>${r<0?`先に ${-r}箱分 振出し済み`:r>=n?'次の振出しに入ります':`あと ${n-r}箱で素材1箱`}</div>`}
   return `<div class="lot"><div class="no">${esc(it.se)}<small>ロットアップ<br>素材1箱＝完成品${n}箱</small></div><div>${a}</div>${b}</div>`}).join('')}
 // 土曜日分のお知らせ（これから集荷する分）と、金曜日の受注に入っているかどうかの選び
@@ -438,17 +443,75 @@ $('sats').onclick=e=>{const b=e.target.closest('button[data-sat]');if(!b||!isPC(
    man.pt[日付]＝確定した数・手で入れた数（素材の箱数）。素材入荷の数とのちがいだけを、完成品の入荷に足し引きする */
 let PAINT={}, MATS={};
 const prevWork=d=>{do d=add(d,-1);while(isHol(d));return d};
-function paintPlan(it,man,matF,fc,plan){
- const n=lotOf(it), L=ltNow(it), out={}, dl={}, days=Object.keys(matF).sort(), p0=furiDay(), gap=Math.max(0,L.lt-L.slt-1);
+const paintGap=it=>{const L=ltNow(it);return Math.max(0,L.lt-L.slt-1)};
+// 塗装指示の数を入れる（中に入っている土曜日分もいっしょに残す）
+function setPt(p,d,v){const m=M(p);if(v===undefined){delete m.pt[d];delete m.ps[d];return}
+ const o=m.pt[d]===undefined?SATQ[p]?.[d]:m.ps[d];if(o){let r=v;const g={};for(const h in o){const x=Math.min(r,o[h]);if(x)g[h]=x;r-=x}m.ps[d]=g}
+ m.pt[d]=v}
+/* ---------- 素材在庫と完成品在庫を分けて管理（素材在庫を数えた品番） ----------
+   塗装指示＝完成品在庫で決める：塗り上がった分を集荷する日の出荷 ＋（基準在庫 － 見込み在庫）÷ FIX_DAYS を、日あたり数の±CAP でカット。素材在庫にある分まで
+   振出し＝素材在庫で決める：入荷する日の翌稼働日に塗る分。素材在庫（見込み）が適正より多い間は、適正に下がるまで減らす（0まで）
+   適正＝朝に数えた数で、これから塗る MAT_DAYS 日分（翌稼働日の分＋余裕1日）。毎日は出荷がない品番は、素材LTの日数分まで持ってよい
+   少ないほうは、翌稼働日に塗る分が朝にあるように、日あたり数の CAP まで足す（適正まで増やすことはしない）
+   素材在庫の数え方：その日に塗る分を引いたあとの数。その日の入荷は翌稼働日から塗れる（塗装指示の素材不足のあんどんと同じ）
+   素材在庫を数えていない・素材LTが0・塗装の日数がない品番は、今までの計算（autoFuri・paintPlan）のまま */
+const MAT_DAYS=2;
+let DEC={};
+function matCount(it){for(let d=TODAY,i=0;i<45;i++,d=add(d,-1)){const v=counted(it.p,d,'mz');if(v!==undefined)return {d,v}}return null}
+const decOK=it=>{const L=ltNow(it);return L.slt>0&&L.lt>L.slt&&!!matCount(it)};
+function decouple(it,man,nyu,mat,matF,start,last,plan,lot){
+ const n=lotOf(it), L=ltNow(it), gap=paintGap(it), p0=furiDay(), f0=isHol(TODAY)?p0:TODAY, z0=matCount(it), R=v=>Math.max(0,Math.round(v));
+ let every=true;for(let d=p0,i=0;i<20;i++,d=addWork(d,1)){const q=need(it,d);if(q===undefined)break;if(!q)every=false}
+ const days=every?MAT_DAYS:Math.max(MAT_DAYS,L.slt), endP=addWork(last,L.slt+days+3), old=d=>ceil((matF[prevWork(d)]||0)/n);
+ // ① 完成品：まだ指示していない日の塗装を入れない見込み在庫 lv（集荷後）
+ const I={...nyu};
+ for(let d=[p0,...Object.keys(man.pt)].sort()[0];d<=endP;d=add(d,1)){if(isHol(d))continue;const c=man.pt[d];if(c===undefined&&d<p0)continue;const A=addWork(d,gap);I[A]=(I[A]||0)+(c??0)*n-(matF[prevWork(d)]||0)}
+ const lv={}, end=addWork(endP,gap+2);let s=man.carry??null;
+ for(let d=start;d<=end;d=add(d,1)){
+  if(s!==null){s+=man.adj[d]||0;if(!isHol(d))for(const x of pickDays(d))s-=need(it,x)??(isHol(x)?0:wkItem(it,x).dayR)}
+  const v=counted(it.p,d,'stock');if(v!==undefined)s=v;
+  if(s!==null){lv[d]=s;s+=I[d]||0}}
+ // 塗りたい数 W（素材の箱数）。ロットアップの背番は、ロットの計算の数（素材在庫で止めた分も、残っている素材から塗る）
+ const LK={};let lkEnd='';if(n>1)for(const f in lot.st){const x=lot.st[f], e=addWork(arrive(it,f,'slt'),1);LK[e]=(LK[e]||0)+(x.old?ceil(man.furi[f]/n):man.furi[f]!==undefined?man.lot[f]:x.k);if(e>lkEnd)lkEnd=e}
+ const W={};let plus=0;
+ for(let d=p0;d<=endP;d=addWork(d,1)){
+  if(man.pt[d]!==undefined){W[d]=man.pt[d];continue}
+  const w=wkItem(it,d), x1=addWork(addWork(d,gap),1), has=lv[x1]!==undefined;
+  if(n>1){const cap=Math.max(1,Math.round(w.dayR*CAP/n)), k=d>lkEnd?ceil(w.dayR/n):LK[d]||0, c=has?Math.round((w.base-lv[x1]-plus-k*n)/FIX_DAYS/n):0;
+   W[d]=Math.max(0,k+Math.min(cap,Math.max(-cap,c)))}
+  else{const q=need(it,addWork(x1,1))??w.dayR, sa=satSum(plan.out[d]);let v=R(q+(has?(w.base+satKeep(plan,x1)-(lv[x1]+plus+sa+q))/FIX_DAYS:0));
+   if(w.dayR>0)v=Math.min(Math.max(v,Math.floor(w.dayR*(1-CAP)+1e-9)),ceil(w.dayR*(1+CAP)));W[d]=v+sa}
+  plus+=W[d]*n}
+ // ② 素材：数えた在庫から1日ずつ進めて、塗れる数 P と振出しを決める。B＝素材が足りずに塗れなかった分
+ const sum=(e,k)=>{let t=0;for(let i=0;i<k;i++,e=addWork(e,1))t+=W[e]||0;return t};
+ const by={};for(let f=f0;f<=last;f=addWork(f,1))if(man.furi[f]===undefined){const a=arrive(it,f,'slt');(by[a]=by[a]||[]).push(f)}
+ const P={}, Z={}, out={}, stop={}, short={};let S=z0.v, B=0;
+ for(let d=z0.d;d<=endP;d=add(d,1)){
+  if(d>z0.d&&!isHol(d)){
+   if(man.pt[d]!==undefined||d<p0){S=Math.max(0,S-(man.pt[d]??old(d)));B=0}
+   else{const want=W[d]+B;P[d]=Math.min(want,S);B=want-P[d];S-=P[d];if(B)short[d]={want,p:P[d]}}
+   Z[d]=S}
+  S+=mat[d]||0;
+  for(const f of by[d]||[]){
+   const e=addWork(d,1), av=S-B, hi=Math.max(0,sum(e,days+1)-av), w0=W[e]||0;let v;
+   if(n>1){if(lot.out[f]===undefined)continue;v=Math.min(lot.out[f],hi);if(v<lot.out[f])stop[f]=lot.out[f]}
+   else{const cap=Math.max(1,Math.round(wkItem(it,f).dayR*CAP));v=Math.min(Math.max(w0,Math.min(sum(e,2)-av,Math.max(w0+cap,w0-av))),hi);if(v<w0)stop[f]=w0}
+   S+=v;if(n>1||need(it,f)!==undefined)out[f]=v}
+ }
+ for(const d in P)if(need(it,d)===undefined)delete P[d]; // 内示がまだない月は、今までの計算
+ return {P,Z,out,stop,short,days,z0,target:sum(p0,days)}}
+function paintPlan(it,man,matF,fc,plan,P){
+ const n=lotOf(it), out={}, dl={}, days=Object.keys(matF).sort(), p0=furiDay(), gap=paintGap(it);
  if(!days.length)return {out,dl};
  const end=addWork(days[days.length-1],1);let plus=0;
  let d=[p0,addWork(days[0],1),...Object.keys(man.pt)].sort()[0];if(isHol(d))d=addWork(d,1);
  for(;d<=end||d<=p0;d=addWork(d,1)){
   const f=matF[prevWork(d)]||0, m=ceil(f/n), A=addWork(d,gap);let v=man.pt[d];
+  if(v===undefined&&P&&d>=p0&&P[d]!==undefined)v=out[d]=P[d];
   if(v===undefined){
    if(d<p0){if(f)out[d]=m;continue} // 指示しなかった日は、素材入荷のとおりに塗ったとみなす
    const w=wkItem(it,d), x1=addWork(A,1), s=fc[x1], cap=Math.max(1,Math.round(w.dayR*CAP/n));
-   const c=s===undefined?0:Math.round((w.base+satKeep(it,man,plan,x1)-s-plus)/FIX_DAYS/n);
+   const c=s===undefined?0:Math.round((w.base+satKeep(plan,x1)-s-plus)/FIX_DAYS/n);
    v=out[d]=Math.max(0,m+Math.min(cap,Math.max(-cap,c)));
   }
   const x=v*n-f;if(d>=p0)plus+=x;if(x)dl[d]={A,x,fix:man.pt[d]!==undefined};
@@ -460,8 +523,10 @@ function calc(it,cols){
  for(const[f,v]of Object.entries(man.furi)){const old=n>1&&man.lot[f]===undefined;put(nyu,f,old?v:v*n,'lt');put(mat,f,old?ceil(v/n):v,'slt');put(matF,f,old?v:v*n,'slt')}
  let d=cols[0];for(const o of [man.ship,man.furi,man.adj,man.stock])for(const k in o)if(k<d)d=k;
  for(const e of Object.values(CN.all))if(e.p===it.p&&!e.del&&e.d<d)d=e.d;
- const plan=satPlan(it,man), none={out:{}};SATL[it.p]=plan;SATP[it.p]=n>1?{}:plan.out;if(n>1)plan.late=[];
- const auto=n>1?lotFuri(it,cols,man,plan):autoFuri(it,cols,man,nyu,d,plan);
+ const dec=decOK(it), plan=satPlan(it,man,dec&&n===1), none={out:{},done:[],arr:f=>f};SATL[it.p]=plan;SATP[it.p]=n>1||dec?{}:plan.out;SATQ[it.p]=dec&&n===1?plan.out:{};if(n>1)plan.late=[];
+ let auto=n>1?lotFuri(it,cols,man,plan):dec?null:autoFuri(it,cols,man,nyu,d,plan);
+ const dz=DEC[it.p]=dec?decouple(it,man,nyu,mat,matF,d,cols[cols.length-1],plan,n>1?{out:auto.out,st:LOTS[it.p]}:null):null;
+ if(dz)auto={out:dz.out,cut:{}};
  for(const[f,v]of Object.entries(auto.out)){put(an,f,v*n,'lt');put(mat,f,v,'slt');put(matF,f,v*n,'slt')}
  const end=cols[cols.length-1];
  const d0=d, cs={...man.stock}, ce={};for(const e of Object.values(CN.all))if(e.p===it.p&&!e.del&&e.k==='stock')ce[e.d]=(ce[e.d]||0)+e.box;Object.assign(cs,ce);
@@ -477,11 +542,11 @@ function calc(it,cols){
   if(s!==null){st[d]=s;fc[d]=q;s+=inn;q+=inn+(an[d]||0)}
  }
  return {st,fc,diff}};
- const pa=paintPlan(it,man,matF,run().fc,n>1?none:plan);PAINT[it.p]=pa.out;MATS[it.p]=mat;
+ const pa=paintPlan(it,man,matF,run().fc,n>1?none:plan,dz&&dz.P);PAINT[it.p]=pa.out;MATS[it.p]=mat;
  for(const{A,x,fix}of Object.values(pa.dl)){const o=fix?nyu:an;o[A]=(o[A]||0)+x}
  const {st,fc,diff}=run();
  for(const k in an)nyu[k]=(nyu[k]||0)+an[k];
- return {nyu,mat,st,fc,diff,auto}}
+ return {nyu,mat,st,fc,diff,auto,dz}}
 function judge(v,d){if(v<0)return 'red';const w=weekOf(d);if(!w)return'';const x=w.items.find(i=>i.p===curP);if(!x||!x.base)return'';
  if(v<ceil(x.dayR))return'red';if(v<x.base)return'yel';if(v>x.base*2)return'blu';return''}
 let curP='';
@@ -506,8 +571,8 @@ function render(){
  let h='<thead><tr><th class="s c1">出荷背番<br>素材背番</th><th class="s c2">出荷品番<br>ロケーション</th><th class="s c3">素材LT</th><th class="s c4">合計LT</th>'+head.map(x=>'<th>'+x+'</th>').join('')+'<th class="s ck">項目</th><th>繰越<br>在庫</th>';
  for(const d of cols){const x=pd(d);h+=`<th class="${isHol(d)?'hol ':''}${d===TODAY?'today':''}" data-h="${d}">${x.getMonth()+1}/${x.getDate()}<br>${WD[x.getDay()]}</th>`}
  h+='</tr></thead><tbody>';
- AUTO={};LOTS={};PAINT={};SATP={};SATL={};HOLS=[];for(let d=cols[0],e=add(cols[cols.length-1],7);d<=e;d=add(d,1))if(isHol(d))HOLS.push(d);
- const cuts=[], fd=furiDay();const noStock=[], picks=isHol(TODAY)?[]:pickDays(TODAY);
+ AUTO={};LOTS={};PAINT={};DEC={};SATP={};SATQ={};SATL={};HOLS=[];for(let d=cols[0],e=add(cols[cols.length-1],7);d<=e;d=add(d,1))if(isHol(d))HOLS.push(d);
+ const cuts=[], stops=[], shorts=[], fd=furiDay();const noStock=[], picks=isHol(TODAY)?[]:pickDays(TODAY);
  rw.items.forEach((it,i)=>{
   curP=it.p;const r=calc(it,cols);AUTO[it.p]=r.auto.out;if(r.auto.cut[fd]!==undefined)cuts.push(`${it.se}（${r.auto.cut[fd]}→${r.auto.out[fd]}箱）`);const man=M(it.p), n=nj&&nj.items[it.p], cap=capOf(it,n);
   if(S.naiji[nk]&&!S.naiji[nk].items[it.p])push('NG',it.se+' '+it.p+'：今月の内示に品番がありません',it.p);
@@ -515,6 +580,9 @@ function render(){
   if(it.cap&&cap!==it.cap)push(cap<it.cap?'NG':'注意',`${it.se} ${it.p}：収容数は内示の ${cap} で計算しています（管理シートは ${it.cap}）。管理シートの収容数を ${cap} に直して、入れ直してください。日あたり・基準の箱数は管理シートのままなので、直すまで振出しが${cap<it.cap?'足りなくなる':'多くなる'}おそれがあります`,it.p);
   const oc=od.map(d=>S.ord[d][it.p]).filter(Boolean).flatMap(o=>Object.values(o)).map(x=>x[1]).find(c=>c!==cap);
   if(cap&&oc)push('注意',`${it.se} ${it.p}：受注実績の収容数（${oc}）が、${n&&n.cap>0?'内示':'管理シート'}の収容数（${cap}）とちがいます。どちらが正しいか確認してください（受注の箱数は ${oc} で計算しています）`,it.p);
+  if(r.dz){const z=r.dz, g=d=>d.slice(5).replace('-','/');
+   if(z.stop[fd]!==undefined&&man.furi[fd]===undefined){const re=Object.keys(z.out).sort().find(f=>f>fd&&z.stop[f]===undefined);stops.push(`${it.so}（${z.stop[fd]}→${z.out[fd]}箱。素材在庫 ${z.z0.v}箱〔${g(z.z0.d)}に数えた数〕／適正 ${z.target}箱。${re?'もとの数に戻るのは '+g(re)+' 分の見込み':'表の期間は減らしたまま'}）`)}
+   if(z.short[fd])shorts.push(`${it.so}（塗りたい ${z.short[fd].want}箱 → 素材がある ${z.short[fd].p}箱）`)}
   if(!Object.keys(r.st).length)noStock.push(it.se);
   const L=ltNow(it);
   if(L.slt>L.lt)push('注意',`${it.se} ${it.p}：素材LT（${L.slt}）が合計LT（${L.lt}）より長いです`,it.p);
@@ -538,14 +606,17 @@ function render(){
     else if(cls==='zk'){const s=r.st[d];c+=' e';if(counted(it.p,d,'stock')!==undefined)c+=' lock';
      if(s!==undefined){const q=r.fc[d];v=s+(d>=TODAY&&q!==s?`<span class="sm">見${q}</span>`:'');const k=judge(d>=TODAY?q:s,d);if(k&&!isHol(d))c+=' '+k}}
     else{c+=' e';const x=f==='mz'?counted(it.p,d,'mz'):man[f][d];v=x??'';if(x!==undefined)c+=' lock';
-     if(f==='furi'){const q=r.auto.out[d];if(x===undefined&&q!==undefined){v=q;c+=' au'}if(d===fd)c+=' now';if(lotOld(it,d))v+='<span class="sm">完成品</span>';const sa=satSum(x===undefined?SATP[it.p][d]:man.sat[d]);if(sa)v+=`<span class="sm sa">土${sa}</span>`}
-     if(f==='pt'){const q=PAINT[it.p][d];if(x===undefined&&q!==undefined){v=q;c+=' au'}if(d===fd)c+=' now';if(lotOf(it)>1&&v!=='')v+=`<span class="sm">完${v*lotOf(it)}</span>`}
+     if(f==='furi'){const q=r.auto.out[d];if(x===undefined&&q!==undefined){v=q;c+=' au'}if(d===fd)c+=' now';if(lotOld(it,d))v+='<span class="sm">完成品</span>';const sa=satSum(x===undefined?SATP[it.p][d]:man.sat[d]);if(sa)v+=`<span class="sm sa">土${sa}</span>`;if(q!==undefined&&x===undefined&&r.dz&&r.dz.stop[d]!==undefined)v+='<span class="sm st">素材多</span>'}
+     if(f==='mz'&&x===undefined&&r.dz&&d>=TODAY&&!isHol(d)&&r.dz.Z[d]!==undefined)v=`<span class="sm">見${r.dz.Z[d]}</span>`;
+     if(f==='pt'){const q=PAINT[it.p][d];if(x===undefined&&q!==undefined){v=q;c+=' au'}if(d===fd)c+=' now';if(lotOf(it)>1&&v!=='')v+=`<span class="sm">完${v*lotOf(it)}</span>`;const sa=satSum(x===undefined?SATQ[it.p][d]:man.ps[d]);if(sa)v+=`<span class="sm sa">土${sa}</span>`}
      if(f==='ship'){const q=ordBox(it.p,d);if(x===undefined)v=q??'';else if(q!==undefined&&q!==x)v=x+`<span class="sm">受${q}</span>`}
      if(f==='adj'&&r.diff[d]){v=(x??'')+`<span class="sm">差${r.diff[d]>0?'+':''}${r.diff[d]}</span>`}}
     h+=`<td class="${c}"${f&&!(cls==='lo'&&isHol(d))?` data-f="${f}" data-d="${d}"`:''}>${v}</td>`;
    }
    h+='</tr>'})
  });
+ if(shorts.length)push('NG',`${fd.slice(5).replace('-','/')} に塗る素材が足りないため、塗装指示を素材がある分まで減らしました ${shorts.length}点：素材背番 `+shorts.join('、'));
+ if(stops.length)push('参考',`素材在庫が多いため、振出しを減らしている品番 ${stops.length}点：素材背番 `+stops.join('、'));
  if(cuts.length)push('参考',`今回の振出しで、日あたり数の±20%にカットした品番 ${cuts.length}点：`+cuts.join('、')+'。残りは翌日以降に回します');
  if(!isHol(TODAY)&&hm()>=600&&!furiFixed(rw,fd))push('注意',fd.slice(5).replace('-','/')+' 分の振出しがまだ確定していません。「💾 振出しを保存」を押してください');
  if(!isHol(TODAY)&&hm()>=600&&!paintFixed(rw,fd))push('注意',fd.slice(5).replace('-','/')+' に塗る分の塗装指示がまだ確定していません。「💾 塗装指示書を保存」を押してください');
@@ -615,7 +686,7 @@ function commit(){if(!cur)return true;
  const m=M(cur.p), o=cur.f==='carry'?m:m[cur.f], k=cur.f==='carry'?'carry':cur.d;
  const nv=t===''?undefined:+t;
  if(o[k]!==nv&&!(cur.f==='ship'&&o[k]===undefined&&nv===ordBox(cur.p,cur.d))&&!(cur.f==='furi'&&o[k]===undefined&&nv===AUTO[cur.p]?.[cur.d])&&!(cur.f==='pt'&&o[k]===undefined&&nv===PAINT[cur.p]?.[cur.d])){
-  snap();if(cur.f==='furi')setFuri(cur.p,k,nv);else if(nv===undefined)delete o[k];else o[k]=nv;save();cur=null;ed.style.display='none';const x=scrollX,y=scrollY;render();scrollTo(x,y)}
+  snap();if(cur.f==='furi')setFuri(cur.p,k,nv);else if(cur.f==='pt')setPt(cur.p,k,nv);else if(nv===undefined)delete o[k];else o[k]=nv;save();cur=null;ed.style.display='none';const x=scrollX,y=scrollY;render();scrollTo(x,y)}
  cur=null;ed.style.display='none';return true}
 function cell(c){return !c.d?document.querySelector(`tr[data-p="${c.p}"] td[data-f="${c.f}"]`):document.querySelector(`tr[data-p="${c.p}"] td[data-f="${c.f}"][data-d="${c.d}"]`)}
 ed.onkeydown=e=>{
@@ -703,7 +774,7 @@ function saveFuri(){if(!isPC())return;let sh=furiSheet();if(!sh)return;
  dlSheet(sh)}
 function savePaint(){if(!isPC())return;let sh=paintSheet();if(!sh)return;
  if(!sh.fixed){if(!askCount(sh)||!confirm(`${sh.label} の塗装指示（${sh.tot(sh.sum).replace(/<[^>]+>/g,'')}）を確定し、Excelを保存します。\nよいですか？`))return;
-  snap();for(const x of sh.rows)if(x.q!==undefined)M(x.p).pt[sh.d]=x.q;save();redraw();sh=paintSheet()}
+  snap();for(const x of sh.rows)if(x.q!==undefined&&M(x.p).pt[sh.d]===undefined)setPt(x.p,sh.d,x.q);save();redraw();sh=paintSheet()}
  dlSheet(sh)}
 function dlSheet(sh){
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([furiXlsx(sh)],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));a.download=`FTS広田_${sh.name}_${sh.d}.xlsx`;a.click()}
