@@ -108,7 +108,7 @@ body.count #fSave,body.count #pSave,body.count #hand,body.count #drop,body.count
 .set label{display:block}
 </style></head><body>
 <div id="top">
- <h1>FTS広田 在庫管理ツール</h1><span class="ver">ver 2026-12-23k</span>
+ <h1>FTS広田 在庫管理ツール</h1><span class="ver">ver 2026-12-23l</span>
  <div id="bar"><button id="bIn" class="big">📝 在庫入力</button><button id="pSave" class="fb" style="background:#0f766e;color:#fff">💾 塗装指示書を保存（確定＋Excel）</button><button id="pPrt" class="fb" style="border:3px solid #0f766e">🖨 塗装指示書を印刷（A4横1枚）</button><button id="fSave" class="fb" style="background:#1d4ed8;color:#fff">💾 振出しを保存（確定＋Excel）</button><button id="fPrt" class="fb">🖨 振出し表を印刷（A4横1枚）</button><button id="bSet">⚙ 共有の設定</button><span id="syncSt"></span></div>
  <div id="conf"></div>
  <div id="drop">📂 <b>基準在庫のExcel（管理シート）</b>と<b>内示CSV</b>・<b>受注実績CSV</b>を、この画面にドロップしてください（何枚でも一度にOK）
@@ -249,15 +249,18 @@ function parseCSV(buf,name){
  const h=a[0].map(v=>String(v).trim());
  if(h.includes('納入指示日'))return parseOrder(a,h);
  const c=n=>{const i=h.indexOf(n);if(i<0)throw '内示CSVに列「'+n+'」がありません';return i};
- const C={y:c('年'),m:c('月'),pl:c('納入場所'),is:c('発行日'),p:c('社内品番'),q:c('所要量'),dq:c('日当り所要量'),cap:c('収容数'),d1:c('日別01'),se:h.indexOf('背番号')};
+ const C={y:c('年'),m:c('月'),pl:c('納入場所'),is:c('発行日'),p:c('社内品番'),q:c('所要量'),dq:c('日当り所要量'),cap:c('収容数'),d1:c('日別01'),se:h.indexOf('背番号'),nx:[h.indexOf('第二月'),h.indexOf('第三月')]};
  const got=a.slice(1).filter(r=>String(r[C.pl]).trim()===PLACE&&String(r[C.p]).trim());
  if(!got.length)throw '納入場所「'+PLACE+'」の行がありません';
  const key=got[0][C.y]+'-'+String(got[0][C.m]).padStart(2,'0');
- const items={}, hol=[], capSe={};
+ const items={}, hol=[], capSe={}, y0=+got[0][C.y], m0=+got[0][C.m];
+ // 第二月・第三月：月の列の右どなりが、その月の合計の数
+ const next=C.nx.map(i=>{const m=i<0?0:+got[0][i];return m>=1&&m<=12?[(m<m0?y0+1:y0)+'-'+String(m).padStart(2,'0'),i]:null}).filter(Boolean);
  for(const r of got){
   if(r[C.y]+'-'+String(r[C.m]).padStart(2,'0')!==key)throw '1つのCSVに複数の月があります';
   const p=String(r[C.p]).trim();
-  const it=items[p]||(items[p]={month:0,perDay:0,cap:+r[C.cap],daily:Array(31).fill(0)});
+  const it=items[p]||(items[p]={month:0,perDay:0,cap:+r[C.cap],daily:Array(31).fill(0),next:{}});
+  for(const[k,i]of next)it.next[k]=(it.next[k]||0)+(+r[i+1]||0);
   // 同じ品番の行が2つあるとき（背番号のない、収容数1の行など）は、背番号のある行の収容数を使う
   if(C.se>=0&&String(r[C.se]).trim()&&+r[C.cap]>0&&!capSe[p]){capSe[p]=1;it.cap=+r[C.cap]}
   if(!(it.cap>0)&&+r[C.cap]>0)it.cap=+r[C.cap];
@@ -267,7 +270,7 @@ function parseCSV(buf,name){
  for(let i=0;i<31;i++)if(String(got[0][C.d1+i]).trim()==='***')hol.push(i+1);
  const issued=String(got[0][C.is]).trim(), old=S.naiji[key];
  if(old&&old.issued>issued&&!confirm(key+' は、より新しい発行日（'+old.issued+'）の内示が入っています。古い内示（'+issued+'）で置きかえますか？'))return;
- S.naiji[key]={file:name,issued,hol,items};
+ S.naiji[key]={file:name,issued,hol,items,nx:next.map(x=>x[0])};
 }
 async function readFiles(list){
  if(!isPC())return;
@@ -314,7 +317,13 @@ function pickDays(d){d=addWork(d,1);const a=[d];for(d=add(d,1);isHol(d);d=add(d,
 const capOf=(it,x)=>(x&&x.cap>0?x.cap:0)||it.cap;
 // 振れ・遅れ（箱）も同じ収容数で数える（週の数を持っていない前の版の管理シートは、シートの収容数のまま）
 const fureOf=(it,c)=>it.week&&it.days&&c?ceil(ceil(it.week/c)/it.days*0.3):it.fure;
-function naijiBox(it,d){const n=S.naiji[d.slice(0,7)];if(!n)return null;const x=n.items[it.p];if(!x)return null;const q=x.daily[pd(d).getDate()-1];const c=capOf(it,x);return q&&c?ceil(q/c):0}
+// 日別の内示がまだない月は、いちばん新しい内示CSVの第二月・第三月の数を稼働日で割った見込み（合計が月の箱数と合うように分ける）
+const nextOf=k=>S.naiji[k]?null:S.naiji[Object.keys(S.naiji).sort().reverse().find(j=>j<k&&(S.naiji[j].nx||[]).includes(k))]||null;
+const wdays=k=>{const a=[];for(let d=k+'-01';d.startsWith(k);d=add(d,1))if(!isHol(d))a.push(d);return a};
+function naijiBox(it,d){const k=d.slice(0,7), n=S.naiji[k];
+ if(!n){const x=nextOf(k)?.items[it.p], c=capOf(it,x);if(!x||!c)return null;
+  const w=wdays(k), i=w.indexOf(d), t=x.next[k]||0;return i<0?0:ceil(t*(i+1)/w.length/c)-ceil(t*i/w.length/c)}
+ const x=n.items[it.p];if(!x)return null;const q=x.daily[pd(d).getDate()-1];const c=capOf(it,x);return q&&c?ceil(q/c):0}
 // 受注の箱数。受注を取り込んだ日に品番がなければ0（いちばん後の日は、発行の途中かもしれないので空欄のまま）
 const ordLast=()=>Object.keys(S.ord).sort().pop();
 function ordBox(p,d){const o=S.ord[d];if(!o)return undefined;if(o[p])return Object.values(o[p]).reduce((s,x)=>s+x[0],0);return d===ordLast()?undefined:0}
@@ -598,7 +607,7 @@ function render(){
    h+=cls==='zk'?`<td class="e${man.carry!=null?' lock':''}" data-f="carry">${man.carry??''}</td>`:'<td></td>';
    for(const d of cols){
     let v='',c='d'+(isHol(d)?' hol':'')+(d===TODAY?' today':'')+((cls==='nj'||cls==='sk')&&picks.includes(d)&&(!isHol(d)||need(it,d))?' pick':'');
-    if(cls==='nj'){const o=ordBox(it.p,d), b=naijiBox(it,d);v=o===undefined?b||'':o+(b!==null&&b!==o?`<span class="sm">内${b}</span>`:'');if(!isHol(d)){const s=SATL[it.p].all.filter(x=>x.ship===d).reduce((s,x)=>s+x.q,0);if(s)v+=`<span class="sm sa">土+${s}</span>`}}
+    if(cls==='nj'){const o=ordBox(it.p,d), b=naijiBox(it,d);v=o===undefined?(b?b+(S.naiji[d.slice(0,7)]?'':'<span class="sm">見込</span>'):''):o+(b!==null&&b!==o?`<span class="sm">内${b}</span>`:'');if(!isHol(d)){const s=SATL[it.p].all.filter(x=>x.ship===d).reduce((s,x)=>s+x.q,0);if(s)v+=`<span class="sm sa">土+${s}</span>`}}
     else if(cls==='lo'){const s=LOTS[it.p][d];if(s&&!isHol(d)){v=s.old&&man.lrem[d]===undefined?'':`${s.rem}/${lotOf(it)}`;if(!s.old&&(furiOf(it.p,d)||0)>0)c+=' hit'}if(man.lrem[d]!==undefined)c+=' lock';if(d===fd)c+=' now';if(!isHol(d))c+=' e'}
     else if(cls==='mi')v=r.mat[d]||'';
     else if(cls==='ny')v=r.nyu[d]||'';
@@ -628,7 +637,7 @@ function render(){
   if(ex.length)push('参考',`表にない内示品番（ロケーションなし）${ex.length}点：`+ex.map(p=>p+'('+nj.items[p].month+'個)').join('、'))}
  {const have=new Set(rw.items.map(i=>i.p)), ex=[...new Set(od.flatMap(d=>Object.keys(S.ord[d])))].filter(p=>!have.has(p));
   if(ex.length)push('参考',`表にない受注品番 ${ex.length}点：`+ex.join('、'))}
- const nx=cols[cols.length-1].slice(0,7);if(!S.naiji[nx])push('参考',nx+' の日別内示はまだありません。翌月の休みは土日（と1/1～1/3）にしています。ちがう日は見出しをクリックして直してください');
+ const nx=cols[cols.length-1].slice(0,7);if(!S.naiji[nx])push(nextOf(nx)?'参考':'注意',nx+' の日別内示はまだありません。'+(nextOf(nx)?'前の月の内示CSVにある月の数を、稼働日で割った見込み（「見込」）で計算しています。':'今月の内示CSVを入れ直すと、翌月の見込みで振出しを計算できます。')+'翌月の休みは土日（と1/1～1/3）にしています。ちがう日は見出しをクリックして直してください');
  tbl.innerHTML=h+'</tbody>';fitBig();drawAndon(al)}
 // 背番・ロケーションの大きな文字が枠からはみ出すときは、枠に入る大きさまで縮める（端末の文字の幅は機種でちがうため）
 function fitBig(){const g=document.createRange();

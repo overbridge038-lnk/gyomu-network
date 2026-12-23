@@ -9,7 +9,7 @@
      「新しい版があります」と表示されます
    ========================================================= */
 
-var SITE_VER = '2026-12-23n';
+var SITE_VER = '2026-12-23o';
 
 /* GitHub Pages の場所（各ツールのリポジトリはここの下にある） */
 var BASE = 'https://overbridge038-lnk.github.io/';
@@ -204,7 +204,7 @@ var TOOLS = [
   { id: 'fts-hirota-zaiko', icon: '🏷️', name: 'FTS広田 在庫管理',
     desc: 'FTS広田（協豊製作所）の在庫を入力・閲覧',
     names: { id: 'Stok FTS Hirota', tl: 'Stock ng FTS Hirota', en: 'FTS Hirota Stock' },
-    file: 'tools/fts-hirota-zaiko.html', ver: '2026-12-23k' },
+    file: 'tools/fts-hirota-zaiko.html', ver: '2026-12-23l' },
 
   /* FTS本社 在庫管理（2026-12-23・ストア。広田とは別のツール・別のデータ） */
   { id: 'fts-honsha-zaiko', icon: '🏷️', name: 'FTS本社 在庫管理',
