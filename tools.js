@@ -9,7 +9,7 @@
      「新しい版があります」と表示されます
    ========================================================= */
 
-var SITE_VER = '2026-12-23k';
+var SITE_VER = '2026-12-23l';
 
 /* GitHub Pages の場所（各ツールのリポジトリはここの下にある） */
 var BASE = 'https://overbridge038-lnk.github.io/';
@@ -208,9 +208,9 @@ var TOOLS = [
 
   /* FTS本社 在庫管理（2026-12-23・ストア。広田とは別のツール・別のデータ） */
   { id: 'fts-honsha-zaiko', icon: '🏷️', name: 'FTS本社 在庫管理',
-    desc: 'FTS本社工場の在庫・振出し・塗装指示',
+    desc: 'FTS本社工場の在庫・振出し・目詰まり調査',
     names: { id: 'Stok FTS Honsha', tl: 'Stock ng FTS Honsha', en: 'FTS Honsha Stock' },
-    file: 'tools/fts-honsha-zaiko.html', ver: '2026-12-23a' },
+    file: 'tools/fts-honsha-zaiko.html', ver: '2026-12-23b' },
 
   { id: 'furidashi', icon: '🧾', name: '購入かんばん振出しチェック',
     desc: '振出し表と読取データを照合',

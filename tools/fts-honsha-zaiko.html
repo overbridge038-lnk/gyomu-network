@@ -26,9 +26,22 @@ tr.fr td.now{border:4px solid #1d4ed8;font-size:20px;font-weight:bold;font-style
 tr.fr td.now.lock{background:#d5f3dc}
 #bar .fb{font-size:20px;font-weight:bold;min-height:72px;padding:12px 20px}
 #prt{display:none}
+#jams{display:flex;flex-direction:column;gap:8px;margin:8px 0}.jc{border:4px solid #b91c1c;border-radius:10px;padding:8px 14px;background:#fff1f1;font-size:18px;display:flex;gap:18px;align-items:center}.jc .no{font-size:44px;font-weight:bold;line-height:1}.jc .wh{font-size:24px;font-weight:bold;color:#b91c1c}.jc div{min-width:0}
+/* 目詰まり調査の指示書（A4縦） */
+.jm{width:192mm;height:279mm;overflow:hidden;color:#000;font-size:calc(var(--f)*1pt);line-height:1.25}
+.jm .jt{display:flex;justify-content:space-between;align-items:flex-end;height:11mm;white-space:nowrap;border-bottom:.6mm solid #000}.jm .jt b{font-size:17pt}.jm .jt span{font-size:10pt}
+.jm .jl{height:9mm;display:flex;align-items:center;font-size:9.5pt;white-space:nowrap}
+.jm .jb{height:calc(var(--h)*1mm);border:.6mm solid #000;margin-bottom:2mm;padding:1mm 2mm;display:flex;flex-direction:column;justify-content:space-between;overflow:hidden}
+.jm .j1{display:flex;align-items:center;gap:4mm;white-space:nowrap}.jm .j1 .n{font-size:1.9em;font-weight:bold;line-height:1}.jm .j1 .k{font-size:1.35em;font-weight:bold}
+.jm .j2{display:flex;align-items:stretch;gap:1mm}.jm .j2 .a{align-self:center;font-weight:bold}
+.jm .st{flex:1;border:.3mm solid #666;text-align:center;padding:.6mm;min-width:0}.jm .st b{display:block}.jm .st.x{border:1.2mm solid #000;background:#ffd9d9}.jm .st i{display:block;font-style:normal;background:#000;color:#fff;font-weight:bold}
+.jm .j3 div{padding-left:1.4em;text-indent:-1.4em}.jm .j3 b{font-size:1.05em}
+.jm .j4{flex:1;min-width:40mm}.jm .j4 div{display:flex;gap:1mm;line-height:1.6}.jm .j4 span{border-bottom:.3mm solid #000;flex:1}
+.jm .j3{word-break:auto-phrase}
 @page{size:A4 landscape;margin:8mm}
 @media print{body.prt{width:auto;min-width:0;background:#fff}body.prt>*{display:none!important}
  body.prt>#prt{display:block!important;width:281mm;height:192mm;overflow:hidden;color:#000}
+ body.prt>#prt.v{width:192mm;height:279mm}
  #prt *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
  #prt .pt{display:flex;justify-content:space-between;align-items:center;height:13mm;font-size:var(--t,12pt);line-height:1.1;white-space:nowrap;overflow:visible}#prt .pt b{font-size:1.58em}#prt .pn{white-space:nowrap}
  #prt .pg{display:flex;gap:4mm}#prt table{flex:none;width:136mm;table-layout:fixed;border-collapse:collapse;align-self:flex-start}
@@ -77,7 +90,7 @@ input[type=date]{font-size:16px;padding:8px;min-height:44px}
 #bIn.big{font-size:28px;font-weight:bold;padding:14px 40px;min-height:72px;background:#1b7f3b;color:#fff;border:0}
 #syncSt{display:inline-block;padding:8px 12px;border-radius:8px;font-weight:bold}
 #syncSt.ok{background:#d5f3dc}#syncSt.wait{background:#fff1bf}#syncSt.ng{background:#ffd9d9;color:#900}#syncSt.off{background:#eee}
-body.count #fSave,body.count #pSave,body.count #hand,body.count #drop,body.count #undo,body.count #redo,body.count #imp,body.count label.imp,body.count #hadd,body.count #hf,body.count #ht,body.count #hlist button{display:none}
+body.count #fSave,body.count #hand,body.count #drop,body.count #undo,body.count #redo,body.count #imp,body.count label.imp,body.count #hadd,body.count #hf,body.count #ht,body.count #hlist button{display:none}
 .ov2{position:fixed;inset:0;z-index:20;background:#f4f6f9;display:none;flex-direction:column;width:100vw;font-size:18px}
 .ov2.on{display:flex}
 .ih{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:8px;background:#1f4e78;color:#fff}
@@ -109,8 +122,8 @@ body.count #fSave,body.count #pSave,body.count #hand,body.count #drop,body.count
 #itT{border-collapse:collapse;width:100%}#itT th,#itT td{position:static;border:1px solid #999;padding:6px;text-align:center;font-size:18px}#itT b{font-size:30px}#itT input{width:100%;min-width:90px;height:60px;font-size:28px;text-align:center}#itT input.ng{background:#ff9b9b}
 </style></head><body>
 <div id="top">
- <h1>FTS本社 在庫管理ツール</h1><span class="ver">ver 2026-12-23a</span>
- <div id="bar"><button id="bIn" class="big">📝 在庫入力</button><button id="pSave" class="fb" style="background:#0f766e;color:#fff">💾 塗装指示書を保存（確定＋Excel）</button><button id="pPrt" class="fb" style="border:3px solid #0f766e">🖨 塗装指示書を印刷（A4横1枚）</button><button id="fSave" class="fb" style="background:#1d4ed8;color:#fff">💾 振出しを保存（確定＋Excel）</button><button id="fPrt" class="fb">🖨 振出し表を印刷（A4横1枚）</button><button id="bItem" class="fb" style="border:3px solid #b45309">🏷️ 品番の設定（LT・基準）</button><button id="bSet">⚙ 共有の設定</button><span id="syncSt"></span></div>
+ <h1>FTS本社 在庫管理ツール</h1><span class="ver">ver 2026-12-23b</span>
+ <div id="bar"><button id="bIn" class="big">📝 在庫入力</button><button id="jPrt" class="fb" style="background:#b91c1c;color:#fff">🔍 目詰まり調査の指示書を印刷（A4縦1枚）</button><button id="fSave" class="fb" style="background:#1d4ed8;color:#fff">💾 振出しを保存（確定＋Excel）</button><button id="fPrt" class="fb">🖨 振出し表を印刷（A4横1枚）</button><button id="bItem" class="fb" style="border:3px solid #b45309">🏷️ 品番の設定（LT・基準）</button><button id="bSet">⚙ 共有の設定</button><span id="syncSt"></span></div>
  <div id="conf"></div>
  <div id="drop">📂 <b>対象品番_条件のExcel</b>と<b>内示CSV</b>・<b>受注実績CSV</b>を、この画面にドロップしてください（何枚でも一度にOK）
   <label class="btn">ファイルを選ぶ<input type="file" id="file" multiple accept=".xlsx,.csv" hidden></label>
@@ -122,14 +135,16 @@ body.count #fSave,body.count #pSave,body.count #hand,body.count #drop,body.count
  </div>
  <div class="lg" style="margin:4px 0;font-size:15px"><b>1日の流れ</b>：6:00～翌4:00 塗装　／　8:00～24:00 完成品の集荷（翌稼働日の出荷分。土曜日分は前日の金曜日に出荷するので、木曜日に集荷）　／　8:00～12:00 在庫を数える　／　8:00～24:00 ストア入れ<br>日付は朝4:00に切りかわります</div>
  <div class="lg" style="margin:4px 0">長期連休（飛ばす日）：<input type="date" id="hf"> ～ <input type="date" id="ht"><button id="hadd">追加</button><span id="hlist"></span></div>
- <div class="lg">単位：<b>箱</b>　在庫の色：<span style="background:#ff9b9b">赤＝翌稼働日の出荷に足りない</span><span style="background:#ffe566">黄＝出荷は足りるが、基準在庫より少ない</span><span style="background:#a9d0ff">青＝基準の2倍より多い</span><span>「見」＝内示と自動の振出し・塗装指示も入れた見込み（今日以降の色は見込みで判定）</span><span style="border:2px solid #2a9d3a">緑枠＝今日(8～24時)集荷する分</span></div>
- <div class="lg" id="hand">完成品在庫：その日の<b>集荷を引く前</b>の数です。この数が、翌稼働日の出荷数以上ならOKです。集荷した後に数えたときは、集荷した分を足して入れます。<br>出荷：受注実績CSVの数が自動で入ります。手で入れた数があれば、そちらを使います（空にすると受注実績に戻る）。<br>振出し：その日の出荷＋在庫の過不足（基準との差を5日に分ける）で自動計算し、日あたり数の±20%でカットします。ロットアップの背番は、出荷した箱をためて、決まった箱数になるごとに素材を振り出します（マスの数は素材の箱数）。土曜日分は、木曜日の集荷に間に合うように、5稼働日に分けて先に足します（「土n」＝その中の土曜日分）。<b style="border:3px solid #1d4ed8;padding:0 6px;display:inline-block">青い枠</b>＝今振り出す数＝翌稼働日の分（白＝未確定／緑＝確定）。<br>塗装指示：入荷した素材を、次の稼働日に塗ります。塗ったものは、その次の稼働日の集荷から使えます。数は、素材入荷の数＋完成品在庫の過不足（足し引きは日あたり数の20%まで。ロットアップの背番はロット単位）。<b style="border:3px solid #0f766e;padding:0 6px;display:inline-block">緑の太枠</b>＝今指示する数＝翌稼働日に塗る分。<br>手入力：出荷・振出し・塗装指示・素材在庫・不良調整・在庫・繰越のマスをクリック → 数を入れて Enter（消すときは空にして Enter）。素材LT・基準のマスをクリックすると「品番の設定」が開きます。日付の見出しをクリックで休み⇔稼働を切替。</div>
+ <div class="lg">単位：<b>箱</b>　在庫の色：<span style="background:#ff9b9b">赤＝翌稼働日の出荷に足りない</span><span style="background:#ffe566">黄＝出荷は足りるが、基準在庫より少ない</span><span style="background:#a9d0ff">青＝基準の2倍より多い</span><span>「見」＝内示と自動の振出しも入れた見込み（今日以降の色は見込みで判定）</span><span style="border:2px solid #2a9d3a">緑枠＝今日(8～24時)集荷する分</span></div>
+ <div class="lg" id="hand">完成品在庫：その日の<b>集荷を引く前</b>の数です。この数が、翌稼働日の出荷数以上ならOKです。集荷した後に数えたときは、集荷した分を足して入れます。<br>出荷：受注実績CSVの数が自動で入ります。手で入れた数があれば、そちらを使います（空にすると受注実績に戻る）。<br>振出し：その日の出荷＋在庫の過不足（基準との差を5日に分ける）で自動計算し、日あたり数の±20%でカットします。ロットアップの背番は、出荷した箱をためて、決まった箱数になるごとに素材を振り出します（マスの数は素材の箱数）。土曜日分は、木曜日の集荷に間に合うように、5稼働日に分けて先に足します（「土n」＝その中の土曜日分）。<b style="border:3px solid #1d4ed8;padding:0 6px;display:inline-block">青い枠</b>＝今振り出す数＝翌稼働日の分（白＝未確定／緑＝確定）。<br>塗装：入荷した素材は、全部塗ります（塗装の指示はいりません）。塗り終わる日＝振出しの日＋合計LT。<br>目詰まり調査：今日数えた完成品在庫が翌稼働日の出荷に足りないとき、前に数えた在庫からの動きと素材在庫をくらべて、振出し・素材入荷・塗装・完成品・出荷のどこで止まっているかを出します。素材在庫も数えると、塗装と素材入荷のどちらかまで分かります。<br>手入力：素材LT・合計LT・出荷・振出し・素材在庫・不良調整・在庫・繰越のマスをクリック → 数を入れて Enter（消すときは空にして Enter）。基準のマスをクリックすると「品番の設定」が開きます。素材LTを変えると、塗装LTはそのままで合計LTもいっしょに動きます。日付の見出しをクリックで休み⇔稼働を切替。</div>
+ <div id="jams"></div>
  <div id="sats"></div>
  <div id="lots"></div>
  <h3 style="margin:6px 0">あんどん <span id="cnt"></span></h3>
  <div id="andon"></div>
 </div>
 <table id="tbl"></table>
+<style id="pgs"></style>
 <div id="prt"></div>
 <input id="ed" inputmode="numeric">
 <div class="ov2" id="inp">
@@ -142,7 +157,7 @@ body.count #fSave,body.count #pSave,body.count #hand,body.count #drop,body.count
 </div>
 <div class="ov2" id="its" style="overflow:auto"><div class="set" style="max-width:1100px">
  <h2>品番の設定（LT・基準・ロケーション）</h2>
- <p style="font-size:16px"><b>素材LT</b>＝振出しの日から素材が入荷するまでの稼働日数。塗装（翌稼働日）は自動で足します。<br><b>基準在庫</b>＝完成品を何日分持つか（例：2、1.5）。日あたり数は内示CSVから自動で計算します。</p>
+ <p style="font-size:16px"><b>素材LT</b>＝振出しの日から素材が入荷するまでの稼働日数。<b>塗装LT</b>＝素材が入荷してから塗り終わるまでの稼働日数（入荷の翌稼働日に塗るなら 1）。<b>合計LT</b>＝素材LT＋塗装LT。どちらを直しても、もう片方が動きます。<br><b>基準在庫</b>＝完成品を何日分持つか（例：2、1.5）。日あたり数は内示CSVから自動で計算します。</p>
  <table id="itT"></table><p id="itE" style="color:#b91c1c;font-weight:bold;font-size:18px"></p>
  <p><button id="itS" style="background:#1b7f3b;color:#fff;font-size:22px;min-height:64px;padding:12px 28px">保存する</button> <button id="itC" style="font-size:22px;min-height:64px;padding:12px 28px">やめる</button></p>
 </div></div>
@@ -289,7 +304,7 @@ const gcd=(a,b)=>b?gcd(b,a%b):a;
 function mkItem(c,k){
  let x=monOf(c.p,k);if(!x){const ks=Object.keys(S.naiji).sort(), j=ks.find(j=>j>k)||ks[ks.length-1];x=j?monOf(c.p,j):null}
  const cap=x&&x.cap>0?x.cap:c.cap, g=gcd(cap,c.scap), t=S.set[c.p]||{}, dayR=x?Math.round(x.perDay/cap*100)/100:0, bd=t.bd||0;
- return {...c,cap,capX:c.cap,a:c.scap/g,b:cap/g,loc:t.loc||'',slt:t.slt||0,lt:t.slt?t.slt+1:0,bd,ok:!!(t.slt&&bd),dayR,base:ceil(dayR*bd)}}
+ return {...c,cap,capX:c.cap,a:c.scap/g,b:cap/g,loc:t.loc||'',slt:t.slt||0,lt:t.slt?(t.lt||t.slt+1):0,bd,ok:!!(t.slt&&bd),dayR,base:ceil(dayR*bd)}}
 const allItems=k=>S.cond?{items:S.cond.items.map(c=>mkItem(c,k))}:null;
 const weekOf=d=>allItems(d.slice(0,7));
 const refWeek=()=>weekOf(TODAY);
@@ -301,7 +316,7 @@ function isHol(d){if(d in S.hol)return S.hol[d];
  return x.getDay()%6===0}
 function addWork(d,n){while(n>0){d=add(d,1);if(!isHol(d))n--}return d}
 const M=p=>{const m=S.man[p]||(S.man[p]={ship:{},furi:{},adj:{},stock:{}});for(const k of['mz','lot','lrem','pt','sat'])if(!m[k])m[k]={};return m};
-function ltNow(it){const h=S.lth[it.p];return h&&h.length?h[h.length-1]:{slt:it.slt,lt:it.lt}} // 合計LT＝素材LT＋1（入荷の翌稼働日に塗装）
+function ltNow(it){const h=S.lth[it.p];return h&&h.length?h[h.length-1]:{slt:it.slt,lt:it.lt}} // 合計LT＝素材LT＋塗装LT（はじめは1＝入荷の翌稼働日に塗装）
 // 合計LTの変更は「変更した日にまだ入荷していない分」だけに効かせる（過ぎた日の完成品在庫を変えないため）。
 // 素材LTの変更は、素材入荷の行の全部の日に効かせる（素材入荷は見るだけの行で、在庫の計算には使わない）
 function arrive(it,f,key){if(key==='slt'){const n=ltNow(it).slt;return n?addWork(f,n):null}
@@ -442,35 +457,14 @@ function drawSat(rw,push){
  const none=Object.keys(S.naiji).sort().filter(k=>k>=TODAY.slice(0,7)&&!HOLS.some(h=>h.startsWith(k)&&rw.items.some(it=>naijiBox(it,h))));
  if(none.length)push('参考','内示に土曜日分はありません：'+none.join('、'))}
 $('sats').onclick=e=>{const b=e.target.closest('button[data-sat]');if(!b||!isPC())return;const h=b.dataset.sat;if(S.sat[h]===b.dataset.k)delete S.sat[h];else S.sat[h]=b.dataset.k;save();redraw()};
-/* ---------- 塗装指示 ----------
-   前の稼働日に入荷する素材を、次の稼働日に塗る。塗ったものは 合計LT－素材LT（塗装1日＋搬送）で完成品に入荷する。
-   数＝素材入荷の数 ＋（基準在庫 － 入荷したあとの見込み在庫）÷ FIX_DAYS（足し引きは日あたり数の CAP まで。少ない品番でも素材1箱まで）
-   man.pt[日付]＝確定した数・手で入れた数（素材の箱数）。素材入荷の数とのちがいだけを、完成品の入荷に足し引きする */
-let PAINT={}, MATS={};
 const prevWork=d=>{do d=add(d,-1);while(isHol(d));return d};
-function paintPlan(it,man,mat,fc,plan){
- const L=ltNow(it), out={}, dl={}, days=Object.keys(mat).sort(), p0=furiDay(), gap=Math.max(0,L.lt-L.slt-1);
- if(!it.ok||!days.length)return {out,dl};
- const end=addWork(days[days.length-1],1);let plus=0;
- let d=[p0,addWork(days[0],1),...Object.keys(man.pt)].sort()[0];if(isHol(d))d=addWork(d,1);
- for(;d<=end||d<=p0;d=addWork(d,1)){
-  const m=mat[prevWork(d)]||0, f=fin(it,m), A=addWork(d,gap);let v=man.pt[d];
-  if(v===undefined){
-   if(d<p0){if(m)out[d]=m;continue} // 指示しなかった日は、素材入荷のとおりに塗ったとみなす
-   const w=wkItem(it,d), x1=addWork(A,1), s=fc[x1], cap=Math.max(1,Math.round(w.dayR*CAP/it.a)); // 足し引きはロット単位
-   const c=s===undefined?0:Math.round((w.base+satKeep(it,man,plan,x1)-s-plus)/FIX_DAYS/it.a);
-   v=out[d]=Math.max(0,m+Math.min(cap,Math.max(-cap,c))*it.b);
-  }
-  const x=fin(it,v)-f;if(d>=p0)plus+=x;if(x)dl[d]={A,x,fix:man.pt[d]!==undefined};
- }
- return {out,dl}}
 function calc(it,cols){
  const man=M(it.p), nyu={}, mat={}, an={}, lot=isLot(it);
  const put=(o,f,v,k)=>{const a=arrive(it,f,k);if(a)o[a]=(o[a]||0)+v};
  for(const[f,v]of Object.entries(man.furi)){put(nyu,f,fin(it,v),'lt');put(mat,f,v,'slt')}
  let d=cols[0];for(const o of [man.ship,man.furi,man.adj,man.stock])for(const k in o)if(k<d)d=k;
  for(const e of Object.values(CN.all))if(e.p===it.p&&!e.del&&e.d<d)d=e.d;
- const plan=satPlan(it,man), none={out:{}};if(!it.ok){plan.out={};plan.late=[]}SATL[it.p]=plan;SATP[it.p]=lot?{}:plan.out;if(lot)plan.late=[];
+ const plan=satPlan(it,man);if(!it.ok){plan.out={};plan.late=[]}SATL[it.p]=plan;SATP[it.p]=lot?{}:plan.out;if(lot)plan.late=[];
  const auto=!it.ok?{out:{},cut:{}}:lot?lotFuri(it,cols,man,plan):autoFuri(it,cols,man,nyu,d,plan);
  for(const[f,v]of Object.entries(auto.out)){put(an,f,fin(it,v),'lt');put(mat,f,v,'slt')}
  const end=cols[cols.length-1];
@@ -486,8 +480,6 @@ function calc(it,cols){
   if(s!==null){st[d]=s;fc[d]=q;s+=inn-out;q+=inn+(an[d]||0)-outQ}
  }
  return {st,fc,diff}};
- const pa=paintPlan(it,man,mat,run().fc,lot?none:plan);PAINT[it.p]=pa.out;MATS[it.p]=mat;
- for(const{A,x,fix}of Object.values(pa.dl)){const o=fix?nyu:an;o[A]=(o[A]||0)+x}
  const {st,fc,diff}=run();
  for(const k in an)nyu[k]=(nyu[k]||0)+an[k];
  return {nyu,mat,st,fc,diff,auto}}
@@ -511,13 +503,13 @@ function render(){
  if(saveErr)push('NG','この端末に自動保存できていません。「保存データを書き出す」で残してください');
  if(!rw){if(od.length)push('注意','受注実績は取り込みました。対象品番_条件のExcelを入れると、表に出ます');tbl.innerHTML='';$('lots').innerHTML='';drawAndon(al);return}
  const cols=dates(), nk=TODAY.slice(0,7), nj=S.naiji[nk]||S.naiji[Object.keys(S.naiji).sort().pop()];
- {const no=rw.items.filter(it=>!it.ok).map(it=>it.se);if(no.length)push('NG','素材LTか基準在庫が入っていない品番 '+no.length+'点：背番 '+no.join('、')+'。「🏷️ 品番の設定」で入れると、振出しと塗装指示の計算が始まります')}
+ {const no=rw.items.filter(it=>!it.ok).map(it=>it.se);if(no.length)push('NG','素材LTか基準在庫が入っていない品番 '+no.length+'点：背番 '+no.join('、')+'。「🏷️ 品番の設定」で入れると、振出しの計算が始まります')}
  if(!S.naiji[nk])push('NG','今月（'+nk+'）の内示CSVがありません');
  const head=['収容数<br>完成品/素材','個/月','個/日','日あたり(箱)','基準(日分)','基準(箱)'];
  let h='<thead><tr><th class="s c1">出荷背番<br>素材背番</th><th class="s c2">出荷品番<br>ロケーション</th><th class="s c3">素材LT</th><th class="s c4">合計LT</th>'+head.map(x=>'<th>'+x+'</th>').join('')+'<th class="s ck">項目</th><th>繰越<br>在庫</th>';
  for(const d of cols){const x=pd(d);h+=`<th class="${isHol(d)?'hol ':''}${d===TODAY?'today':''}" data-h="${d}">${x.getMonth()+1}/${x.getDate()}<br>${WD[x.getDay()]}</th>`}
  h+='</tr></thead><tbody>';
- AUTO={};LOTS={};PAINT={};SATP={};SATL={};HOLS=[];for(let d=cols[0],e=add(cols[cols.length-1],7);d<=e;d=add(d,1))if(isHol(d))HOLS.push(d);
+ AUTO={};LOTS={};SATP={};SATL={};HOLS=[];for(let d=cols[0],e=add(cols[cols.length-1],7);d<=e;d=add(d,1))if(isHol(d))HOLS.push(d);
  const cuts=[], fd=furiDay();const noStock=[], picks=isHol(TODAY)?[]:pickDays(TODAY);
  rw.items.forEach((it,i)=>{
   curP=it.p;const r=calc(it,cols);AUTO[it.p]=r.auto.out;if(r.auto.cut[fd]!==undefined)cuts.push(`${it.se}（${r.auto.cut[fd]}→${r.auto.out[fd]}箱）`);const man=M(it.p), n=nj&&nj.items[it.p], cap=it.cap;
@@ -531,12 +523,12 @@ function render(){
   const L=ltNow(it);
   andonItem({...it,lt:L.lt},r,push);
   const vals=[cap+'／'+it.scap,n?n.month.toLocaleString():'',n?n.perDay.toLocaleString():'',it.dayR?it.dayR.toFixed(1):'',it.bd||'未',it.ok?it.base:''];
-  const kinds=[['nj','受注・内示'],['sk','出荷(出荷日)','ship'],['fr','振出し','furi'],['mi','素材入荷<small> 8～24時</small>'],['ms','素材在庫<small> 8-12時</small>','mz'],['pa','塗装指示<small> 塗る日</small>','pt'],['ny','入荷<small> 塗り上がり</small>'],['ad','不良・調整','adj'],['kj','基準在庫'],['zk','完成品在庫<small> 集荷の前</small>','stock']];
-  if(isLot(it)){kinds[2][1]='振出し<small> 素材の箱</small>';kinds[5][1]='塗装指示<small> 素材の箱</small>';kinds.splice(3,0,['lo','ロットアップ<small> 残り</small>','lrem'])}
+  const kinds=[['nj','受注・内示'],['sk','出荷(出荷日)','ship'],['fr','振出し','furi'],['mi','素材入荷<small> 8～24時</small>'],['ms','素材在庫<small> 8-12時</small>','mz'],['ny','入荷<small> 塗り上がり</small>'],['ad','不良・調整','adj'],['kj','基準在庫'],['zk','完成品在庫<small> 集荷の前</small>','stock']];
+  if(isLot(it)){kinds[2][1]='振出し<small> 素材の箱</small>';kinds.splice(3,0,['lo','ロットアップ<small> 残り</small>','lrem'])}
   const rs=kinds.length;
   kinds.forEach(([cls,label,f],j)=>{
    h+=`<tr class="${cls}${j?'':' first'}" data-p="${esc(it.p)}">`;
-   if(!j){h+=`<td class="s c1" rowspan="${rs}">${[it.se,it.so].map(v=>`<div class="bn${v.length>3?' l4':''}">${esc(v)}</div>`).join('')}</td><td class="s c2" rowspan="${rs}"><div class="hin">${esc(it.p)}</div><div class="lc">${locHtml(it.loc)}</div></td>`+['slt','lt'].map((k,z)=>`<td rowspan="${rs}" class="s c${z+3} e${L[k]?'':' ov'}" data-f="slt">${L[k]||'未'}</td>`).join('')+vals.map((v,z)=>`<td rowspan="${rs}"${z>3?' class="e" data-f="slt"':''}>${esc(v)}</td>`).join('')}
+   if(!j){h+=`<td class="s c1" rowspan="${rs}">${[it.se,it.so].map(v=>`<div class="bn${v.length>3?' l4':''}">${esc(v)}</div>`).join('')}</td><td class="s c2" rowspan="${rs}"><div class="hin">${esc(it.p)}</div><div class="lc">${locHtml(it.loc)}</div></td>`+['slt','lt'].map((k,z)=>`<td rowspan="${rs}" class="s c${z+3} e${L[k]?'':' ov'}" data-f="${k}">${L[k]||'未'}</td>`).join('')+vals.map((v,z)=>`<td rowspan="${rs}"${z>3?' class="e" data-f="bd"':''}>${esc(v)}</td>`).join('')}
    h+=`<td class="s ck">${label}</td>`;
    h+=cls==='zk'?`<td class="e${man.carry!=null?' lock':''}" data-f="carry">${man.carry??''}</td>`:'<td></td>';
    for(const d of cols){
@@ -550,7 +542,6 @@ function render(){
      if(s!==undefined){const q=r.fc[d];v=s+(d>=TODAY&&q!==s?`<span class="sm">見${q}</span>`:'');const k=judge(d>=TODAY?q:s,d);if(k&&!isHol(d))c+=' '+k}}
     else{c+=' e';const x=f==='mz'?counted(it.p,d,'mz'):man[f][d];v=x??'';if(x!==undefined)c+=' lock';
      if(f==='furi'){const q=r.auto.out[d];if(x===undefined&&q!==undefined){v=q;c+=' au'}if(d===fd)c+=' now';const sa=satSum(x===undefined?SATP[it.p][d]:man.sat[d]);if(sa)v+=`<span class="sm sa">土${sa}</span>`}
-     if(f==='pt'){const q=PAINT[it.p][d];if(x===undefined&&q!==undefined){v=q;c+=' au'}if(d===fd)c+=' now';if(isLot(it)&&v!=='')v+=`<span class="sm">完${fin(it,v)}</span>`}
      if(f==='ship'){const q=ordBox(it.p,d);if(x===undefined)v=q??'';else if(q!==undefined&&q!==x)v=x+`<span class="sm">受${q}</span>`}
      if(f==='adj'&&r.diff[d]){v=(x??'')+`<span class="sm">差${r.diff[d]>0?'+':''}${r.diff[d]}</span>`}}
     h+=`<td class="${c}"${f&&!(cls==='lo'&&isHol(d))?` data-f="${f}" data-d="${d}"`:''}>${v}</td>`;
@@ -559,8 +550,7 @@ function render(){
  });
  if(cuts.length)push('参考',`今回の振出しで、日あたり数の±20%にカットした品番 ${cuts.length}点：`+cuts.join('、')+'。残りは翌日以降に回します');
  if(!isHol(TODAY)&&hm()>=720&&!furiFixed(rw,fd))push('注意',fd.slice(5).replace('-','/')+' 分の振出しがまだ確定していません。「💾 振出しを保存」を押してください');
- if(!isHol(TODAY)&&hm()>=720&&!paintFixed(rw,fd))push('注意',fd.slice(5).replace('-','/')+' に塗る分の塗装指示がまだ確定していません。「💾 塗装指示書を保存」を押してください');
- paintAndon(rw,fd,push);
+ drawJams(push);
  timeAndon(rw,push);drawLots(rw,fd);drawSat(rw,push);
  {const e=S.naiji[nk]||nj, ex=e?rw.items.filter(it=>e.etc&&e.etc[it.p]):[];if(ex.length)push('参考','内示に、背番号のない別の行がある品番（箱数には入れていません）：'+ex.map(it=>`${it.se}（${e.etc[it.p]}個）`).join('、'))}
  if(noStock.length)push('参考',`在庫が未入力の品番 ${noStock.length}点（繰越在庫か、数えた在庫を入れると計算が始まります）`);
@@ -582,11 +572,6 @@ function timeAndon(rw,push){if(isHol(TODAY)||hm()<480)return;
   const miss=rw.items.filter(it=>counted(it.p,TODAY,k)===undefined).map(it=>it[col]);if(!miss.length)continue;
   if(hm()>=720)push('注意',`今日の${name}カウント（8:00～12:00）が未入力 ${miss.length}点：背番 `+miss.slice(0,10).join('、')+(miss.length>10?' ほか':''));
   else push('参考',`${name}カウントの時間です（8:00～12:00）。未入力 ${miss.length}点`)}}
-// 塗装指示のあんどん：素材が足りない・LTがおかしい
-function paintAndon(rw,fd,push){
- if(isHol(TODAY))return;
- const s=rw.items.map(it=>{const c=counted(it.p,TODAY,'mz'), q=paintOf(it.p,fd);if(c===undefined||!q)return'';const a=c+(MATS[it.p]?.[TODAY]||0);return q>a?`${it.so}（指示 ${q}箱／素材 ${a}箱）`:''}).filter(Boolean);
- if(s.length)push('NG',`${fd.slice(5).replace('-','/')} に塗る素材が足りません（今日数えた素材在庫＋今日の素材入荷）：素材背番 `+s.join('、'))}
 function andonItem(it,r,push){
  let d=TODAY, n=0, ng=false, hi=false;const lim=Math.max(it.lt,10);
  while(n<lim){
@@ -610,33 +595,38 @@ function snap(){undoS.push(JSON.stringify([S.man,S.hol,S.lth,S.ranges,S.set]));i
 const item=p=>refWeek().items.find(x=>x.p===p);
 function redraw(){const x=scrollX,y=scrollY;render();scrollTo(x,y)}
 // 品番の設定。素材LTを変えたときは、まだ入荷していない分から新しいLTにする
+function setLT(p,slt,lt){const h=(S.lth[p]||[]).filter(c=>c.from!==TODAY);h.push({from:TODAY,slt,lt});S.lth[p]=h}
 function openIts(){if(!isPC())return;const rw=refWeek();if(!rw){alert('対象品番_条件のExcelを先に入れてください');return}
- $('itT').innerHTML='<tr><th>出荷背番</th><th>素材背番</th><th>日あたり<br>（箱）</th><th>ロケーション</th><th>素材LT<br>（稼働日）</th><th>基準在庫<br>（日分）</th><th>基準<br>（箱）</th></tr>'+rw.items.map(it=>`<tr data-p="${esc(it.p)}" data-r="${it.dayR}"><td><b>${esc(it.se)}</b><br><small>${esc(it.p)}</small></td><td><b>${esc(it.so)}</b></td><td>${it.dayR.toFixed(1)}</td><td><input data-k="loc" maxlength="12" value="${esc(it.loc)}"></td><td><input data-k="slt" inputmode="numeric" value="${ltNow(it).slt||''}"></td><td><input data-k="bd" inputmode="decimal" value="${it.bd||''}"></td><td class="bx">${it.bd?it.base:''}</td></tr>`).join('');
+ $('itT').innerHTML='<tr><th>出荷背番</th><th>素材背番</th><th>日あたり<br>（箱）</th><th>ロケーション</th><th>素材LT<br>（稼働日）</th><th>塗装LT<br>（稼働日）</th><th>合計LT<br>（稼働日）</th><th>基準在庫<br>（日分）</th><th>基準<br>（箱）</th></tr>'+rw.items.map(it=>`<tr data-p="${esc(it.p)}" data-r="${it.dayR}"><td><b>${esc(it.se)}</b><br><small>${esc(it.p)}</small></td><td><b>${esc(it.so)}</b></td><td>${it.dayR.toFixed(1)}</td><td><input data-k="loc" maxlength="12" value="${esc(it.loc)}"></td><td><input data-k="slt" inputmode="numeric" value="${ltNow(it).slt||''}"></td><td><input data-k="plt" inputmode="numeric" value="${ltNow(it).slt?ltNow(it).lt-ltNow(it).slt:1}"></td><td><input data-k="lt" inputmode="numeric" value="${ltNow(it).lt||''}"></td><td><input data-k="bd" inputmode="decimal" value="${it.bd||''}"></td><td class="bx">${it.bd?it.base:''}</td></tr>`).join('');
  $('itE').textContent='';$('its').classList.add('on')}
 $('bItem').onclick=openIts;$('itC').onclick=()=>$('its').classList.remove('on');
 const numOf=v=>v.normalize('NFKC').trim();
-$('itT').oninput=e=>{if(e.target.dataset.k!=='bd')return;const tr=e.target.closest('tr'), v=+numOf(e.target.value);tr.querySelector('.bx').textContent=v>0?ceil(v*tr.dataset.r):''};
-$('itS').onclick=()=>{let ng=0;const got=[...document.querySelectorAll('#itT tr[data-p]')].map(tr=>{const g=k=>tr.querySelector(`[data-k=${k}]`), a=numOf(g('slt').value), b=numOf(g('bd').value);
-  const x=a===''||/^\d+$/.test(a)&&+a>=1&&+a<=60, y=b===''||/^\d+(\.\d+)?$/.test(b)&&+b>0&&+b<=30;g('slt').classList.toggle('ng',!x);g('bd').classList.toggle('ng',!y);if(!x||!y)ng++;
-  return {p:tr.dataset.p,loc:g('loc').value.trim(),slt:+a||0,bd:+b||0}});
- if(ng){$('itE').textContent='赤い枠を直してください（素材LTは1～60の整数、基準在庫は30日分まで）';return}
- snap();for(const x of got){const it=item(x.p), now=ltNow(it).slt, t=S.set[x.p]||(S.set[x.p]={});
-  if(!x.slt||!t.slt){t.slt=x.slt;delete S.lth[x.p]}
-  else if(x.slt!==now){const h=(S.lth[x.p]||[]).filter(c=>c.from!==TODAY);h.push({from:TODAY,slt:x.slt,lt:x.slt+1});S.lth[x.p]=h}
+$('itT').oninput=e=>{const tr=e.target.closest('tr'), v=+numOf(e.target.value), g=k=>tr.querySelector(`[data-k=${k}]`), k=e.target.dataset.k, n=k=>/^\d+$/.test(numOf(g(k).value))?+numOf(g(k).value):null;
+ if(k==='slt'||k==='plt')g('lt').value=n('slt')!==null&&n('plt')!==null?n('slt')+n('plt'):'';
+ if(k==='lt')g('plt').value=n('slt')!==null&&n('lt')!==null&&n('lt')>=n('slt')?n('lt')-n('slt'):'';
+ if(k!=='bd')return;tr.querySelector('.bx').textContent=v>0?ceil(v*tr.dataset.r):''};
+$('itS').onclick=()=>{let ng=0;const got=[...document.querySelectorAll('#itT tr[data-p]')].map(tr=>{const g=k=>tr.querySelector(`[data-k=${k}]`), a=numOf(g('slt').value), b=numOf(g('bd').value), l=numOf(g('lt').value);
+  const x=a===''||/^\d+$/.test(a)&&+a>=1&&+a<=60, y=b===''||/^\d+(\.\d+)?$/.test(b)&&+b>0&&+b<=30;g('slt').classList.toggle('ng',!x);g('bd').classList.toggle('ng',!y);const z=a===''?l==='':x&&/^\d+$/.test(l)&&+l>=+a&&+l<=60;for(const k of['lt','plt'])g(k).classList.toggle('ng',!z);if(!x||!y||!z)ng++;
+  return {p:tr.dataset.p,loc:g('loc').value.trim(),slt:+a||0,lt:+l||0,bd:+b||0}});
+ if(ng){$('itE').textContent='赤い枠を直してください（素材LTは1～60の整数、合計LTは素材LT以上、基準在庫は30日分まで）';return}
+ snap();for(const x of got){const it=item(x.p), now=ltNow(it), t=S.set[x.p]||(S.set[x.p]={});
+  if(!x.slt||!t.slt){t.slt=x.slt;t.lt=x.lt;delete S.lth[x.p]}
+  else if(x.slt!==now.slt||x.lt!==now.lt)setLT(x.p,x.slt,x.lt);
   t.loc=x.loc;t.bd=x.bd}
  save();$('its').classList.remove('on');redraw()};
 function open(td){const f=td.dataset.f;if(f==='mz'||f==='stock'){openInput(f,td.parentNode.dataset.p,td.dataset.d);return}
- if(!isPC())return;if(f==='slt'){openIts();return}cur={p:td.parentNode.dataset.p,f,d:td.dataset.d};const m=M(cur.p);
- const v=cur.f==='carry'?m.carry:cur.f==='ship'?shipOf(cur.p,cur.d):cur.f==='furi'?m.furi[cur.d]??AUTO[cur.p]?.[cur.d]:cur.f==='lrem'?LOTS[cur.p]?.[cur.d]?.rem:cur.f==='pt'?paintOf(cur.p,cur.d):m[cur.f][cur.d];const b=td.getBoundingClientRect();
+ if(!isPC())return;if(f==='bd'||((f==='slt'||f==='lt')&&!S.set[td.parentNode.dataset.p]?.slt)){openIts();return}cur={p:td.parentNode.dataset.p,f,d:td.dataset.d};const m=M(cur.p);
+ const v=cur.f==='slt'||cur.f==='lt'?ltNow(item(cur.p))[cur.f]:cur.f==='carry'?m.carry:cur.f==='ship'?shipOf(cur.p,cur.d):cur.f==='furi'?m.furi[cur.d]??AUTO[cur.p]?.[cur.d]:cur.f==='lrem'?LOTS[cur.p]?.[cur.d]?.rem:m[cur.f][cur.d];const b=td.getBoundingClientRect();
  ed.style.cssText=`display:block;left:${b.left+scrollX}px;top:${b.top+scrollY}px;width:${b.width}px;height:${b.height}px`;ed.value=v??'';ed.style.background='#fff';ed.focus();ed.select()}
 function commit(){if(!cur)return true;
  const t=ed.value.trim().replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-65248)).replace(/[－ー−]/g,'-');
- const min=cur.f==='adj'?-9999:0, max=cur.f==='lrem'?lotOf(item(cur.p))-1:9999;
+ const isLT=cur.f==='slt'||cur.f==='lt', min=cur.f==='adj'?-9999:cur.f==='slt'?1:cur.f==='lt'?ltNow(item(cur.p)).slt:0, max=isLT?60:cur.f==='lrem'?lotOf(item(cur.p))-1:9999;
  if(cur.f==='lrem'&&t!==''&&M(cur.p).lrem[cur.d]===undefined&&+t===LOTS[cur.p]?.[cur.d]?.rem){cur=null;ed.style.display='none';return true}
- if(t!==''&&!(/^-?\d+$/.test(t)&&+t>=min&&+t<=max)){ed.style.background='#ff9b9b';return false}
+ if((isLT||t!=='')&&!(/^-?\d+$/.test(t)&&+t>=min&&+t<=max)){ed.style.background='#ff9b9b';return false}
+ if(isLT){const c=cur, n=ltNow(item(c.p));cur=null;ed.style.display='none';if(+t!==n[c.f]){snap();setLT(c.p,c.f==='slt'?+t:n.slt,c.f==='lt'?+t:n.lt-n.slt+ +t);save();redraw()}return true}
  const m=M(cur.p), o=cur.f==='carry'?m:m[cur.f], k=cur.f==='carry'?'carry':cur.d;
  const nv=t===''?undefined:+t;
- if(o[k]!==nv&&!(cur.f==='ship'&&o[k]===undefined&&nv===ordBox(cur.p,cur.d))&&!(cur.f==='furi'&&o[k]===undefined&&nv===AUTO[cur.p]?.[cur.d])&&!(cur.f==='pt'&&o[k]===undefined&&nv===PAINT[cur.p]?.[cur.d])){
+ if(o[k]!==nv&&!(cur.f==='ship'&&o[k]===undefined&&nv===ordBox(cur.p,cur.d))&&!(cur.f==='furi'&&o[k]===undefined&&nv===AUTO[cur.p]?.[cur.d])){
   snap();if(cur.f==='furi')setFuri(cur.p,k,nv);else if(nv===undefined)delete o[k];else o[k]=nv;save();cur=null;ed.style.display='none';const x=scrollX,y=scrollY;render();scrollTo(x,y)}
  cur=null;ed.style.display='none';return true}
 function cell(c){return !c.d?document.querySelector(`tr[data-p="${c.p}"] td[data-f="${c.f}"]`):document.querySelector(`tr[data-p="${c.p}"] td[data-f="${c.f}"][data-d="${c.d}"]`)}
@@ -646,7 +636,7 @@ ed.onkeydown=e=>{
   if(e.key==='Tab'){if(c.d)c.d=add(c.d,e.shiftKey?-1:1)}
   else{const it=refWeek().items, i=it.findIndex(x=>x.p===c.p)+1;if(i>=it.length)return;c.p=it[i].p}
   const td=cell(c);if(td&&c.f!=='mz'&&c.f!=='stock'){td.scrollIntoView({block:'nearest',inline:'nearest'});open(td)}}};
-ed.onblur=()=>{if(cur&&!commit()){alert('数字（0～9999、ロットアップの残りは1ロットより少ない数、不良・調整は－も可）を入れてください。変更は取り消しました');cur=null;ed.style.display='none'}};
+ed.onblur=()=>{if(cur&&!commit()){alert('数字（0～9999、素材LTは1～60、合計LTは素材LT以上、ロットアップの残りは1ロットより少ない数、不良・調整は－も可）を入れてください。変更は取り消しました');cur=null;ed.style.display='none'}};
 $('tbl').onclick=e=>{const th=e.target.closest('th[data-h]');
  if(th){if(!isPC())return;const d=th.dataset.h;if(confirm(d+' を「'+(isHol(d)?'稼働日':'休み')+'」に切りかえますか？')){snap();S.hol[d]=!isHol(d);save();const x=scrollX,y=scrollY;render();scrollTo(x,y)}return}
  const td=e.target.closest('td[data-f]');if(td)open(td)};
@@ -663,22 +653,74 @@ addEventListener('dragleave',e=>{if(!e.relatedTarget)document.body.classList.rem
 addEventListener('drop',e=>{e.preventDefault();document.body.classList.remove('drag');readFiles([...e.dataTransfer.files])});
 $('exp').onclick=()=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify(S)],{type:'application/json'}));a.download='FTS本社在庫_保存データ_'+TODAY+'.json';a.click()};
 $('imp').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const s=JSON.parse(await f.text());if(s.site!=='honsha'||!s.man||!s.naiji||!s.hol)throw 0;if(confirm('今のデータを、読み込むデータに置きかえますか？')){S=fill(s);undoS=[];redoS=[];save();render()}}catch(x){alert('このツールの保存データではありません')}};
+/* ---------- 目詰まり調査 ----------
+   今日数えた完成品在庫が、翌稼働日の出荷に足りないとき（K箱）、どこで止まっているかを数の動きから割り出す。
+   計画の在庫 E ＝ 前に数えた在庫 － 集荷 ＋ 塗り上がり（確定した振出し＋合計LT）＋ 不良・調整。計画より少ない分 G＝E－数えた在庫。
+   入荷した素材は全部塗るので、塗り終わっているはずの素材が残っていれば（X箱）塗装で止まっている。
+   1) 残っている素材の分＝塗装　2) G の残り＝素材入荷（計画の入荷数まで）、それをこえた分＝完成品（数えまちがい・不良など）
+   3) 計画どおりでも足りない分＝振出しの記録がない日 → 受注が内示より多い分 → 在庫・基準が少ない、の順に割り当てる */
+const JW={furi:'振出し',mat:'素材入荷',mp:'素材入荷か塗装',paint:'塗装',stock:'完成品',ship:'出荷（受注）の増加',base:'在庫・基準の不足',first:'不明（前の在庫なし）'};
+const JS1={furi:[0],mat:[1],mp:[1,2],paint:[2],stock:[3],ship:[4],base:[0],first:[]};
+const mdw=d=>d.slice(5).replace('-','/')+'（'+WD[pd(d).getDay()]+'）';
+function jam(it,D=TODAY){
+ const st=counted(it.p,D,'stock');if(st===undefined||isHol(D))return null;
+ const out=pickQ(it,D), K=out-st;if(K<=0)return null;
+ const man=M(it.p), mz=counted(it.p,D,'mz'), box=q=>ceil(q*it.b/it.a), parts=[], put=(k,q,x)=>{if(q>0)parts.push({k,q,m:'furi ship base'.includes(k)?ceil(q/it.a)*it.b:box(q),...x})};
+ let P=add(D,-1);for(let i=0;i<30&&counted(it.p,P,'stock')===undefined;i++)P=add(P,-1);
+ const prev=counted(it.p,P,'stock'), has=prev!==undefined, W={fin:0,mat:0};let E=null, picked=0, inc=0, exp=0;
+ for(const[f,v]of Object.entries(man.furi)){const A=arrive(it,f,'slt'), F=arrive(it,f,'lt');if(!A||!F||!v)continue;
+  if(has&&F>=P&&F<D){W.fin+=fin(it,v);W.mat+=v}
+  if(A<=D&&F>=D)exp+=v} // 今日までに入荷し、今日か、このあとに塗り終わる分（残っていてよい素材）
+ const no=[];let noQ=0;
+ if(has){let adj=0;for(let d=P;d<D;d=add(d,1)){picked+=pickQ(it,d);adj+=man.adj[add(d,1)]||0}E=prev-picked+W.fin+adj;
+  for(let f=add(P,-90);f<D;f=add(f,1)){if(isHol(f)||man.furi[f]!==undefined)continue;const F=arrive(it,f,'lt');if(F>=P&&F<D){const q=need(it,f)??ceil(wkItem(it,f).dayR);if(q){no.push(f);noQ+=q}}}}
+ for(let d=has?P:D;d<=D;d=add(d,1))if(!isHol(d))for(const x of pickDays(d)){const o=shipOf(it.p,x), n=naijiBox(it,x);if(o!==undefined&&n!==null)inc+=Math.max(0,o-n)}
+ const G=has?Math.max(0,E-st):0, X=mz===undefined?0:Math.max(0,mz-exp), pj=Math.min(Math.max(K,G),fin(it,X));
+ put('paint',pj,{x:X});
+ let g=G-pj;if(g>0){const a=Math.min(g,W.fin);put(mz===undefined?'mp':'mat',a);put('stock',g-a)}
+ let R=K-Math.max(G,pj);
+ if(!has)put('first',R);else{let q=Math.min(R,noQ);put('furi',q,{no});R-=q;q=Math.min(R,inc);put('ship',q);R-=q;put('base',R)}
+ parts.sort((a,b)=>b.q-a.q);
+ return {it,D,st,out,K,P:has?P:null,prev,picked,W,E,G,mz,exp,X,parts,ships:pickDays(D)}}
+function jamText(j,x){const so=j.it.so;return {
+ paint:`<b>塗装で止まっています。</b>素材 ${so} が、残っていてよい数より ${x.x}箱多く残っています。今日の塗装の先頭で、素材 ${x.m}箱（完成品 ${x.q}箱分）を塗る`,
+ mat:`<b>素材入荷で止まっています。</b>素材 ${so} の入荷が ${x.m}箱（完成品 ${x.q}箱分）足りません。仕入先・運送に、いつ入るか確認する。入荷済みなら、素材と完成品を数え直す`,
+ mp:`<b>素材入荷か塗装で止まっています。</b>素材 ${so}（完成品 ${x.q}箱分）を、素材置き場で数えて入力する。残っていれば塗装、なければ素材入荷で止まっています`,
+ stock:`<b>完成品の数が合いません（${x.q}箱）。</b>完成品を数え直し、置き場のちがい・不良・先に集荷した分がないか確認する`,
+ furi:`<b>振出しの記録がない日があります。</b>${(x.no||[]).slice(-3).map(mdw).join('・')}${(x.no||[]).length>3?' ほか':''} の振出し表を確認する。出していなければ、素材 ${so} を ${x.m}箱、すぐ振り出す`,
+ ship:`<b>受注が内示より ${x.q}箱多いです。</b>事務所に連絡し、素材 ${so} の追加の振出し（${x.m}箱）を決める`,
+ base:`<b>計画どおりでも ${x.q}箱足りません。</b>素材 ${so} を ${x.m}箱、追加で振り出す。あとで基準在庫とLTを見直す`,
+ first:`<b>前に数えた在庫がないので、${x.q}箱分は止まった場所が分かりません。</b>素材 ${so} の置き場 → 塗装 → 完成品置き場の順に、現物を見る`}[x.k]}
+const jamAll=()=>items().map(it=>jam(it)).filter(Boolean).sort((a,b)=>b.K/b.out-a.K/a.out);
+function drawJams(push){const a=jamAll();
+ $('jams').innerHTML=a.map(j=>`<div class="jc"><div class="no">${esc(j.it.se)}</div><div><div class="wh">${j.K}箱足りない → 目詰まり：${JW[j.parts[0].k]}</div>在庫 ${j.st}箱／翌稼働日 ${j.ships.map(mdw).join('＋')} の出荷 ${j.out}箱<br>${j.parts.map(x=>'・'+jamText(j,x)).join('<br>')}</div></div>`).join('');
+ if(a.length)push('NG',`今日の在庫が翌稼働日の出荷に足りない品番 ${a.length}点：背番 ${a.map(j=>j.it.se).join('、')}。「🔍 目詰まり調査の指示書を印刷」を押して、現場で確認してください`)}
+function printJam(){const rw=refWeek();if(!rw){alert('対象品番_条件のExcelを先に入れてください');return}
+ if(isHol(TODAY)){alert('今日は休みの日です。稼働日に、在庫を数えてから印刷してください');return}
+ const miss=rw.items.filter(it=>counted(it.p,TODAY,'stock')===undefined).map(it=>it.se), a=jamAll();
+ if(miss.length===rw.items.length){alert('今日の完成品在庫がまだ入力されていません。「📝 在庫入力」で数を入れてください');return}
+ if(!a.length){alert('入力した品番は、全部、翌稼働日の出荷に足りています。目詰まりはありません。'+(miss.length?'\n（完成品在庫が未入力：背番 '+miss.join('、')+'）':''));return}
+ const h=Math.min(62,Math.floor((253/a.length-2)*10)/10), p=$('prt');
+ const box=j=>{const on={};for(const x of j.parts)for(const i of JS1[x.k])on[i]=(on[i]||0)+x.q;
+  const S5=[['①振出し',j.P?`素材<br>${j.W.mat}箱`:'－'],['②素材入荷',j.P?`入る予定<br>${j.W.mat}箱`:'－'],['③塗装',`残り ${j.mz===undefined?'未入力':j.mz+'箱'}<br>正常 ${j.exp}箱`],['④完成品',`数えた ${j.st}箱<br>計画 ${j.E===null?'－':j.E+'箱'}`],['⑤出荷',`翌稼働日<br>${j.out}箱`]];
+  return `<div class="jb"><div class="j1"><span class="n">${esc(j.it.se)}</span><span>${esc(j.it.p)}<br>素材 ${esc(j.it.so)}${j.it.loc?'　場所 '+esc(j.it.loc):''}</span><span class="k">在庫 ${j.st}箱 － 出荷 ${j.out}箱 ＝ ${j.K}箱足りない</span><div class="j4"><div>担当<span></span>時刻<span></span></div><div>原因<span></span></div></div></div>
+  <div class="j2">${S5.map(([t,v],i)=>`<div class="st${on[i]?' x':''}">${on[i]?'<i>ここを確認</i>':''}<b>${t}</b>${v}</div>`).join('<div class="a">→</div>')}</div>
+  <div class="j3">${j.parts.map(x=>`<div>□ ${jamText(j,x)}</div>`).join('')}</div></div>`};
+ p.className='v';p.innerHTML=`<div class="jm" style="--h:${h};--f:12"><div class="jt"><b>目詰まり調査 指示書　${mdw(TODAY)}</b><span>確認者：＿＿＿＿＿＿＿</span></div><div class="jl"><span>今日の完成品在庫が、翌稼働日の出荷に足りない品番 <b>${a.length}点</b>。色の付いた太い枠の工程を見に行き、□の順に対処する。${miss.length?`<b>　在庫が未入力：${esc(miss.join('・'))}</b>`:''}</span></div>${a.map(box).join('')}<div style="font-size:7pt;white-space:nowrap">FTS本社 在庫管理ツール ${document.querySelector('.ver').textContent}　印刷 ${new Date().toLocaleString('ja-JP')}　①②③は素材の箱数、④⑤は完成品の箱数</div></div>`;
+ // この端末の文字の幅で、枠に入る大きさまで縮める
+ p.style.cssText='display:block;position:absolute;left:0;top:0;visibility:hidden';
+ const m=p.firstChild, over=()=>[...m.querySelectorAll('.jb,.st,.j1')].some(e=>e.scrollHeight>e.clientHeight+1||e.scrollWidth>e.clientWidth+1);
+ for(let f=12;f>5&&over();f-=.25)m.style.setProperty('--f',f-.25);
+ const l=p.querySelector('.jl span');let z=9.5;while(l.offsetWidth>m.clientWidth&&z>5)l.style.fontSize=(z-=.25)+'pt';
+ p.style.cssText='';$('pgs').textContent='@page{size:A4 portrait;margin:9mm}';
+ document.body.classList.add('prt');window.print()}
 /* ---------- 振出し表（確定・Excel・印刷） ---------- */
 const furiOf=(p,d)=>S.man[p]?.furi[d]??AUTO[p]?.[d];
 const furiFixed=(rw,d)=>rw.items.every(it=>S.man[it.p]?.furi[d]!==undefined||AUTO[it.p]?.[d]===undefined)&&rw.items.some(it=>S.man[it.p]?.furi[d]!==undefined);
-const paintOf=(p,d)=>S.man[p]?.pt?.[d]??PAINT[p]?.[d];
-const paintFixed=(rw,d)=>rw.items.every(it=>S.man[it.p]?.pt?.[d]!==undefined||PAINT[it.p]?.[d]===undefined)&&rw.items.some(it=>S.man[it.p]?.pt?.[d]!==undefined);
 function furiSheet(){const rw=refWeek();if(!rw){alert('対象品番_条件のExcelを先に入れてください');return null}
  const d=furiDay(), rows=rw.items.map(it=>({se:it.se,so:it.so,p:it.p,loc:it.loc,scap:it.scap,q:furiOf(it.p,d),a:it.a,b:it.b}));
  if(!rows.some(x=>x.q!==undefined)){alert(d+' の振出し数がありません。受注実績CSVか内示CSVと、品番の設定を入れてください');return null}
  const x=pd(d);return {rw,d,rows,fixed:furiFixed(rw,d),sum:rows.reduce((s,x)=>s+(x.q||0),0),label:`${x.getFullYear()}/${x.getMonth()+1}/${x.getDate()}（${WD[x.getDay()]}）分`,name:'振出し表',head:FH,mm:[18,23,18,30,20,18,9],cw:[10,14,10,15,12,14,6],cells:x=>[[x.so,'b'],[x.q??'－','q'],[x.se,'b'],[x.p],[x.loc],[x.scap],[x.q?'□':'','k']],tot:s=>`合計 <b>${s}</b> 箱`,foot:'太い枠＝振り出す箱数。振り出したら□に✓。灰色＝振出しなし。'}}
-// 塗装指示書：素材の箱数と、塗り上がる完成品の箱数を並べる
-function paintSheet(){const rw=refWeek();if(!rw){alert('対象品番_条件のExcelを先に入れてください');return null}
- const d=furiDay(), rows=rw.items.map(it=>{const q=paintOf(it.p,d);return {se:it.se,so:it.so,p:it.p,loc:it.loc,q,qf:q===undefined?undefined:fin(it,q),a:it.a,b:it.b}});
- if(!rows.some(x=>x.q!==undefined)){alert(d+' に塗る数がありません。前の稼働日に入荷する素材（振出し）がないか、品番の設定が入っていません');return null}
- const x=pd(d), f=rows.reduce((s,x)=>s+(x.qf||0),0);return {rw,d,rows,fixed:paintFixed(rw,d),sum:rows.reduce((s,x)=>s+(x.q||0),0),label:`${x.getFullYear()}/${x.getMonth()+1}/${x.getDate()}（${WD[x.getDay()]}）に塗る分`,name:'塗装指示書',
-  head:['素材背番','使う素材（箱）','出荷背番','塗り上がり（箱）','出荷品番','ロケーション','確認'],mm:[18,22,18,22,29,18,9],cw:[10,14,10,14,15,12,6],cells:x=>[[x.so,'b'],[x.q??'－','q'],[x.se,'b'],[x.qf??'－','q'],[x.p],[x.loc],[x.q?'□':'','k']],
-  tot:s=>`素材 <b>${s}</b> 箱 → 完成品 <b>${f}</b> 箱`,foot:'太い枠＝使う素材の箱数と、塗り上がる完成品の箱数。塗り終わったら□に✓。灰色＝塗装なし。',note:lotNote(rows)}}
 function askCount(sh){const m=!isHol(TODAY)?sh.rw.items.filter(it=>counted(it.p,TODAY,'stock')===undefined).length:0;
  return !m||confirm(`今日の完成品カウントが未入力の品番が ${m}点あります。\n数えてからの方が、正しい数になります。このまま進めますか？`)}
 // 印刷・Excelの下に書く、箱の数え方の注意
@@ -695,6 +737,7 @@ function printSheet(sh){if(!sh)return;
  if(!sh.fixed&&!confirm(isPC()?'まだ確定していません。先に「💾 '+sh.name.replace('振出し表','振出し')+'を保存」を押すと、数が固定されます。\n「未確定」と書いて、このまま印刷しますか？':'まだ確定していません。「未確定」と書いて印刷しますか？'))return;
  const T=[[`${sh.name}　${sh.label}`,1.58],[`${sh.fixed?'確定':''}　${sh.tot(sh.sum).replace(/<[^>]+>/g,'')}`,1.25],[sh.fixed?'':'【未確定】',1.58],['確認者：＿＿＿＿＿＿＿',1]];
  const hs=halves(sh.rows), h=Math.min(11,156/hs[0].length), w=sh.mm;
+ $('prt').className='';$('pgs').textContent='';
  $('prt').innerHTML=`<div class="pt" style="--t:${fitPt(T,12,262)}pt"><b>${sh.name}　${sh.label}</b><span>${sh.fixed?'確定':'<b>【未確定】</b>'}　${sh.tot(sh.sum)}</span><span>確認者：＿＿＿＿＿＿＿</span></div><div class="pg" style="--h:${h}mm">`+hs.map(a=>`<table><colgroup>${w.map(x=>`<col style="width:${x}mm">`).join('')}</colgroup><tr>${sh.head.map(x=>`<th>${x}</th>`).join('')}</tr>`+a.map(x=>`<tr class="${x.q?'':'z'}">${sh.cells(x).map(([v,c])=>`<td class="${c||''}">${esc(v)}</td>`).join('')}</tr>`).join('')+'</table>').join('')+`</div><div class="pn" style="font-size:${fitPt([[sh.foot+'　'+(sh.note??lotNote(sh.rows)),1.06]],10,274)}pt">${sh.foot}　<b>${esc(sh.note??lotNote(sh.rows))}</b><br>FTS本社 在庫管理ツール ${document.querySelector('.ver').textContent}　印刷 ${new Date().toLocaleString('ja-JP')}</div>`;
  document.body.classList.add('prt');window.print()}
 addEventListener('afterprint',()=>document.body.classList.remove('prt'));
@@ -723,13 +766,9 @@ function saveFuri(){if(!isPC())return;let sh=furiSheet();if(!sh)return;
   if(!askCount(sh)||!confirm(`${sh.label} の振出し数（合計 ${sh.sum}箱）を確定し、Excelを保存します。${old.length?`\n今日 ${TODAY.slice(5).replace('-','/')} 分で未確定の ${old.length}点も、画面の数で確定します（${old.slice(0,10).map(it=>it.se+'＝'+AUTO[it.p][TODAY]+'箱').join('、')}${old.length>10?' ほか':''}）。`:''}\nよいですか？`))return;
   snap();for(const it of old)setFuri(it.p,TODAY,AUTO[it.p][TODAY]);for(const x of sh.rows)if(x.q!==undefined&&M(x.p).furi[sh.d]===undefined)setFuri(x.p,sh.d,x.q);save();redraw();sh=furiSheet()}
  dlSheet(sh)}
-function savePaint(){if(!isPC())return;let sh=paintSheet();if(!sh)return;
- if(!sh.fixed){if(!askCount(sh)||!confirm(`${sh.label} の塗装指示（${sh.tot(sh.sum).replace(/<[^>]+>/g,'')}）を確定し、Excelを保存します。\nよいですか？`))return;
-  snap();for(const x of sh.rows)if(x.q!==undefined)M(x.p).pt[sh.d]=x.q;save();redraw();sh=paintSheet()}
- dlSheet(sh)}
 function dlSheet(sh){
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([furiXlsx(sh)],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));a.download=`FTS本社_${sh.name}_${sh.d}.xlsx`;a.click()}
-$('pSave').onclick=savePaint;$('pPrt').onclick=()=>printSheet(paintSheet());$('fSave').onclick=saveFuri;$('fPrt').onclick=printFuri;
+$('jPrt').onclick=printJam;$('fSave').onclick=saveFuri;$('fPrt').onclick=printFuri;
 /* ---------- 在庫入力と共有（GAS → Googleドライブ） ----------
    ・数えた数は「足した／取り消した」の記録で持つ → 何台で入れても混ざらない・二重にならない
    ・内示や振出しなどは現場PCの1台だけが送る */
@@ -748,10 +787,10 @@ function touched(){if(CFG.url&&CFG.role==='pc'){CFG.seq++;cfgSave();syncSoon()}}
 function putEntry(e){CN.all[e.id]=e;CN.pend[e.id]=1;jsave(CKEY,CN);syncSoon()}
 
 const T={
-ja:{title:'在庫入力',back:'戻る',stock:'完成品在庫',mz:'素材在庫',search:'背番・品番（スキャン可）',add:'足す',box:'箱',del:'取消',next:'次へ ▶',none:'まだ入力がありません',nodata:'基準データがありません。現場PCで取り込んでから、共有してください。',late:'12時を過ぎています。今日もう集荷した分があれば、足した数にしましたか？',big:'999箱より多い数は入れられません',done:'入力済'},
-id:{title:'Input stok',back:'Kembali',stock:'Stok barang jadi',mz:'Stok material',search:'No. punggung / part (bisa scan)',add:'Tambah',box:'box',del:'Hapus',next:'Berikut ▶',none:'Belum ada input',nodata:'Data dasar belum ada. Muat di PC lapangan lalu bagikan.',late:'Sudah lewat jam 12. Kalau hari ini sudah ada yang diambil (pickup), apakah sudah ditambahkan?',big:'Tidak bisa lebih dari 999 box',done:'Sudah'},
-tl:{title:'Ilagay ang stock',back:'Bumalik',stock:'Stock ng tapos na produkto',mz:'Stock ng materyales',search:'Seban / part no. (puwede i-scan)',add:'Idagdag',box:'kahon',del:'Burahin',next:'Susunod ▶',none:'Wala pang nailagay',nodata:'Wala pang batayang datos. I-load muna sa PC at i-share.',late:'Lampas na ng 12:00. Kung may na-pickup na ngayon, naidagdag na ba?',big:'Hindi puwedeng higit sa 999 kahon',done:'Tapos na'},
-en:{title:'Stock input',back:'Back',stock:'Finished goods',mz:'Material',search:'Back no. / part no. (scan OK)',add:'Add',box:'box',del:'Delete',next:'Next ▶',none:'No entry yet',nodata:'No base data yet. Load it on the site PC and share.',late:'It is after 12:00. If boxes were already picked up today, did you add them back?',big:'More than 999 boxes is not allowed',done:'Counted'}};
+ja:{short:'翌稼働日の出荷 {o}箱に、{k}箱足りません',jam:'目詰まり',jn:{furi:'振出し',mat:'素材入荷',mp:'素材入荷か塗装',paint:'塗装',stock:'完成品の数',ship:'出荷の増加',base:'在庫の不足',first:'現物を確認'},title:'在庫入力',back:'戻る',stock:'完成品在庫',mz:'素材在庫',search:'背番・品番（スキャン可）',add:'足す',box:'箱',del:'取消',next:'次へ ▶',none:'まだ入力がありません',nodata:'基準データがありません。現場PCで取り込んでから、共有してください。',late:'12時を過ぎています。今日もう集荷した分があれば、足した数にしましたか？',big:'999箱より多い数は入れられません',done:'入力済'},
+id:{short:'Kurang {k} box untuk pengiriman hari kerja berikutnya ({o} box)',jam:'Macet di',jn:{furi:'Pengeluaran material',mat:'Kedatangan material',mp:'Kedatangan material / cat',paint:'Pengecatan',stock:'Jumlah barang jadi',ship:'Order bertambah',base:'Stok kurang',first:'Cek barangnya'},title:'Input stok',back:'Kembali',stock:'Stok barang jadi',mz:'Stok material',search:'No. punggung / part (bisa scan)',add:'Tambah',box:'box',del:'Hapus',next:'Berikut ▶',none:'Belum ada input',nodata:'Data dasar belum ada. Muat di PC lapangan lalu bagikan.',late:'Sudah lewat jam 12. Kalau hari ini sudah ada yang diambil (pickup), apakah sudah ditambahkan?',big:'Tidak bisa lebih dari 999 box',done:'Sudah'},
+tl:{short:'Kulang ng {k} kahon para sa shipment sa susunod na araw ({o} kahon)',jam:'Naipit sa',jn:{furi:'Paglabas ng materyales',mat:'Pagdating ng materyales',mp:'Pagdating ng materyales / pintura',paint:'Pagpipintura',stock:'Bilang ng tapos na',ship:'Dumami ang order',base:'Kulang ang stock',first:'Tingnan ang aktuwal'},title:'Ilagay ang stock',back:'Bumalik',stock:'Stock ng tapos na produkto',mz:'Stock ng materyales',search:'Seban / part no. (puwede i-scan)',add:'Idagdag',box:'kahon',del:'Burahin',next:'Susunod ▶',none:'Wala pang nailagay',nodata:'Wala pang batayang datos. I-load muna sa PC at i-share.',late:'Lampas na ng 12:00. Kung may na-pickup na ngayon, naidagdag na ba?',big:'Hindi puwedeng higit sa 999 kahon',done:'Tapos na'},
+en:{short:'{k} boxes short for the next workday shipment ({o} boxes)',jam:'Stuck at',jn:{furi:'Material release',mat:'Material arrival',mp:'Material arrival / painting',paint:'Painting',stock:'Finished goods count',ship:'Order increase',base:'Low stock',first:'Check the actual items'},title:'Stock input',back:'Back',stock:'Finished goods',mz:'Material',search:'Back no. / part no. (scan OK)',add:'Add',box:'box',del:'Delete',next:'Next ▶',none:'No entry yet',nodata:'No base data yet. Load it on the site PC and share.',late:'It is after 12:00. If boxes were already picked up today, did you add them back?',big:'More than 999 boxes is not allowed',done:'Counted'}};
 const L=k=>(T[CFG.lang]||T.ja)[k];
 let IN={k:'stock',p:null,num:'',ok:false};
 const items=()=>{const w=refWeek();return w?w.items:[]};
@@ -773,6 +812,7 @@ function paintIn(){
  const es=entriesOf(it.p,d,IN.k), t=counted(it.p,d,IN.k);
  $('pad').innerHTML=`<div class="ph">${esc(bno(it))}</div><div class="ps">${esc(it.p)}　${esc(it.loc)}</div><div class="ph" style="text-align:right">${t??0} ${L('box')}</div>
   ${es.length?es.map((e,i)=>`<div class="en"><span>${i+1}）${e.box} ${L('box')} <small>${esc(e.by)}</small></span><button data-del="${e.id}">${L('del')}</button></div>`).join(''):`<div class="ps">${L('none')}</div>`}
+  ${(j=>j?`<div style="border:4px solid #c00;border-radius:10px;background:#ffdede;padding:8px 10px;font-size:20px;font-weight:bold;margin:6px 0">${L('short').replace('{o}',j.out).replace('{k}',j.K)}<br>🔍 ${L('jam')}：${L('jn')[j.parts[0].k]}</div>`:'')(IN.k==='stock'?jam(it,d):null)}
   <div class="num">${IN.num||'0'}</div><div class="keys">${['7','8','9','4','5','6','1','2','3','C','0','←'].map(k=>`<button data-n="${k}">${k}</button>`).join('')}<button class="add" data-n="ADD">${L('add')}</button><button data-n="NEXT" class="nx">${L('next')}</button></div>
   <div class="pf"><button data-n="BACK">◀ ${L('back')}</button></div>`}
 function key(n){const d=$('iDate').value||TODAY, all=items(), i=all.findIndex(x=>x.p===IN.p);
