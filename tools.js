@@ -9,7 +9,7 @@
      「新しい版があります」と表示されます
    ========================================================= */
 
-var SITE_VER = '2026-12-23j';
+var SITE_VER = '2026-12-23k';
 
 /* GitHub Pages の場所（各ツールのリポジトリはここの下にある） */
 var BASE = 'https://overbridge038-lnk.github.io/';
@@ -97,7 +97,7 @@ var AREAS = [
 
   { id: 'store', icon: '🗄️', name: 'ストア',
     names: { id: 'Gudang', tl: 'Store', en: 'Store' },
-    x: 670, y: 210, w: 150, h: 130, tools: ['zaiko-count', 'sango', 'fts-hirota-zaiko'] },
+    x: 670, y: 210, w: 150, h: 130, tools: ['zaiko-count', 'sango', 'fts-hirota-zaiko', 'fts-honsha-zaiko'] },
 
   { id: 'kojo', icon: '🏭', name: '工場レイアウト',
     names: { id: 'Tata Letak Pabrik', tl: 'Layout ng Pabrika', en: 'Factory Layout' },
@@ -205,6 +205,12 @@ var TOOLS = [
     desc: 'FTS広田（協豊製作所）の在庫を入力・閲覧',
     names: { id: 'Stok FTS Hirota', tl: 'Stock ng FTS Hirota', en: 'FTS Hirota Stock' },
     file: 'tools/fts-hirota-zaiko.html', ver: '2026-12-23j' },
+
+  /* FTS本社 在庫管理（2026-12-23・ストア。広田とは別のツール・別のデータ） */
+  { id: 'fts-honsha-zaiko', icon: '🏷️', name: 'FTS本社 在庫管理',
+    desc: 'FTS本社工場の在庫・振出し・塗装指示',
+    names: { id: 'Stok FTS Honsha', tl: 'Stock ng FTS Honsha', en: 'FTS Honsha Stock' },
+    file: 'tools/fts-honsha-zaiko.html', ver: '2026-12-23a' },
 
   { id: 'furidashi', icon: '🧾', name: '購入かんばん振出しチェック',
     desc: '振出し表と読取データを照合',
