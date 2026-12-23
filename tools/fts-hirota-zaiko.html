@@ -107,7 +107,7 @@ body.count #fSave,body.count #pSave,body.count #hand,body.count #drop,body.count
 .set label{display:block}
 </style></head><body>
 <div id="top">
- <h1>FTS広田 在庫管理ツール</h1><span class="ver">ver 2026-12-23f</span>
+ <h1>FTS広田 在庫管理ツール</h1><span class="ver">ver 2026-12-23g</span>
  <div id="bar"><button id="bIn" class="big">📝 在庫入力</button><button id="pSave" class="fb" style="background:#0f766e;color:#fff">💾 塗装指示書を保存（確定＋Excel）</button><button id="pPrt" class="fb" style="border:3px solid #0f766e">🖨 塗装指示書を印刷（A4横1枚）</button><button id="fSave" class="fb" style="background:#1d4ed8;color:#fff">💾 振出しを保存（確定＋Excel）</button><button id="fPrt" class="fb">🖨 振出し表を印刷（A4横1枚）</button><button id="bSet">⚙ 共有の設定</button><span id="syncSt"></span></div>
  <div id="conf"></div>
  <div id="drop">📂 <b>基準在庫のExcel（管理シート）</b>と<b>内示CSV</b>・<b>受注実績CSV</b>を、この画面にドロップしてください（何枚でも一度にOK）
@@ -177,9 +177,9 @@ let S=load(), undoS=[], redoS=[];
 function blank(){return {weeks:{},naiji:{},man:{},hol:{},lth:{},ranges:[],ord:{}}}
 function fill(s){s.ord=s.ord||{};s.lth=s.lth||{};s.ranges=s.ranges||[];return s}
 function load(){try{const s=JSON.parse(localStorage.getItem(KEY));if(s&&s.weeks)return fill(s)}catch(e){}return SEED?fill(JSON.parse(JSON.stringify(SEED))):blank()}
-function save(){try{localStorage.setItem(KEY,JSON.stringify(S));saveErr=false}catch(e){saveErr=true}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S));saveErr=false;sErr=false}catch(e){saveErr=true;sErr=true}
  if(typeof touched==='function')touched()}
-let saveErr=false, fileErrs=[];
+let saveErr=false, sErr=false, fileErrs=[]; // sErr＝表のデータ（S）を端末に保存できなかった
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
@@ -657,12 +657,14 @@ const CKEY=KEY+'_count', GKEY=KEY+'_cfg';
 function jl(k,d){try{return JSON.parse(localStorage.getItem(k))||d}catch(e){return d}}
 function jsave(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){saveErr=true}}
 var CN=Object.assign({all:{},pend:{}},jl(CKEY,{}));
-var CFG=Object.assign({url:'',key:'',name:'',role:'pc',lang:'ja',base:0,seq:0,sent:0},jl(GKEY,{}));
+var CFG=Object.assign({url:'',key:'',name:'',role:'pc',lang:'ja',base:0,seq:0,sent:0,tx:[]},jl(GKEY,{}));
+// 表のデータを端末に保存できなかったときは「最新を持っている」と記録しない（開き直したときに、ドライブからもう一度受け取るため）
+function cfgSave(){jsave(GKEY,sErr?{...CFG,base:-1,sent:CFG.seq}:CFG)}
 function isPC(){return !CFG.url||CFG.role==='pc'}
 function entriesOf(p,d,k){return Object.values(CN.all).filter(e=>e.p===p&&e.d===d&&e.k===k&&!e.del).sort((a,b)=>a.t-b.t)}
 // その日の数えた数。入力が無ければ、以前に表へ直接入れた数を使う
 function counted(p,d,k){const a=entriesOf(p,d,k);if(a.length)return a.reduce((s,e)=>s+e.box,0);const m=S.man[p];return m&&m[k]?m[k][d]:undefined}
-function touched(){if(CFG.url&&CFG.role==='pc'){CFG.seq++;jsave(GKEY,CFG);syncSoon()}}
+function touched(){if(CFG.url&&CFG.role==='pc'){CFG.seq++;cfgSave();syncSoon()}}
 function putEntry(e){CN.all[e.id]=e;CN.pend[e.id]=1;jsave(CKEY,CN);syncSoon()}
 
 const T={
@@ -712,36 +714,45 @@ $('iQ').oninput=()=>paintIn();
 $('iQ').onkeydown=e=>{if(e.key!=='Enter')return;const q=$('iQ').value.trim().toUpperCase();if(!q)return;
  const hit=items().find(it=>bno(it).toUpperCase()===q||it.p===q||it.p.replace(/-/g,'')===q.replace(/-/g,''));
  if(hit){if(IN.num!==''){flashNum();return}IN.p=hit.p;IN.ok=false;$('iQ').value='';paintIn()}};
-$('iLang').onchange=()=>{CFG.lang=$('iLang').value;jsave(GKEY,CFG);paintIn()};
+$('iLang').onchange=()=>{CFG.lang=$('iLang').value;cfgSave();paintIn()};
 document.querySelectorAll('.tabs2 button').forEach(b=>b.onclick=()=>{if(IN.num!==''){flashNum();return}IN.k=b.dataset.k;IN.p=null;paintIn()});
 $('cards').onclick=e=>{const c=e.target.closest('.cd');if(!c)return;if(IN.num!==''){flashNum();return}IN.p=c.dataset.p;IN.ok=false;paintIn()};
 $('pad').onclick=e=>{const b=e.target.closest('button');if(!b)return;
  if(b.dataset.del){const x=CN.all[b.dataset.del];if(x){putEntry({...x,del:1});redraw();paintIn()}}else key(b.dataset.n)};
 
 /* ---------- 共有 ---------- */
-let SY={busy:false,timer:null,err:'',at:'',conflict:false};
+let SY={busy:false,timer:null,err:'',at:'',conflict:false,full:false,nodata:false,okT:0,t0:0,ac:null};
+const WAIT=45000; // 返事がないとき、あきらめてつなぎ直すまで（ミリ秒）
+const hash=s=>{let a=5381,b=52711;for(let i=0;i<s.length;i++){const c=s.charCodeAt(i);a=a*33^c;b=b*31^c}return s.length+'_'+(a>>>0)+'_'+(b>>>0)};
+const masterOf=()=>({weeks:S.weeks,naiji:S.naiji,man:S.man,hol:S.hol,lth:S.lth,ranges:S.ranges,ord:S.ord});
 const dirty=()=>CFG.role==='pc'&&CFG.seq!==CFG.sent;
 function syncSoon(){clearTimeout(SY.timer);SY.timer=setTimeout(()=>sync(),1000);paintSync()}
 function paintSync(){
  document.body.classList.toggle('count',!isPC());
- const n=Object.keys(CN.pend).length+(dirty()?1:0);let c='ok',t='共有OK '+SY.at;
+ const n=Object.keys(CN.pend).length+(dirty()?1:0);let c='ok',t='共有OK '+SY.at+'（版 '+CFG.base+'）';
  if(!CFG.url){c='off';t='共有していません（この端末だけに保存）'}
  else if(SY.conflict){c='ng';t='ドライブと内容がちがいます'}
  else if(SY.err){c='ng';t='共有できません：'+SY.err}
- else if(n||!SY.at){c='wait';t='送信待ち '+n+'件'}
+ else if(n){c='wait';t='送信待ち '+n+'件'}
+ else if(!SY.at){c='wait';t='ドライブを確認中…'}
+ else if(Date.now()-SY.okT>90000){c='wait';t='つなぎ直しています…（最後 '+SY.at+'）'}
+ else if(SY.nodata){c='wait';t='ドライブにデータがまだありません'}
  $('syncSt').className=c;$('syncSt').textContent=t;$('iSync').textContent=t;
- $('conf').innerHTML=SY.conflict?'<div class="al NG">ドライブに、ほかで更新されたデータがあります。どちらを残しますか？ <button id="useSrv">ドライブの方を使う</button><button id="useMine">この端末の方を使う</button></div>':'';
- if(SY.conflict){$('useSrv').onclick=()=>{CFG.sent=CFG.seq;CFG.base=-1;jsave(GKEY,CFG);SY.conflict=false;sync()};
+ $('conf').innerHTML=SY.conflict?'<div class="al NG"><b>この端末で直した数（LTなど）は、ほかの端末に届いていません。</b>ドライブに、ほかで更新されたデータがあります。どちらを残しますか？ <button id="useSrv">ドライブの方を使う</button><button id="useMine">この端末の方を使う</button></div>'
+  :!CFG.url?'<div class="al NG"><b>この端末は、共有につながっていません。</b>ここで直した数（LTなど）は、ほかの端末に届きません。ほかで直した数も、ここには出ません。 <button id="goSet">⚙ 共有の設定を開く</button></div>':'';
+ if($('goSet'))$('goSet').onclick=()=>$('bSet').click();
+ if(SY.conflict){$('useSrv').onclick=()=>{CFG.sent=CFG.seq;CFG.base=-1;cfgSave();SY.conflict=false;sync()};
   $('useMine').onclick=()=>{if(confirm('ドライブのデータを、この端末の内容で置きかえます。よいですか？（前の内容は控えに残ります）')){SY.conflict=false;sync(true)}}}}
 async function sync(force){
  if(!CFG.url){paintSync();return}
- if(SY.busy){return}
+ if(SY.busy){if(Date.now()-SY.t0>WAIT&&SY.ac)SY.ac.abort();return} // 返事が来ないままなら切って、つなぎ直す
  if(SY.conflict&&!force){paintSync();return}
- SY.busy=true;const seq=CFG.seq, send=Object.keys(CN.pend).map(id=>({...CN.all[id]}));
- const req={key:CFG.key,base:CFG.base,counts:send};
- if(dirty()||force){req.master={weeks:S.weeks,naiji:S.naiji,man:S.man,hol:S.hol,lth:S.lth,ranges:S.ranges,ord:S.ord};if(force)req.force=true}
+ SY.busy=true;SY.t0=Date.now();SY.ac=new AbortController();const seq=CFG.seq, send=Object.keys(CN.pend).map(id=>({...CN.all[id]}));
+ // 開いて最初の1回は、同じ版でもドライブから受け取り直す（端末の中身が古いまま「共有OK」になるのを防ぐ）
+ const all1=!SY.full&&!dirty()&&!force, req={key:CFG.key,base:all1?-1:CFG.base,counts:send};let h='';paintSync();
+ if(dirty()||force){req.master=masterOf();h=hash(JSON.stringify(req.master));CFG.tx=[...(CFG.tx||[]).filter(x=>x!==h),h].slice(-10);cfgSave();if(force)req.force=true}
  try{
-  const r=await(await fetch(CFG.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(req)})).json();
+  const r=await(await fetch(CFG.url,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify(req),signal:SY.ac.signal})).json();
   if(!r.ok)throw new Error(r.err||'GASのエラー');
   // 送った分は送信待ちから外す（送信中に取り消した分は残す）
   for(const e of send)if(CN.all[e.id]&&!!CN.all[e.id].del===!!e.del)delete CN.pend[e.id];
@@ -749,15 +760,19 @@ async function sync(force){
   const changed=JSON.stringify(Object.keys(all).sort().map(i=>[i,!!all[i].del]))!==JSON.stringify(Object.keys(CN.all).sort().map(i=>[i,!!CN.all[i].del]));
   CN.all=all;jsave(CKEY,CN);
   let got=false;
-  if(r.conflict)SY.conflict=true;
-  else if(r.saved){CFG.base=r.rev;CFG.sent=seq}
-  else if(r.master&&!cur&&CFG.seq===seq&&!dirty()){S=fill(Object.assign(blank(),r.master));undoS=[];redoS=[];CFG.base=r.rev;got=true;jsave(KEY,S)}
-  jsave(GKEY,CFG);SY.err='';const d=new Date();SY.at=d.getHours()+':'+String(d.getMinutes()).padStart(2,'0');
+  if(r.conflict){const d=r.master?hash(JSON.stringify(r.master)):'';
+   if(d&&d===h){CFG.base=r.rev;CFG.sent=seq;CFG.tx=[]} // 同じ中身＝もう届いている
+   else if(d&&(CFG.tx||[]).includes(d))CFG.base=r.rev; // ドライブにあるのは、返事が来なかった自分の前の分。続けて送り直す
+   else SY.conflict=true}
+  else if(r.saved){CFG.base=r.rev;CFG.sent=seq;CFG.tx=[];SY.nodata=false;SY.full=true}
+  else if(r.master&&!cur&&CFG.seq===seq&&!dirty()){S=fill(Object.assign(blank(),r.master));undoS=[];redoS=[];CFG.base=r.rev;got=true;SY.full=true;SY.nodata=false;try{localStorage.setItem(KEY,JSON.stringify(S));sErr=false}catch(e){sErr=saveErr=true}}
+  else if(all1&&!r.master){SY.full=true;SY.nodata=!r.rev}
+  cfgSave();SY.err='';const d=new Date();SY.okT=Date.now();SY.at=d.getHours()+':'+String(d.getMinutes()).padStart(2,'0');
   if((changed||got)&&!cur){redraw();paintIn()}
- }catch(e){SY.err=navigator.onLine===false?'Wi-Fiがありません（端末にためています）':(e.message||String(e))}
+ }catch(e){SY.err=e.name==='AbortError'?'返事がありません。つなぎ直します':navigator.onLine===false?'Wi-Fiがありません（端末にためています）':(e.message||String(e))}
  SY.busy=false;paintSync();
  if(!SY.err&&!SY.conflict&&(Object.keys(CN.pend).length||dirty()))syncSoon()}
-setInterval(()=>{if(!document.hidden)sync()},20000);
+setInterval(()=>{if(!document.hidden){sync();paintSync()}},20000);
 addEventListener('online',()=>sync());document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync()});
 $('bSet').onclick=()=>{$('sUrl').value=CFG.url;$('sKey').value=CFG.key;$('sName').value=CFG.name;
  document.querySelector(`input[name=role][value=${CFG.url?CFG.role:'count'}]`).checked=true;$('set').classList.add('on')};
@@ -766,9 +781,11 @@ $('sSave').onclick=()=>{const url=$('sUrl').value.trim(),key=$('sKey').value;
  if(url&&!/^https:\/\/script\.google\.com\/.+\/exec$/.test(url)){alert('URLは https://script.google.com/ で始まり /exec で終わるものを入れてください');return}
  if(url&&!key){alert('合言葉を入れてください');return}
  const role=document.querySelector('input[name=role]:checked').value, fresh=url!==CFG.url||role!==CFG.role;
+ if(url&&role==='count'&&isPC()&&Object.keys(S.weeks).length&&(!CFG.url||dirty())&&!confirm('「数える端末」にすると、この端末で直した数（LTなど）は送られず、ドライブのデータに置きかわります。よいですか？\n（この端末の数を残すときは「現場PC」を選びます）'))return;
+ if(fresh){SY.full=false;CFG.tx=[]}
  Object.assign(CFG,{url,key,name:$('sName').value.trim(),role});
  if(fresh){CFG.base=0;CFG.sent=0;CFG.seq=role==='pc'&&Object.keys(S.weeks).length?1:0;Object.keys(CN.all).forEach(id=>CN.pend[id]=1);jsave(CKEY,CN)}
- jsave(GKEY,CFG);SY.err='';SY.conflict=false;$('set').classList.remove('on');redraw();sync()};
+ cfgSave();SY.err='';SY.conflict=false;$('set').classList.remove('on');redraw();sync()};
 
 render();paintSync();scrollToDate(TODAY);sync();
 setInterval(()=>{if(cur)return;if(iso(new Date())!==TODAY)location.reload();else redraw()},300000);
