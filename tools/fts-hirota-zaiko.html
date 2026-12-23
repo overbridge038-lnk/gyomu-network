@@ -30,10 +30,10 @@ tr.fr td.now.lock{background:#d5f3dc}
 @media print{body.prt{width:auto;min-width:0;background:#fff}body.prt>*{display:none!important}
  body.prt>#prt{display:block!important;width:281mm;height:192mm;overflow:hidden;color:#000}
  #prt *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
- #prt .pt{display:flex;justify-content:space-between;align-items:center;height:13mm;font-size:12pt}#prt .pt b{font-size:19pt}
+ #prt .pt{display:flex;justify-content:space-between;align-items:center;height:13mm;font-size:var(--t,12pt);line-height:1.1;white-space:nowrap;overflow:visible}#prt .pt b{font-size:1.58em}#prt .pn{white-space:nowrap}
  #prt .pg{display:flex;gap:4mm}#prt table{flex:none;width:136mm;table-layout:fixed;border-collapse:collapse;align-self:flex-start}
  #prt th,#prt td{border:.3mm solid #555;text-align:center;padding:0 1mm;height:var(--h);line-height:1;font-size:10pt;position:static;overflow:hidden}
- #prt th{height:7mm;font-size:7.5pt;background:#dde5ef}
+ #prt th{height:7mm;font-size:7.3pt;padding:0;background:#dde5ef}
  #prt .b{font-size:calc(var(--h)*.68);font-weight:bold}#prt .q{border:1.1mm solid #000;font-size:calc(var(--h)*.74);font-weight:bold}
  #prt tr.z td{color:#888;background:#eee}#prt td.m{font-size:7pt}#prt .k{font-size:14pt}#prt .pn{margin-top:1.5mm;font-size:10pt}}
 .s{position:sticky;z-index:2}
@@ -107,7 +107,7 @@ body.count #fSave,body.count #pSave,body.count #hand,body.count #drop,body.count
 .set label{display:block}
 </style></head><body>
 <div id="top">
- <h1>FTS広田 在庫管理ツール</h1><span class="ver">ver 2026-12-23e</span>
+ <h1>FTS広田 在庫管理ツール</h1><span class="ver">ver 2026-12-23f</span>
  <div id="bar"><button id="bIn" class="big">📝 在庫入力</button><button id="pSave" class="fb" style="background:#0f766e;color:#fff">💾 塗装指示書を保存（確定＋Excel）</button><button id="pPrt" class="fb" style="border:3px solid #0f766e">🖨 塗装指示書を印刷（A4横1枚）</button><button id="fSave" class="fb" style="background:#1d4ed8;color:#fff">💾 振出しを保存（確定＋Excel）</button><button id="fPrt" class="fb">🖨 振出し表を印刷（A4横1枚）</button><button id="bSet">⚙ 共有の設定</button><span id="syncSt"></span></div>
  <div id="conf"></div>
  <div id="drop">📂 <b>基準在庫のExcel（管理シート）</b>と<b>内示CSV</b>・<b>受注実績CSV</b>を、この画面にドロップしてください（何枚でも一度にOK）
@@ -606,11 +606,16 @@ function lotNote(rows){const a=rows.filter(x=>x.n>1&&!x.old), b=rows.filter(x=>x
  return [a.length?`出荷背番 ${a.map(x=>x.se).join('・')} は素材の箱数（素材1箱＝完成品${a[0].n}箱）`:'',b.length?`出荷背番 ${b.map(x=>x.se).join('・')} は完成品の箱数（素材1箱＝完成品${b[0].n}箱）`:''].filter(Boolean).join('　')}
 const FH=['素材背番','振出し数（箱）','出荷背番','出荷品番','ロケーション','素材メーカー','確認'];
 function halves(rows){const n=Math.ceil(rows.length/2);return [rows.slice(0,n),rows.slice(n)]}
+// 1行に収まる文字の大きさ（pt）。文字の幅は端末でちがうので、この端末の文字で測る。parts＝[文字, 大きさの倍率]、mm＝使える幅
+function fitPt(parts,pt,mm){const g=document.createElement('canvas').getContext('2d'), ff=getComputedStyle(document.body).fontFamily;
+ const w=parts.reduce((s,[t,k])=>{g.font=`bold ${100*k}px ${ff}`;return s+g.measureText(t).width/100},0);
+ return Math.floor(Math.min(pt,mm*72/25.4/w)*10)/10}
 function printFuri(){printSheet(furiSheet())}
 function printSheet(sh){if(!sh)return;
  if(!sh.fixed&&!confirm(isPC()?'まだ確定していません。先に「💾 '+sh.name.replace('振出し表','振出し')+'を保存」を押すと、数が固定されます。\n「未確定」と書いて、このまま印刷しますか？':'まだ確定していません。「未確定」と書いて印刷しますか？'))return;
+ const T=[[`${sh.name}　${sh.label}`,1.58],[`${sh.fixed?'確定':''}　${sh.tot(sh.sum).replace(/<[^>]+>/g,'')}`,1.25],[sh.fixed?'':'【未確定】',1.58],['確認者：＿＿＿＿＿＿＿',1]];
  const hs=halves(sh.rows), h=Math.min(11,156/hs[0].length), w=sh.mm;
- $('prt').innerHTML=`<div class="pt"><b>${sh.name}　${sh.label}</b><span>${sh.fixed?'確定':'<b>【未確定】</b>'}　${sh.tot(sh.sum)}</span><span>確認者：＿＿＿＿＿＿＿</span></div><div class="pg" style="--h:${h}mm">`+hs.map(a=>`<table><colgroup>${w.map(x=>`<col style="width:${x}mm">`).join('')}</colgroup><tr>${sh.head.map(x=>`<th>${x}</th>`).join('')}</tr>`+a.map(x=>`<tr class="${x.q?'':'z'}">${sh.cells(x).map(([v,c])=>`<td class="${c||''}">${esc(v)}</td>`).join('')}</tr>`).join('')+'</table>').join('')+`</div><div class="pn">${sh.foot}　<b>${esc(sh.note??lotNote(sh.rows))}</b><br>FTS広田 在庫管理ツール ${document.querySelector('.ver').textContent}　印刷 ${new Date().toLocaleString('ja-JP')}</div>`;
+ $('prt').innerHTML=`<div class="pt" style="--t:${fitPt(T,12,262)}pt"><b>${sh.name}　${sh.label}</b><span>${sh.fixed?'確定':'<b>【未確定】</b>'}　${sh.tot(sh.sum)}</span><span>確認者：＿＿＿＿＿＿＿</span></div><div class="pg" style="--h:${h}mm">`+hs.map(a=>`<table><colgroup>${w.map(x=>`<col style="width:${x}mm">`).join('')}</colgroup><tr>${sh.head.map(x=>`<th>${x}</th>`).join('')}</tr>`+a.map(x=>`<tr class="${x.q?'':'z'}">${sh.cells(x).map(([v,c])=>`<td class="${c||''}">${esc(v)}</td>`).join('')}</tr>`).join('')+'</table>').join('')+`</div><div class="pn" style="font-size:${fitPt([[sh.foot+'　'+(sh.note??lotNote(sh.rows)),1.06]],10,274)}pt">${sh.foot}　<b>${esc(sh.note??lotNote(sh.rows))}</b><br>FTS広田 在庫管理ツール ${document.querySelector('.ver').textContent}　印刷 ${new Date().toLocaleString('ja-JP')}</div>`;
  document.body.classList.add('prt');window.print()}
 addEventListener('afterprint',()=>document.body.classList.remove('prt'));
 function furiXlsx(sh){ // 罫線・A4横1枚つきのExcel（SheetJSの無料版は書式を書けないので、中身を直接作る）
@@ -627,7 +632,7 @@ function furiXlsx(sh){ // 罫線・A4横1枚つきのExcel（SheetJSの無料版
  '_rels/.rels':`${X}<Relationships xmlns="${M}package/2006/relationships"><Relationship Id="rId1" Type="${M}officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`,
  'xl/workbook.xml':`${X}<workbook xmlns="${M}spreadsheetml/2006/main" xmlns:r="${M}officeDocument/2006/relationships"><sheets><sheet name="${sh.name}_${sh.d}" sheetId="1" r:id="rId1"/></sheets></workbook>`,
  'xl/_rels/workbook.xml.rels':`${X}<Relationships xmlns="${M}package/2006/relationships"><Relationship Id="rId1" Type="${M}officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="${M}officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`,
- 'xl/styles.xml':`${X}<styleSheet xmlns="${M}spreadsheetml/2006/main"><fonts count="4">${fo(12)}${fo(18,1)}${fo(10,1)}${fo(22,1)}</fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFDDE5EF"/></patternFill></fill></fills><borders count="3"><border><left/><right/><top/><bottom/><diagonal/></border>${bd('thin')}${bd('thick')}</borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="6"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/>${xf(2,1,2,'center')}${xf(3,1,0,'center')}${xf(3,2,0,'center')}${xf(0,1,0,'center')}</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`,
+ 'xl/styles.xml':`${X}<styleSheet xmlns="${M}spreadsheetml/2006/main"><fonts count="4">${fo(12)}${fo(16,1)}${fo(10,1)}${fo(22,1)}</fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFDDE5EF"/></patternFill></fill></fills><borders count="3"><border><left/><right/><top/><bottom/><diagonal/></border>${bd('thin')}${bd('thick')}</borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="6"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/>${xf(2,1,2,'center')}${xf(3,1,0,'center')}${xf(3,2,0,'center')}${xf(0,1,0,'center')}</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`,
  'xl/worksheets/sheet1.xml':`${X}<worksheet xmlns="${M}spreadsheetml/2006/main"><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><cols>${[...ws,3,...ws].map((w,i)=>`<col min="${i+1}" max="${i+1}" width="${w}" customWidth="1"/>`).join('')}</cols><sheetData>${R.join('')}</sheetData><printOptions horizontalCentered="1"/><pageMargins left="0.3" right="0.3" top="0.3" bottom="0.3" header="0.1" footer="0.1"/><pageSetup paperSize="9" orientation="landscape" fitToWidth="1" fitToHeight="1"/></worksheet>`};
  const z=XLSX.CFB.utils.cfb_new({fileType:'zip'}), en=new TextEncoder();
  for(const k in files)XLSX.CFB.utils.cfb_add(z,'/'+k,en.encode(files[k]));
