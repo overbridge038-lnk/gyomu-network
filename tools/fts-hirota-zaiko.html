@@ -106,7 +106,7 @@ body.count #fSave,body.count #hand,body.count #drop,body.count #undo,body.count 
 .set label{display:block}
 </style></head><body>
 <div id="top">
- <h1>FTS広田 在庫管理ツール</h1><span class="ver">ver 2026-12-23c</span>
+ <h1>FTS広田 在庫管理ツール</h1><span class="ver">ver 2026-12-23d</span>
  <div id="bar"><button id="bIn" class="big">📝 在庫入力</button><button id="fSave" class="fb" style="background:#1d4ed8;color:#fff">💾 振出しを保存（確定＋Excel）</button><button id="fPrt" class="fb">🖨 振出し表を印刷（A4横1枚）</button><button id="bSet">⚙ 共有の設定</button><span id="syncSt"></span></div>
  <div id="conf"></div>
  <div id="drop">📂 <b>基準在庫のExcel（管理シート）</b>と<b>内示CSV</b>・<b>受注実績CSV</b>を、この画面にドロップしてください（何枚でも一度にOK）
@@ -120,7 +120,7 @@ body.count #fSave,body.count #hand,body.count #drop,body.count #undo,body.count 
  <div class="lg" style="margin:4px 0;font-size:15px"><b>1日の流れ</b>：8:00～9:00 完成品の集荷（翌稼働日の出荷分）→ 9:00～10:00 素材と完成品を数える → 16:00～翌朝 素材と完成品のストア入れ</div>
  <div class="lg" style="margin:4px 0">長期連休（飛ばす日）：<input type="date" id="hf"> ～ <input type="date" id="ht"><button id="hadd">追加</button><span id="hlist"></span></div>
  <div class="lg">単位：<b>箱</b>　在庫の色：<span style="background:#ff9b9b">赤＝1日分を切る</span><span style="background:#ffe566">黄＝基準在庫を切る</span><span style="background:#a9d0ff">青＝基準の2倍より多い</span><span>「見」＝出荷が空欄の分は内示で引き、自動の振出しも入れた見込み（今日以降の色は見込みで判定）</span><span style="border:2px solid #2a9d3a">緑枠＝今朝(8～9時)集荷する分</span></div>
- <div class="lg" id="hand">出荷：受注実績CSVの数が自動で入ります。手で入れた数があれば、そちらを使います（空にすると受注実績に戻る）。<br>振出し：その日の出荷＋在庫の過不足（基準との差を5日に分ける）で自動計算し、日あたり数の±20%でカットします（ロットアップの背番は、出荷した箱をためて、素材1箱分たまるごとに素材1箱。マスの数は素材の箱数）。<b style="border:3px solid #1d4ed8;padding:0 6px;display:inline-block">青い枠</b>＝今振り出す数＝翌稼働日の分（白＝未確定／緑＝確定）。手で入れた数があれば、そちらを使います。<br>手入力：素材LT・合計LT・出荷・振出し・素材在庫・不良調整・在庫・繰越のマスをクリック → 数を入れて Enter（消すときは空にして Enter）。日付の見出しをクリックで休み⇔稼働を切替。</div>
+ <div class="lg" id="hand">出荷：受注実績CSVの数が自動で入ります。手で入れた数があれば、そちらを使います（空にすると受注実績に戻る）。<br>振出し：その日の出荷＋在庫の過不足（基準との差を5日に分ける）で自動計算し、日あたり数の±20%でカットします（ロットアップの背番は、出荷した箱をためて、素材1箱分たまるごとに素材1箱。マスの数は素材の箱数）。<b style="border:3px solid #1d4ed8;padding:0 6px;display:inline-block">青い枠</b>＝今振り出す数＝翌稼働日の分（白＝未確定／緑＝確定）。手で入れた数があれば、そちらを使います。<br>手入力：素材LT・合計LT・出荷・振出し・素材在庫・不良調整・在庫・繰越のマスをクリック → 数を入れて Enter（消すときは空にして Enter）。日付の見出しをクリックで休み⇔稼働を切替。<br>素材LTを変えると、素材入荷の行は全部の日が変わります。合計LTは、まだ入荷していない分だけ変わります。</div>
  <div id="lots"></div>
  <h3 style="margin:6px 0">あんどん <span id="cnt"></span></h3>
  <div id="andon"></div>
@@ -288,10 +288,12 @@ function isHol(d){if(d in S.hol)return S.hol[d];
 function addWork(d,n){while(n>0){d=add(d,1);if(!isHol(d))n--}return d}
 const M=p=>{const m=S.man[p]||(S.man[p]={ship:{},furi:{},adj:{},stock:{}});for(const k of['mz','lot','lrem'])if(!m[k])m[k]={};return m};
 function ltNow(it){const h=S.lth[it.p];return h&&h.length?h[h.length-1]:{slt:it.slt,lt:it.lt}}
-// LT変更は「変更した日にまだ入荷していない分」だけに効かせる
-function arrive(it,f,key){let n=it[key], a=addWork(f,n);
+// 合計LTの変更は「変更した日にまだ入荷していない分」だけに効かせる（過ぎた日の完成品在庫を変えないため）。
+// 素材LTの変更は、素材入荷の行の全部の日に効かせる（素材入荷は見るだけの行で、在庫の計算には使わない）
+function arrive(it,f,key){if(key==='slt'){const n=ltNow(it).slt;return n?addWork(f,n):null}
+ let n=it[key], a=addWork(f,n);
  for(const c of S.lth[it.p]||[]){if(f>=c.from||a>=c.from){n=c[key];a=addWork(f,n);if(a<c.from&&f<c.from)a=c.from}}
- return n||key==='lt'?a:null}
+ return a}
 function dates(){
  const k=Object.keys(S.naiji).sort();const last=k.length?k[k.length-1]:TODAY.slice(0,7);
  const [y,m]=last.split('-').map(Number);
