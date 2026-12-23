@@ -123,7 +123,7 @@ body.count #fSave,body.count #hand,body.count #drop,body.count #undo,body.count 
 #itT{border-collapse:collapse;width:100%}#itT th,#itT td{position:static;border:1px solid #999;padding:6px;text-align:center;font-size:18px}#itT b{font-size:30px}#itT input{width:100%;min-width:90px;height:60px;font-size:28px;text-align:center}#itT input.ng{background:#ff9b9b}
 </style></head><body>
 <div id="top">
- <h1>FTS本社 在庫管理ツール</h1><span class="ver">ver 2026-12-23c</span>
+ <h1>FTS本社 在庫管理ツール</h1><span class="ver">ver 2026-12-23d</span>
  <div id="bar"><button id="bIn" class="big">📝 在庫入力</button><button id="jPrt" class="fb" style="background:#b91c1c;color:#fff">🔍 目詰まり調査の指示書を印刷（A4縦1枚）</button><button id="fSave" class="fb" style="background:#1d4ed8;color:#fff">💾 振出しを保存（確定＋Excel）</button><button id="fPrt" class="fb">🖨 振出し表を印刷（A4横1枚）</button><button id="bItem" class="fb" style="border:3px solid #b45309">🏷️ 品番の設定（LT・基準）</button><button id="bSet">⚙ 共有の設定</button><span id="syncSt"></span></div>
  <div id="conf"></div>
  <div id="drop">📂 <b>条件表のExcel</b>と<b>内示CSV</b>・<b>受注実績CSV</b>を、この画面にドロップしてください（何枚でも一度にOK）
@@ -138,7 +138,7 @@ body.count #fSave,body.count #hand,body.count #drop,body.count #undo,body.count 
  <div class="lg" style="margin:4px 0;font-size:15px"><b>1日の流れ</b>：6:00～翌4:00 塗装　／　8:00～24:00 完成品の集荷（翌稼働日の出荷分。土曜日分は前日の金曜日に出荷するので、木曜日に集荷）　／　8:00～12:00 在庫を数える　／　8:00～24:00 ストア入れ<br>日付は朝4:00に切りかわります</div>
  <div class="lg" style="margin:4px 0">長期連休（飛ばす日）：<input type="date" id="hf"> ～ <input type="date" id="ht"><button id="hadd">追加</button><span id="hlist"></span></div>
  <div class="lg">単位：<b>箱</b>　在庫の色：<span style="background:#ff9b9b">赤＝翌稼働日の出荷に足りない</span><span style="background:#ffe566">黄＝出荷は足りるが、基準在庫より少ない</span><span style="background:#a9d0ff">青＝基準の2倍より多い</span><span>「見」＝内示と自動の振出しも入れた見込み（今日以降の色は見込みで判定）</span><span style="border:2px solid #2a9d3a">緑枠＝今日(8～24時)集荷する分</span></div>
- <div class="lg" id="hand">完成品在庫：その日の<b>集荷を引く前</b>の数です。この数が、翌稼働日の出荷数以上ならOKです。集荷した後に数えたときは、集荷した分を足して入れます。<br>出荷：受注実績CSVの数が自動で入ります。手で入れた数があれば、そちらを使います（空にすると受注実績に戻る）。<br>振出し：その日の出荷＋在庫の過不足（基準との差を5日に分ける）で自動計算し、日あたり数の±20%でカットします。ロットアップの背番は、出荷した箱をためて、決まった箱数になるごとに素材を振り出します（マスの数は素材の箱数）。土曜日分は、木曜日の集荷に間に合うように、5稼働日に分けて先に足します（「土n」＝その中の土曜日分）。<b style="border:3px solid #1d4ed8;padding:0 6px;display:inline-block">青い枠</b>＝今振り出す数＝翌稼働日の分（白＝未確定／緑＝確定）。<br>塗装：入荷した素材は、全部塗ります（塗装の指示はいりません）。塗り終わる日＝振出しの日＋合計LT。<br>目詰まり調査：今日数えた完成品在庫が翌稼働日の出荷に足りないとき、前に数えた在庫からの動きと素材在庫をくらべて、振出し・素材入荷・塗装・完成品・出荷のどこで止まっているかを出します。素材在庫も数えると、塗装と素材入荷のどちらかまで分かります。<br>出荷便：オーダー便ごとに出荷する便（例 1便オーダー→4便）は条件表で決めます。今日数えた在庫で、翌稼働日のどの便まで出せるかを上の表に出します。<br>手入力：素材LT・合計LT・出荷・振出し・素材在庫・不良調整・在庫・繰越のマスをクリック → 数を入れて Enter（消すときは空にして Enter）。基準のマスをクリックすると「品番の設定」が開きます。素材LTを変えると、塗装LTはそのままで合計LTもいっしょに動きます。日付の見出しをクリックで休み⇔稼働を切替。</div>
+ <div class="lg" id="hand">完成品在庫：その日の<b>集荷を引く前</b>の数です。この数が、翌稼働日の出荷数以上ならOKです。集荷した後に数えたときは、集荷した分を足して入れます。<br>出荷：受注実績CSVの数が自動で入ります。手で入れた数があれば、そちらを使います（空にすると受注実績に戻る）。<br>振出し：その日の出荷＋在庫の過不足（基準との差を5日に分ける）で自動計算し、日あたり数の±20%でカットします。ロットアップの背番は、出荷した箱をためて、決まった箱数になるごとに素材を振り出します（マスの数は素材の箱数）。土曜日分は、木曜日の集荷に間に合うように、5稼働日に分けて先に足します（「土n」＝その中の土曜日分）。<b style="border:3px solid #1d4ed8;padding:0 6px;display:inline-block">青い枠</b>＝今振り出す数＝翌稼働日の分（白＝未確定／緑＝確定）。<br>塗装：入荷した素材は、全部塗ります（塗装の指示はいりません）。塗り終わる日＝振出しの日＋合計LT。<br>目詰まり調査：今日数えた完成品在庫が翌稼働日の出荷に足りないとき、前に数えた在庫からの動きをくらべて、振出し・素材入荷か塗装・完成品・出荷のどこで止まっているかを出します。素材入荷と塗装のどちらかは、素材置き場の現物を見て決めます。<br>出荷便：オーダー便ごとに出荷する便（例 1便オーダー→4便）は条件表で決めます。今日数えた在庫で、翌稼働日のどの便まで出せるかを上の表に出します。<br>手入力：素材LT・合計LT・出荷・振出し・不良調整・在庫・繰越のマスをクリック → 数を入れて Enter（消すときは空にして Enter）。基準のマスをクリックすると「品番の設定」が開きます。素材LTを変えると、塗装LTはそのままで合計LTもいっしょに動きます。日付の見出しをクリックで休み⇔稼働を切替。</div>
  <div id="bins"></div>
  <div id="jams"></div>
  <div id="sats"></div>
@@ -155,7 +155,7 @@ body.count #fSave,body.count #hand,body.count #drop,body.count #undo,body.count 
   <input type="date" id="iDate"><input id="iQ" type="search" autocomplete="off" style="flex:1;min-width:140px">
   <select id="iLang"><option value="ja">日本語</option><option value="id">Bahasa Indonesia</option><option value="tl">Tagalog</option><option value="en">English</option></select>
   <span id="iSync" style="font-size:14px"></span></div>
- <div class="tabs2"><button data-k="stock"></button><button data-k="mz"></button></div>
+ <div class="tabs2"><button data-k="stock"></button></div>
  <div class="ib"><div id="cards"></div><div id="pad"></div></div>
 </div>
 <div class="ov2" id="its" style="overflow:auto"><div class="set" style="max-width:1100px">
@@ -373,7 +373,7 @@ function isHol(d){if(d in S.hol)return S.hol[d];
  if(x.getMonth()===0&&x.getDate()<=3)return true;
  return x.getDay()%6===0}
 function addWork(d,n){while(n>0){d=add(d,1);if(!isHol(d))n--}return d}
-const M=p=>{const m=S.man[p]||(S.man[p]={ship:{},furi:{},adj:{},stock:{}});for(const k of['mz','lot','lrem','pt','sat'])if(!m[k])m[k]={};return m};
+const M=p=>{const m=S.man[p]||(S.man[p]={ship:{},furi:{},adj:{},stock:{}});for(const k of['lot','lrem','pt','sat'])if(!m[k])m[k]={};return m};
 // 合計LT＝素材LT＋塗装LT。その日に効いているLT（いちばん早い記録は、それより前の日にも使う）
 function ltAt(p,d){const h=S.lth[p];if(!h||!h.length)return null;let c=h[0];for(const x of h)if(x.from<=d)c=x;return c}
 const ltNow=it=>ltAt(it.p,TODAY)||{slt:0,lt:0};
@@ -600,7 +600,7 @@ function render(){
   const L=ltNow(it);
   andonItem({...it,lt:L.lt},r,push);
   const vals=[cap+'／'+it.scap,n?n.month.toLocaleString():'',n?n.perDay.toLocaleString():'',it.dayR?it.dayR.toFixed(1):'',it.bd||'未',it.ok?it.base:''];
-  const kinds=[['nj','受注・内示'],['sk','出荷(出荷日)','ship'],['fr','振出し','furi'],['mi','素材入荷<small> 8～24時</small>'],['ms','素材在庫<small> 8-12時</small>','mz'],['ny','入荷<small> 塗り上がり</small>'],['ad','不良・調整','adj'],['kj','基準在庫'],['zk','完成品在庫<small> 集荷の前</small>','stock']];
+  const kinds=[['nj','受注・内示'],['sk','出荷(出荷日)','ship'],['fr','振出し','furi'],['mi','素材入荷<small> 8～24時</small>'],['ny','入荷<small> 塗り上がり</small>'],['ad','不良・調整','adj'],['kj','基準在庫'],['zk','完成品在庫<small> 集荷の前</small>','stock']];
   if(isLot(it)){kinds[2][1]='振出し<small> 素材の箱</small>';kinds.splice(3,0,['lo','ロットアップ<small> 残り</small>','lrem'])}
   const rs=kinds.length;
   kinds.forEach(([cls,label,f],j)=>{
@@ -617,7 +617,7 @@ function render(){
     else if(cls==='kj')v=it.ok&&!isHol(d)?wkItem(it,d).base:''
     else if(cls==='zk'){const s=r.st[d];c+=' e';if(counted(it.p,d,'stock')!==undefined)c+=' lock';
      if(s!==undefined){const q=r.fc[d];v=s+(d>=TODAY&&q!==s?`<span class="sm">見${q}</span>`:'');const k=judge(d>=TODAY?q:s,d);if(k&&!isHol(d))c+=' '+k}}
-    else{c+=' e';const x=f==='mz'?counted(it.p,d,'mz'):man[f][d];v=x??'';if(x!==undefined)c+=' lock';
+    else{c+=' e';const x=man[f][d];v=x??'';if(x!==undefined)c+=' lock';
      if(f==='furi'){const q=r.auto.out[d];if(x===undefined&&q!==undefined){v=q;c+=' au'}if(d===fd)c+=' now';const sa=satSum(x===undefined?SATP[it.p][d]:man.sat[d]);if(sa)v+=`<span class="sm sa">土${sa}</span>`}
      if(f==='ship'){const q=ordBox(it.p,d);if(x===undefined)v=q??'';else if(q!==undefined&&q!==x)v=x+`<span class="sm">受${q}</span>`}
      if(f==='adj'&&r.diff[d]){v=(x??'')+`<span class="sm">差${r.diff[d]>0?'+':''}${r.diff[d]}</span>`}}
@@ -647,7 +647,7 @@ function fitBig(){const g=document.createRange();
  }).filter(Boolean).forEach(([e,s])=>{e.style.fontSize=s+'px'})}
 const hm=()=>{const n=nowD();return n.getHours()*60+n.getMinutes()+240};
 function timeAndon(rw,push){if(isHol(TODAY)||hm()<480)return;
- for(const[k,name,col]of[['mz','素材','so'],['stock','完成品','se']]){
+ for(const[k,name,col]of[['stock','完成品','se']]){
   const miss=rw.items.filter(it=>counted(it.p,TODAY,k)===undefined).map(it=>it[col]);if(!miss.length)continue;
   if(hm()>=720)push('注意',`今日の${name}カウント（8:00～12:00）が未入力 ${miss.length}点：背番 `+miss.slice(0,10).join('、')+(miss.length>10?' ほか':''));
   else push('参考',`${name}カウントの時間です（8:00～12:00）。未入力 ${miss.length}点`)}}
@@ -693,7 +693,7 @@ $('itS').onclick=()=>{let ng=0;const got=[...document.querySelectorAll('#itT tr[
   else if(x.slt!==now.slt||x.lt!==now.lt)setLT(x.p,x.slt,x.lt);
   t.loc=x.loc;t.bd=x.bd}
  save();$('its').classList.remove('on');redraw()};
-function open(td){const f=td.dataset.f;if(f==='mz'||f==='stock'){openInput(f,td.parentNode.dataset.p,td.dataset.d);return}
+function open(td){const f=td.dataset.f;if(f==='stock'){openInput(f,td.parentNode.dataset.p,td.dataset.d);return}
  if(!isPC())return;if(f==='bd'||((f==='slt'||f==='lt')&&!(S.lth[td.parentNode.dataset.p]||[]).length)){openIts();return}cur={p:td.parentNode.dataset.p,f,d:td.dataset.d};const m=M(cur.p);
  const v=cur.f==='slt'||cur.f==='lt'?ltNow(item(cur.p))[cur.f]:cur.f==='carry'?m.carry:cur.f==='ship'?shipOf(cur.p,cur.d):cur.f==='furi'?m.furi[cur.d]??AUTO[cur.p]?.[cur.d]:cur.f==='lrem'?LOTS[cur.p]?.[cur.d]?.rem:m[cur.f][cur.d];const b=td.getBoundingClientRect();
  ed.style.cssText=`display:block;left:${b.left+scrollX}px;top:${b.top+scrollY}px;width:${b.width}px;height:${b.height}px`;ed.value=v??'';ed.style.background='#fff';ed.focus();ed.select()}
@@ -714,7 +714,7 @@ ed.onkeydown=e=>{
  if(e.key==='Enter'||e.key==='Tab'){e.preventDefault();const c={...cur};if(!commit())return;
   if(e.key==='Tab'){if(c.d)c.d=add(c.d,e.shiftKey?-1:1)}
   else{const it=refWeek().items, i=it.findIndex(x=>x.p===c.p)+1;if(i>=it.length)return;c.p=it[i].p}
-  const td=cell(c);if(td&&c.f!=='mz'&&c.f!=='stock'){td.scrollIntoView({block:'nearest',inline:'nearest'});open(td)}}};
+  const td=cell(c);if(td&&c.f!=='stock'){td.scrollIntoView({block:'nearest',inline:'nearest'});open(td)}}};
 ed.onblur=()=>{if(cur&&!commit()){alert('数字（0～9999、素材LTは1～60、合計LTは素材LT以上、ロットアップの残りは1ロットより少ない数、不良・調整は－も可）を入れてください。変更は取り消しました');cur=null;ed.style.display='none'}};
 $('tbl').onclick=e=>{const th=e.target.closest('th[data-h]');
  if(th){if(!isPC())return;const d=th.dataset.h;if(confirm(d+' を「'+(isHol(d)?'稼働日':'休み')+'」に切りかえますか？')){snap();S.hol[d]=!isHol(d);save();const x=scrollX,y=scrollY;render();scrollTo(x,y)}return}
@@ -739,16 +739,16 @@ $('imp').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)re
 /* ---------- 目詰まり調査 ----------
    今日数えた完成品在庫が、翌稼働日の出荷に足りないとき（K箱）、どこで止まっているかを数の動きから割り出す。
    計画の在庫 E ＝ 前に数えた在庫 － 集荷 ＋ 塗り上がり（確定した振出し＋合計LT）＋ 不良・調整。計画より少ない分 G＝E－数えた在庫。
-   入荷した素材は全部塗るので、塗り終わっているはずの素材が残っていれば（X箱）塗装で止まっている。
-   1) 残っている素材の分＝塗装　2) G の残り＝素材入荷（計画の入荷数まで）、それをこえた分＝完成品（数えまちがい・不良など）
-   3) 計画どおりでも足りない分＝振出しの記録がない日 → 受注が内示より多い分 → 在庫・基準が少ない、の順に割り当てる */
-const JW={furi:'振出し',mat:'素材入荷',mp:'素材入荷か塗装',paint:'塗装',stock:'完成品',ship:'出荷（受注）の増加',base:'在庫・基準の不足',first:'不明（前の在庫なし）'};
-const JS1={furi:[0],mat:[1],mp:[1,2],paint:[2],stock:[3],ship:[4],base:[0],first:[]};
+   素材在庫は数えない（2026-12-23）。exp＝素材置き場に残っていてよい素材の箱数。これより多く残っていれば塗装、なければ素材入荷で止まっている（現物を見て決める）。
+   1) G のうち計画の入荷数まで＝素材入荷か塗装、それをこえた分＝完成品（数えまちがい・不良など）
+   2) 計画どおりでも足りない分＝振出しの記録がない日 → 受注が内示より多い分 → 在庫・基準が少ない、の順に割り当てる */
+const JW={furi:'振出し',mp:'素材入荷か塗装',stock:'完成品',ship:'出荷（受注）の増加',base:'在庫・基準の不足',first:'不明（前の在庫なし）'};
+const JS1={furi:[0],mp:[1,2],stock:[3],ship:[4],base:[0],first:[]};
 const mdw=d=>d.slice(5).replace('-','/')+'（'+WD[pd(d).getDay()]+'）';
 function jam(it,D=TODAY){
  const st=counted(it.p,D,'stock');if(st===undefined||isHol(D))return null;
  const out=pickQ(it,D), K=out-st;if(K<=0)return null;
- const man=M(it.p), mz=counted(it.p,D,'mz'), box=q=>ceil(q*it.b/it.a), parts=[], put=(k,q,x)=>{if(q>0)parts.push({k,q,m:'furi ship base'.includes(k)?ceil(q/it.a)*it.b:box(q),...x})};
+ const man=M(it.p), box=q=>ceil(q*it.b/it.a), parts=[], put=(k,q,x)=>{if(q>0)parts.push({k,q,m:'furi ship base'.includes(k)?ceil(q/it.a)*it.b:box(q),...x})};
  let P=add(D,-1);for(let i=0;i<30&&counted(it.p,P,'stock')===undefined;i++)P=add(P,-1);
  const prev=counted(it.p,P,'stock'), has=prev!==undefined, W={fin:0,mat:0};let E=null, picked=0, inc=0, exp=0;
  for(const[f,v]of Object.entries(man.furi)){const A=arrive(it,f,'slt'), F=arrive(it,f,'lt');if(!A||!F||!v)continue;
@@ -758,17 +758,14 @@ function jam(it,D=TODAY){
  if(has){let adj=0;for(let d=P;d<D;d=add(d,1)){picked+=pickQ(it,d);adj+=man.adj[add(d,1)]||0}E=prev-picked+W.fin+adj;
   for(let f=add(P,-90);f<D;f=add(f,1)){if(isHol(f)||man.furi[f]!==undefined)continue;const F=arrive(it,f,'lt');if(F>=P&&F<D){const q=need(it,f)??ceil(wkItem(it,f).dayR);if(q){no.push(f);noQ+=q}}}}
  for(let d=has?P:D;d<=D;d=add(d,1))if(!isHol(d))for(const x of pickDays(d)){const o=shipOf(it.p,x), n=naijiBox(it,x);if(o!==undefined&&n!==null)inc+=Math.max(0,o-n)}
- const G=has?Math.max(0,E-st):0, X=mz===undefined?0:Math.max(0,mz-exp), pj=Math.min(Math.max(K,G),fin(it,X));
- put('paint',pj,{x:X});
- let g=G-pj;if(g>0){const a=Math.min(g,W.fin);put(mz===undefined?'mp':'mat',a);put('stock',g-a)}
- let R=K-Math.max(G,pj);
+ const G=has?Math.max(0,E-st):0, a=Math.min(G,W.fin);
+ put('mp',a,{exp});put('stock',G-a);
+ let R=Math.max(0,K-G);
  if(!has)put('first',R);else{let q=Math.min(R,noQ);put('furi',q,{no});R-=q;q=Math.min(R,inc);put('ship',q);R-=q;put('base',R)}
  parts.sort((a,b)=>b.q-a.q);
- return {it,D,st,out,K,P:has?P:null,prev,picked,W,E,G,mz,exp,X,parts,ships:pickDays(D)}}
+ return {it,D,st,out,K,P:has?P:null,prev,picked,W,E,G,exp,parts,ships:pickDays(D)}}
 function jamText(j,x){const so=j.it.so;return {
- paint:`<b>塗装で止まっています。</b>素材 ${so} が、残っていてよい数より ${x.x}箱多く残っています。今日の塗装の先頭で、素材 ${x.m}箱（完成品 ${x.q}箱分）を塗る`,
- mat:`<b>素材入荷で止まっています。</b>素材 ${so} の入荷が ${x.m}箱（完成品 ${x.q}箱分）足りません。仕入先・運送に、いつ入るか確認する。入荷済みなら、素材と完成品を数え直す`,
- mp:`<b>素材入荷か塗装で止まっています。</b>素材 ${so}（完成品 ${x.q}箱分）を、素材置き場で数えて入力する。残っていれば塗装、なければ素材入荷で止まっています`,
+ mp:`<b>素材入荷か塗装で止まっています（完成品 ${x.q}箱分）。</b>素材 ${so} の置き場を見る。${x.exp?`${x.exp}箱より多く残っていれば`:'残っていれば'}塗装で止まっているので、今日の塗装の先頭で塗る。${x.exp?'多くなければ':'なければ'}素材入荷で止まっているので、いつ入るか確認する`,
  stock:`<b>完成品の数が合いません（${x.q}箱）。</b>完成品を数え直し、置き場のちがい・不良・先に集荷した分がないか確認する`,
  furi:`<b>振出しの記録がない日があります。</b>${(x.no||[]).slice(-3).map(mdw).join('・')}${(x.no||[]).length>3?' ほか':''} の振出し表を確認する。出していなければ、素材 ${so} を ${x.m}箱、すぐ振り出す`,
  ship:`<b>受注が内示より ${x.q}箱多いです。</b>事務所に連絡し、素材 ${so} の追加の振出し（${x.m}箱）を決める`,
@@ -789,7 +786,7 @@ function printJam(){const rw=refWeek();if(!rw){alert('条件表のExcelを先に
  if(!a.length){alert('入力した品番は、全部、翌稼働日の出荷に足りています。目詰まりはありません。'+(miss.length?'\n（完成品在庫が未入力：背番 '+miss.join('、')+'）':''));return}
  const h=Math.min(62,Math.floor((253/a.length-2)*10)/10), p=$('prt');
  const box=j=>{const on={};for(const x of j.parts)for(const i of JS1[x.k])on[i]=(on[i]||0)+x.q;
-  const S5=[['①振出し',j.P?`素材<br>${j.W.mat}箱`:'－'],['②素材入荷',j.P?`入る予定<br>${j.W.mat}箱`:'－'],['③塗装',`残り ${j.mz===undefined?'未入力':j.mz+'箱'}<br>正常 ${j.exp}箱`],['④完成品',`数えた ${j.st}箱<br>計画 ${j.E===null?'－':j.E+'箱'}`],['⑤出荷',binPlan(j.it,j.D,j.st).map(b=>`${b.s}便 ${b.lack?'✕'+b.lack+'箱不足':'○'}`).join('<br>')]];
+  const S5=[['①振出し',j.P?`素材<br>${j.W.mat}箱`:'－'],['②素材入荷',j.P?`入る予定<br>${j.W.mat}箱`:'－'],['③塗装',`残ってよい<br>素材 ${j.exp}箱`],['④完成品',`数えた ${j.st}箱<br>計画 ${j.E===null?'－':j.E+'箱'}`],['⑤出荷',binPlan(j.it,j.D,j.st).map(b=>`${b.s}便 ${b.lack?'✕'+b.lack+'箱不足':'○'}`).join('<br>')]];
   return `<div class="jb"><div class="j1"><span class="n">${esc(j.it.se)}</span><span>${esc(j.it.p)}<br>素材 ${esc(j.it.so)}${j.it.loc?'　場所 '+esc(j.it.loc):''}</span><span class="k">在庫 ${j.st}箱 － 出荷 ${j.out}箱 ＝ ${j.K}箱足りない</span><div class="j4"><div>担当<span></span>時刻<span></span></div><div>原因<span></span></div></div></div>
   <div class="j2">${S5.map(([t,v],i)=>`<div class="st${on[i]?' x':''}">${on[i]?'<i>ここを確認</i>':''}<b>${t}</b>${v}</div>`).join('<div class="a">→</div>')}</div>
   <div class="j3">${j.parts.map(x=>`<div>□ ${jamText(j,x)}</div>`).join('')}</div></div>`};
@@ -874,14 +871,14 @@ function touched(){if(CFG.url&&CFG.role==='pc'){CFG.seq++;cfgSave();syncSoon()}}
 function putEntry(e){CN.all[e.id]=e;CN.pend[e.id]=1;jsave(CKEY,CN);syncSoon()}
 
 const T={
-ja:{short:'翌稼働日の出荷 {o}箱に、{k}箱足りません',jam:'目詰まり',jn:{furi:'振出し',mat:'素材入荷',mp:'素材入荷か塗装',paint:'塗装',stock:'完成品の数',ship:'出荷の増加',base:'在庫の不足',first:'現物を確認'},title:'在庫入力',back:'戻る',stock:'完成品在庫',mz:'素材在庫',search:'背番・品番（スキャン可）',add:'足す',box:'箱',del:'取消',next:'次へ ▶',none:'まだ入力がありません',nodata:'基準データがありません。現場PCで取り込んでから、共有してください。',late:'12時を過ぎています。今日もう集荷した分があれば、足した数にしましたか？',big:'999箱より多い数は入れられません',done:'入力済'},
-id:{short:'Kurang {k} box untuk pengiriman hari kerja berikutnya ({o} box)',jam:'Macet di',jn:{furi:'Pengeluaran material',mat:'Kedatangan material',mp:'Kedatangan material / cat',paint:'Pengecatan',stock:'Jumlah barang jadi',ship:'Order bertambah',base:'Stok kurang',first:'Cek barangnya'},title:'Input stok',back:'Kembali',stock:'Stok barang jadi',mz:'Stok material',search:'No. punggung / part (bisa scan)',add:'Tambah',box:'box',del:'Hapus',next:'Berikut ▶',none:'Belum ada input',nodata:'Data dasar belum ada. Muat di PC lapangan lalu bagikan.',late:'Sudah lewat jam 12. Kalau hari ini sudah ada yang diambil (pickup), apakah sudah ditambahkan?',big:'Tidak bisa lebih dari 999 box',done:'Sudah'},
-tl:{short:'Kulang ng {k} kahon para sa shipment sa susunod na araw ({o} kahon)',jam:'Naipit sa',jn:{furi:'Paglabas ng materyales',mat:'Pagdating ng materyales',mp:'Pagdating ng materyales / pintura',paint:'Pagpipintura',stock:'Bilang ng tapos na',ship:'Dumami ang order',base:'Kulang ang stock',first:'Tingnan ang aktuwal'},title:'Ilagay ang stock',back:'Bumalik',stock:'Stock ng tapos na produkto',mz:'Stock ng materyales',search:'Seban / part no. (puwede i-scan)',add:'Idagdag',box:'kahon',del:'Burahin',next:'Susunod ▶',none:'Wala pang nailagay',nodata:'Wala pang batayang datos. I-load muna sa PC at i-share.',late:'Lampas na ng 12:00. Kung may na-pickup na ngayon, naidagdag na ba?',big:'Hindi puwedeng higit sa 999 kahon',done:'Tapos na'},
-en:{short:'{k} boxes short for the next workday shipment ({o} boxes)',jam:'Stuck at',jn:{furi:'Material release',mat:'Material arrival',mp:'Material arrival / painting',paint:'Painting',stock:'Finished goods count',ship:'Order increase',base:'Low stock',first:'Check the actual items'},title:'Stock input',back:'Back',stock:'Finished goods',mz:'Material',search:'Back no. / part no. (scan OK)',add:'Add',box:'box',del:'Delete',next:'Next ▶',none:'No entry yet',nodata:'No base data yet. Load it on the site PC and share.',late:'It is after 12:00. If boxes were already picked up today, did you add them back?',big:'More than 999 boxes is not allowed',done:'Counted'}};
+ja:{short:'翌稼働日の出荷 {o}箱に、{k}箱足りません',jam:'目詰まり',jn:{furi:'振出し',mp:'素材入荷か塗装',stock:'完成品の数',ship:'出荷の増加',base:'在庫の不足',first:'現物を確認'},title:'在庫入力',back:'戻る',stock:'完成品在庫',search:'背番・品番（スキャン可）',add:'足す',box:'箱',del:'取消',next:'次へ ▶',none:'まだ入力がありません',nodata:'基準データがありません。現場PCで取り込んでから、共有してください。',late:'12時を過ぎています。今日もう集荷した分があれば、足した数にしましたか？',big:'999箱より多い数は入れられません',done:'入力済'},
+id:{short:'Kurang {k} box untuk pengiriman hari kerja berikutnya ({o} box)',jam:'Macet di',jn:{furi:'Pengeluaran material',mp:'Kedatangan material / cat',stock:'Jumlah barang jadi',ship:'Order bertambah',base:'Stok kurang',first:'Cek barangnya'},title:'Input stok',back:'Kembali',stock:'Stok barang jadi',search:'No. punggung / part (bisa scan)',add:'Tambah',box:'box',del:'Hapus',next:'Berikut ▶',none:'Belum ada input',nodata:'Data dasar belum ada. Muat di PC lapangan lalu bagikan.',late:'Sudah lewat jam 12. Kalau hari ini sudah ada yang diambil (pickup), apakah sudah ditambahkan?',big:'Tidak bisa lebih dari 999 box',done:'Sudah'},
+tl:{short:'Kulang ng {k} kahon para sa shipment sa susunod na araw ({o} kahon)',jam:'Naipit sa',jn:{furi:'Paglabas ng materyales',mp:'Pagdating ng materyales / pintura',stock:'Bilang ng tapos na',ship:'Dumami ang order',base:'Kulang ang stock',first:'Tingnan ang aktuwal'},title:'Ilagay ang stock',back:'Bumalik',stock:'Stock ng tapos na produkto',search:'Seban / part no. (puwede i-scan)',add:'Idagdag',box:'kahon',del:'Burahin',next:'Susunod ▶',none:'Wala pang nailagay',nodata:'Wala pang batayang datos. I-load muna sa PC at i-share.',late:'Lampas na ng 12:00. Kung may na-pickup na ngayon, naidagdag na ba?',big:'Hindi puwedeng higit sa 999 kahon',done:'Tapos na'},
+en:{short:'{k} boxes short for the next workday shipment ({o} boxes)',jam:'Stuck at',jn:{furi:'Material release',mp:'Material arrival / painting',stock:'Finished goods count',ship:'Order increase',base:'Low stock',first:'Check the actual items'},title:'Stock input',back:'Back',stock:'Finished goods',search:'Back no. / part no. (scan OK)',add:'Add',box:'box',del:'Delete',next:'Next ▶',none:'No entry yet',nodata:'No base data yet. Load it on the site PC and share.',late:'It is after 12:00. If boxes were already picked up today, did you add them back?',big:'More than 999 boxes is not allowed',done:'Counted'}};
 const L=k=>(T[CFG.lang]||T.ja)[k];
 let IN={k:'stock',p:null,num:'',ok:false};
 const items=()=>{const w=refWeek();return w?w.items:[]};
-const bno=it=>IN.k==='mz'?it.so:it.se;
+const bno=it=>it.se;
 function openInput(k,p,d){IN={k:k||IN.k,p:p||null,num:'',ok:false};$('iDate').max=TODAY;$('iDate').value=d&&d<=TODAY?d:TODAY;$('iQ').value='';$('inp').classList.add('on');paintIn()}
 function paintIn(){
  if(!$('inp').classList.contains('on'))return;
