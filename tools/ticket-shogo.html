@@ -113,7 +113,7 @@ details summary{cursor:pointer;color:var(--accent);font-size:13px}
 <body>
 <header class="app">
   <h1 id="ttl">オーダーチケット照合</h1>
-  <span class="ver">ver 2026-12-16</span>
+  <span class="ver">ver 2026-12-23</span>
   <span class="sp"></span>
   <span class="lang" id="lang"></span>
   <a href="../index.html">← 五和業務ツール</a>
@@ -204,7 +204,7 @@ details summary{cursor:pointer;color:var(--accent);font-size:13px}
    ・読んだ瞬間に「何便・何時発・どのルート」を作業者へ大きく表示
    ・全部そろったか、便ごとに残りを見える化（あんどん）
    ========================================================= */
-const VER = "2026-12-16";
+const VER = "2026-12-23";
 const DB = "ticketShogo";
 const F_DATA = "チケット照合_データ.json";
 const F_MARKS = "チケット照合_確認記録.json";
@@ -283,7 +283,7 @@ function parseTicket(raw){
   const tok = String(raw || "").trim().split(/\s+/)[0].toLowerCase();
   const m = /^[a-z]{2}(\d{4}).*?(\d{4})([a-z0-9])([a-z0-9]{2})\d{3}(20\d{6})(\d{2})$/.exec(tok);
   if (!m) return null;
-  return { sup:m[1], dst:m[2], dstK:m[3], uke:m[4], oDate:m[5], oSeq:m[6] };
+  return { sup:m[1], dst:m[2], dstK:m[3], uke:m[4], oDate:m[5], oSeq:m[6], tok };
 }
 
 /* ---------- 読み取り ---------- */
@@ -328,8 +328,20 @@ function onScan(raw){
   if (!DATA){ showNotice("ng", `<div class="st">${esc(T("nodata"))}</div>`); beep("ng"); return; }
   const p = parseTicket(raw);
   if (!p){ showNotice("ng", `<div class="st">✕ ${esc(T("bad"))}</div><div class="dst">${esc(raw)}</div>`); beep("ng"); return; }
-  const k = keyOf(p);
-  const list = IDX.get(k);
+  let k = keyOf(p);
+  let list = IDX.get(k);
+  if (!list){
+    // 区切りの決め方が合わないQR（工区の1文字がない・受入が3文字など）でも、
+    // 仕入先・オーダー日付・Seqが同じで、「納入先＋(工区)＋受入＋000＋日付＋Seq」がQRの終わりと一致する注文を探す
+    const tail = "000" + p.oDate + p.oSeq;
+    const hit = new Map();
+    for (const o of DATA.orders){
+      if (String(o.sup).toLowerCase() !== p.sup || String(o.oDate) !== p.oDate || String(o.oSeq) !== p.oSeq) continue;
+      const d = String(o.dst).toLowerCase(), kk = String(o.dstK).toLowerCase(), u = String(o.uke).toLowerCase();
+      if (p.tok.endsWith(d + kk + u + tail) || p.tok.endsWith(d + u + tail)) hit.set(keyOf(o), o);
+    }
+    if (hit.size === 1){ k = [...hit.keys()][0]; list = IDX.get(k); }
+  }
   if (!list){ showNotice("ng", `<div class="st">✕ ${esc(T("ng"))}</div><div class="dst">${esc(p.dst)}-${esc(p.dstK.toUpperCase())}-${esc(p.uke.toUpperCase())}　${esc(p.oDate.slice(4,6))}/${esc(p.oDate.slice(6,8))}_${esc(p.oSeq)}</div>`); beep("ng"); return; }
   const o = list[0];
   // 画面をそのチケットの日・便に合わせる
