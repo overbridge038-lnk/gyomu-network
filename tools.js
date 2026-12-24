@@ -9,7 +9,7 @@
      「新しい版があります」と表示されます
    ========================================================= */
 
-var SITE_VER = '2026-12-24b';
+var SITE_VER = '2026-12-24c';
 
 /* GitHub Pages の場所（各ツールのリポジトリはここの下にある） */
 var BASE = 'https://overbridge038-lnk.github.io/';
@@ -117,7 +117,7 @@ var AREAS = [
       { id: 'shukka-kj1', icon: '🗂️', name: '現場工務①', names: { id: 'Teknik Lapangan ①', tl: 'Field Engineering ①', en: 'Field Engineering ①' }, num: true,
         tools: ['hayami', 'tsumitsuke', 'shukka-more-auto', 'rinkan-yama', 'shogo-matome'] },
       { id: 'shukka-kj2', icon: '📝', name: '現場工務②', names: { id: 'Teknik Lapangan ②', tl: 'Field Engineering ②', en: 'Field Engineering ②' },
-        tools: ['ticket-shogo', 'furidashi', 'kanri-sheet', 'tebiki'] }
+        tools: ['ticket-shogo', 'furidashi', 'kanri-sheet'] }
     ] }
 ];
 
@@ -293,7 +293,7 @@ var TOOLS = [
     desc: '内示から週ごとの管理シートと塗装管理表を作る。協豊の塗装数算出・振出し指示表、翌週出荷チェック（土曜補充ストップ）も',
     file: 'tools/kanri-sheet.html', ver: '2026-12-18c' },
 
-  /* 事務作業の手引き（2026-12-24・ユーザー依頼：現場工務②の一番下） */
+  /* 事務作業の手引き（2026-12-24・ユーザー依頼：出荷場の、現場工務②フォルダーの下に単独で置く。folders には入れない） */
   { id: 'tebiki', icon: '📖', name: '事務作業の手引き',
     desc: '毎日の流れ・月末の管理シート作成と保存・チェック箇所。日本語と英語、A4で印刷',
     names: { id: 'Panduan Kerja Kantor', tl: 'Gabay sa Trabaho sa Opisina', en: 'Office Work Guide' },
