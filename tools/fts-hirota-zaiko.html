@@ -71,7 +71,7 @@ tr.zk td{font-weight:bold;line-height:1.05;height:32px}
 tr.nj td.s,tr.mi td.s{font-style:normal}
 td.lock{text-decoration:underline;background-image:linear-gradient(225deg,#e85d04 6px,transparent 6px)}
 td.red{background:#ff9b9b!important}td.yel{background:#ffe566!important}td.blu{background:#a9d0ff!important}
-.sm{display:block;font-size:11px;font-weight:normal;color:#333;font-style:italic}
+.sm.sa{white-space:nowrap}.sm{display:block;font-size:11px;font-weight:normal;color:#333;font-style:italic}
 input[type=date]{font-size:16px;padding:8px;min-height:44px}
 #ed{position:absolute;z-index:9;margin:0;padding:0;border:3px solid #1d4ed8;border-radius:0;font-size:18px;font-weight:bold;text-align:center;display:none}
 #bIn.big{font-size:28px;font-weight:bold;padding:14px 40px;min-height:72px;background:#1b7f3b;color:#fff;border:0}
@@ -108,7 +108,7 @@ body.count #fSave,body.count #pSave,body.count #hand,body.count #drop,body.count
 .set label{display:block}
 </style></head><body>
 <div id="top">
- <h1>FTS広田 在庫管理ツール</h1><span class="ver">ver 2026-12-23l</span>
+ <h1>FTS広田 在庫管理ツール</h1><span class="ver">ver 2026-12-24</span>
  <div id="bar"><button id="bIn" class="big">📝 在庫入力</button><button id="pSave" class="fb" style="background:#0f766e;color:#fff">💾 塗装指示書を保存（確定＋Excel）</button><button id="pPrt" class="fb" style="border:3px solid #0f766e">🖨 塗装指示書を印刷（A4横1枚）</button><button id="fSave" class="fb" style="background:#1d4ed8;color:#fff">💾 振出しを保存（確定＋Excel）</button><button id="fPrt" class="fb">🖨 振出し表を印刷（A4横1枚）</button><button id="bSet">⚙ 共有の設定</button><span id="syncSt"></span></div>
  <div id="conf"></div>
  <div id="drop">📂 <b>基準在庫のExcel（管理シート）</b>と<b>内示CSV</b>・<b>受注実績CSV</b>を、この画面にドロップしてください（何枚でも一度にOK）
@@ -122,7 +122,7 @@ body.count #fSave,body.count #pSave,body.count #hand,body.count #drop,body.count
  <div class="lg" style="margin:4px 0;font-size:15px"><b>1日の流れ</b>：8:00～9:00 完成品の集荷（翌稼働日の出荷分。土曜日分は金曜日に出荷するので、木曜日の朝に集荷）→ 9:00～10:00 素材と完成品を数える → 16:00～翌朝 素材と完成品のストア入れ</div>
  <div class="lg" style="margin:4px 0">長期連休（飛ばす日）：<input type="date" id="hf"> ～ <input type="date" id="ht"><button id="hadd">追加</button><span id="hlist"></span></div>
  <div class="lg">単位：<b>箱</b>　在庫の色：<span style="background:#ff9b9b">赤＝1日分を切る</span><span style="background:#ffe566">黄＝基準在庫を切る</span><span style="background:#a9d0ff">青＝基準の2倍より多い</span><span>「見」＝出荷が空欄の分は内示で引き、自動の振出しも入れた見込み（今日以降の色は見込みで判定）</span><span style="border:2px solid #2a9d3a">緑枠＝今朝(8～9時)集荷する分</span></div>
- <div class="lg" id="hand">出荷：受注実績CSVの数が自動で入ります。手で入れた数があれば、そちらを使います（空にすると受注実績に戻る）。<br>振出し：その日の出荷＋在庫の過不足（基準との差を5日に分ける）で自動計算し、日あたり数の±20%でカットします（ロットアップの背番は、出荷した箱をためて、素材1箱分たまるごとに素材1箱。マスの数は素材の箱数）。土曜日分は、水曜日までに完成品在庫になるように、5稼働日に分けて先に足します（「土n」＝その中の土曜日分）。<b style="border:3px solid #1d4ed8;padding:0 6px;display:inline-block">青い枠</b>＝今振り出す数＝翌稼働日の分（白＝未確定／緑＝確定）。手で入れた数があれば、そちらを使います。<br>塗装指示：前の稼働日に入荷する素材を、次の稼働日に塗ります。<b style="border:3px solid #0f766e;padding:0 6px;display:inline-block">緑の太枠</b>＝今指示する数＝翌稼働日に塗る分。<br><b>素材在庫を数えた品番は、素材在庫と完成品在庫を分けて管理します</b>：塗装指示は、出荷と完成品在庫の過不足で決めます（素材がある分まで）。振出しは、塗る分と素材在庫で決めます。素材在庫が適正（これから塗る2日分。毎日は出荷がない品番は素材LTの日数分まで）より多い間は、適正に下がるまで振出しを減らします（「素材多」の印）。「見」＝素材在庫の見込み。素材在庫を数えていない品番は、素材入荷に合わせて塗る今までの計算です。<br>手入力：素材LT・合計LT・出荷・振出し・塗装指示・素材在庫・不良調整・在庫・繰越のマスをクリック → 数を入れて Enter（消すときは空にして Enter）。日付の見出しをクリックで休み⇔稼働を切替。<br>素材LTを変えると、素材入荷の行は全部の日が変わります。合計LTは、まだ入荷していない分だけ変わります。</div>
+ <div class="lg" id="hand">出荷：受注実績CSVの数が自動で入ります。手で入れた数があれば、そちらを使います（空にすると受注実績に戻る）。<br>振出し：その日の出荷＋在庫の過不足（基準との差を5日に分ける）で自動計算し、日あたり数の±20%でカットします（ロットアップの背番は、出荷した箱をためて、素材1箱分たまるごとに素材1箱。マスの数は素材の箱数）。土曜日分は、水曜日までに完成品在庫になるように、5稼働日に分けて先に足します（「土n」＝その中の土曜日分。出荷日の列の「土+n 木集荷」＝土曜日分n箱を、木曜日の朝に集荷する）。<b style="border:3px solid #1d4ed8;padding:0 6px;display:inline-block">青い枠</b>＝今振り出す数＝翌稼働日の分（白＝未確定／緑＝確定）。手で入れた数があれば、そちらを使います。<br>塗装指示：前の稼働日に入荷する素材を、次の稼働日に塗ります。<b style="border:3px solid #0f766e;padding:0 6px;display:inline-block">緑の太枠</b>＝今指示する数＝翌稼働日に塗る分。<br><b>素材在庫を数えた品番は、素材在庫と完成品在庫を分けて管理します</b>：塗装指示は、出荷と完成品在庫の過不足で決めます（素材がある分まで）。振出しは、塗る分と素材在庫で決めます。素材在庫が適正（これから塗る2日分。毎日は出荷がない品番は素材LTの日数分まで）より多い間は、適正に下がるまで振出しを減らします（「素材多」の印）。「見」＝素材在庫の見込み。素材在庫を数えていない品番は、素材入荷に合わせて塗る今までの計算です。<br>手入力：素材LT・合計LT・出荷・振出し・塗装指示・素材在庫・不良調整・在庫・繰越のマスをクリック → 数を入れて Enter（消すときは空にして Enter）。日付の見出しをクリックで休み⇔稼働を切替。<br>素材LTを変えると、素材入荷の行は全部の日が変わります。合計LTは、まだ入荷していない分だけ変わります。</div>
  <div id="sats"></div>
  <div id="lots"></div>
  <h3 style="margin:6px 0">あんどん <span id="cnt"></span></h3>
@@ -607,7 +607,7 @@ function render(){
    h+=cls==='zk'?`<td class="e${man.carry!=null?' lock':''}" data-f="carry">${man.carry??''}</td>`:'<td></td>';
    for(const d of cols){
     let v='',c='d'+(isHol(d)?' hol':'')+(d===TODAY?' today':'')+((cls==='nj'||cls==='sk')&&picks.includes(d)&&(!isHol(d)||need(it,d))?' pick':'');
-    if(cls==='nj'){const o=ordBox(it.p,d), b=naijiBox(it,d);v=o===undefined?(b?b+(S.naiji[d.slice(0,7)]?'':'<span class="sm">見込</span>'):''):o+(b!==null&&b!==o?`<span class="sm">内${b}</span>`:'');if(!isHol(d)){const s=SATL[it.p].all.filter(x=>x.ship===d).reduce((s,x)=>s+x.q,0);if(s)v+=`<span class="sm sa">土+${s}</span>`}}
+    if(cls==='nj'){const o=ordBox(it.p,d), b=naijiBox(it,d);v=o===undefined?(b?b+(S.naiji[d.slice(0,7)]?'':'<span class="sm">見込</span>'):''):o+(b!==null&&b!==o?`<span class="sm">内${b}</span>`:'');if(!isHol(d)){const s=SATL[it.p].all.filter(x=>x.ship===d).reduce((s,x)=>s+x.q,0);if(s)v+=`<span class="sm sa">土+${s}</span><span class="sm sa">${'日月火水木金土'[pd(prevWork(d)).getDay()]}集荷</span>`}}
     else if(cls==='lo'){const s=LOTS[it.p][d];if(s&&!isHol(d)){v=s.old&&man.lrem[d]===undefined?'':`${s.rem}/${lotOf(it)}`;if(!s.old&&(furiOf(it.p,d)||0)>0)c+=' hit'}if(man.lrem[d]!==undefined)c+=' lock';if(d===fd)c+=' now';if(!isHol(d))c+=' e'}
     else if(cls==='mi')v=r.mat[d]||'';
     else if(cls==='ny')v=r.nyu[d]||'';
