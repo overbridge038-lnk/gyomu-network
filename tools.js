@@ -9,7 +9,7 @@
      「新しい版があります」と表示されます
    ========================================================= */
 
-var SITE_VER = '2026-12-24';
+var SITE_VER = '2026-12-24b';
 
 /* GitHub Pages の場所（各ツールのリポジトリはここの下にある） */
 var BASE = 'https://overbridge038-lnk.github.io/';
@@ -106,7 +106,7 @@ var AREAS = [
   { id: 'shukka', icon: '🚚', name: '出荷場',
     names: { id: 'Pengiriman', tl: 'Shipping', en: 'Shipping' },
     x: 850, y: 210, w: 120, h: 320,
-    tools: ['gohin', 'hojuu-yobidashi', 'shukka-more-view', 'gohin-fts', 'sekisai', 'kounyu-kanban', 'hayami', 'tsumitsuke', 'shukka-more-auto', 'rinkan-yama', 'shogo-matome', 'ticket-shogo', 'furidashi', 'kanri-sheet'],
+    tools: ['gohin', 'hojuu-yobidashi', 'shukka-more-view', 'gohin-fts', 'sekisai', 'kounyu-kanban', 'hayami', 'tsumitsuke', 'shukka-more-auto', 'rinkan-yama', 'shogo-matome', 'ticket-shogo', 'furidashi', 'kanri-sheet', 'tebiki'],
     /* フォルダー（2026-12-11・ユーザー決定）。パネルで折りたたんで見せる。tools の並びがフォルダー内の並び。num:true は①②…の番号を名前の前に出す。
        フォルダーに入っていないツール（長押しで移したもの）は、フォルダーの下にそのまま並ぶ。 */
     folders: [
@@ -117,7 +117,7 @@ var AREAS = [
       { id: 'shukka-kj1', icon: '🗂️', name: '現場工務①', names: { id: 'Teknik Lapangan ①', tl: 'Field Engineering ①', en: 'Field Engineering ①' }, num: true,
         tools: ['hayami', 'tsumitsuke', 'shukka-more-auto', 'rinkan-yama', 'shogo-matome'] },
       { id: 'shukka-kj2', icon: '📝', name: '現場工務②', names: { id: 'Teknik Lapangan ②', tl: 'Field Engineering ②', en: 'Field Engineering ②' },
-        tools: ['ticket-shogo', 'furidashi', 'kanri-sheet'] }
+        tools: ['ticket-shogo', 'furidashi', 'kanri-sheet', 'tebiki'] }
     ] }
 ];
 
@@ -292,6 +292,12 @@ var TOOLS = [
   { id: 'kanri-sheet', icon: '🗒️', name: '管理シート作成ツール（協豊・FTS広田・三五・協豊塗装数算出・翌週出荷チェック）',
     desc: '内示から週ごとの管理シートと塗装管理表を作る。協豊の塗装数算出・振出し指示表、翌週出荷チェック（土曜補充ストップ）も',
     file: 'tools/kanri-sheet.html', ver: '2026-12-18c' },
+
+  /* 事務作業の手引き（2026-12-24・ユーザー依頼：現場工務②の一番下） */
+  { id: 'tebiki', icon: '📖', name: '事務作業の手引き',
+    desc: '毎日の流れ・月末の管理シート作成と保存・チェック箇所。日本語と英語、A4で印刷',
+    names: { id: 'Panduan Kerja Kantor', tl: 'Gabay sa Trabaho sa Opisina', en: 'Office Work Guide' },
+    file: 'tools/tebiki.html', ver: '2026-12-24e' },
 
   { id: 'dasshi-layout', icon: '🧱', name: '脱脂レイアウト図',
     desc: '脱脂エリアの配置図。ドラッグ＆ドロップで配置を変え、作業者が動く様子を見る',
