@@ -9,7 +9,7 @@
      「新しい版があります」と表示されます
    ========================================================= */
 
-var SITE_VER = '2026-12-24i';
+var SITE_VER = '2026-12-24j';
 
 /* GitHub Pages の場所（各ツールのリポジトリはここの下にある） */
 var BASE = 'https://overbridge038-lnk.github.io/';
@@ -295,9 +295,9 @@ var TOOLS = [
 
   /* 事務作業の手引き（2026-12-24・ユーザー依頼：出荷場の、現場工務②フォルダーの下に単独で置く。folders には入れない） */
   { id: 'tebiki', icon: '📖', name: '事務作業の手引き',
-    desc: '毎日の流れ・月末の管理シート作成と保存・チェック箇所。日本語と英語、A4で印刷',
+    desc: '毎日の流れ・月末の管理シート作成と保存・チェック箇所。日本語・英語・インドネシア語、A4で印刷',
     names: { id: 'Panduan Kerja Kantor', tl: 'Gabay sa Trabaho sa Opisina', en: 'Office Work Guide' },
-    file: 'tools/tebiki.html', ver: '2026-12-24i' },
+    file: 'tools/tebiki.html', ver: '2026-12-24j' },
 
   { id: 'dasshi-layout', icon: '🧱', name: '脱脂レイアウト図',
     desc: '脱脂エリアの配置図。ドラッグ＆ドロップで配置を変え、作業者が動く様子を見る',
