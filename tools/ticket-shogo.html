@@ -102,6 +102,14 @@ table.tt td.c.on::after{content:" ○";color:var(--ok);font-size:17px}
 table.tt td.c.stop{background:#d3d3d3;text-decoration:line-through}
 table.tt td.c.zero{background:#e6e6e6;color:#777}
 table.tt td.c.zero::after{content:" 0件";font-size:11px}
+table.tt td.c{cursor:pointer;height:40px}
+table.tt td.c:not([data-k]){cursor:default}
+table.tt td.c.sj{border:3px solid #d9480f;font-weight:bold}
+table.tt td.c.hand{color:#0b57d0}
+#remarks{margin:6px 0;font-size:16px;line-height:1.7;word-break:auto-phrase}
+#remarks:not(:empty){border:2px solid #d9480f;border-radius:10px;padding:8px 12px;background:#fff4e6}
+#handHint{font-size:14px;color:var(--sub);margin:4px 0;word-break:auto-phrase}
+#missing .chip small.sn{color:#d9480f;font-weight:bold}
 table.tt td.c.unk{outline:2px dashed #d8b400;outline-offset:-3px}
 #toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:#1f2328;color:#fff;border-radius:8px;padding:10px 16px;font-size:15px;z-index:9;display:flex;gap:14px;align-items:center;box-shadow:0 2px 10px rgba(0,0,0,.4)}
 #toast button{background:#fff;color:#1f2328;border-color:#fff}
@@ -114,7 +122,7 @@ details summary{cursor:pointer;color:var(--accent);font-size:13px}
 <body>
 <header class="app">
   <h1 id="ttl">オーダーチケット照合</h1>
-  <span class="ver">ver 2026-12-23</span>
+  <span class="ver">ver 2026-12-25</span>
   <span class="sp"></span>
   <span class="lang" id="lang"></span>
   <a href="../index.html">← 五和業務ツール</a>
@@ -157,6 +165,8 @@ details summary{cursor:pointer;color:var(--accent);font-size:13px}
   <div class="card hidden" id="gridCard">
     <details open>
       <summary id="sumGrid"></summary>
+      <div id="handHint"></div>
+      <div id="remarks"></div>
       <div class="tbox"><table class="tt" id="grid"></table></div>
     </details>
   </div>
@@ -205,7 +215,7 @@ details summary{cursor:pointer;color:var(--accent);font-size:13px}
    ・読んだ瞬間に「何便・何時発・どのルート」を作業者へ大きく表示
    ・全部そろったか、便ごとに残りを見える化（あんどん）
    ========================================================= */
-const VER = "2026-12-23";
+const VER = "2026-12-25";
 const DB = "ticketShogo";
 const F_DATA = "チケット照合_データ.json";
 const F_MARKS = "チケット照合_確認記録.json";
@@ -259,7 +269,36 @@ const timeJa = iso => { const d = new Date(iso), p = n => String(n).padStart(2,"
 const isOn = k => !!(MARKS[k] && MARKS[k].on);
 // 受注データ（TXT）での状態： zero＝0件発注（チケットなし）／ ok＝枚数あり ／ unk＝受注データにない（まだ分からない）
 const qstate = k => { if (MARKS[k] && MARKS[k].z) return "zero"; const q = QTY.qty[k]; return q === undefined ? "unk" : (q === 0 ? "zero" : "ok"); };
-const needTicket = o => o.code0 !== "STOP" && qstate(keyOf(o)) !== "zero";
+// v2026-12-25：客先のまちがいで「早見表はSTOPでも受注がある」ことがある → 受注データに枚数があれば出荷対象。
+// チケットが手元にあるときは手で○（手修正）。どちらも備考に出す。
+const isHand = k => { const m = MARKS[k]; return !!(m && m.on && (m.m || /（手修正）$/.test(m.dev || ""))); };
+const stopButOrder = o => o.code0 === "STOP" && qstate(keyOf(o)) === "ok";
+const needTicket = o => { const k = keyOf(o); return isOn(k) || (qstate(k) !== "zero" && (o.code0 !== "STOP" || qstate(k) === "ok")); };
+const NOTE = {
+  ja:{ stop:"早見表STOP・受注あり（出荷する）", stopS:"STOP受注あり", hand:"手修正で○", head:"備考", tap:"チケットが手元にあるのに○がないときは、一覧のマスを押すと手で○を付けられます", ask:"チケットは手元にありますか？\n手で○を付けます（備考に「手修正」と残ります）" },
+  id:{ stop:"Jadwal STOP, tetapi ada order (kirim)", stopS:"STOP ada order", hand:"Diberi ○ manual", head:"Catatan", tap:"Jika tiket ada tetapi belum ○, tekan kotak di daftar untuk memberi ○ manual", ask:"Apakah tiket ada di tangan?\nBeri ○ secara manual (dicatat sebagai koreksi manual)" },
+  tl:{ stop:"STOP sa iskedyul pero may order (ipadala)", stopS:"STOP may order", hand:"Manwal na ○", head:"Tala", tap:"Kung hawak ang ticket pero wala pang ○, pindutin ang kahon sa listahan", ask:"Hawak mo ba ang ticket?\nLalagyan ng ○ nang manwal (itatala ito)" },
+  en:{ stop:"STOP in schedule, but ordered (ship it)", stopS:"STOP, ordered", hand:"Marked ○ by hand", head:"Remarks", tap:"If you have the ticket but there is no ○, tap the box in the list to mark it by hand", ask:"Do you have the ticket?\nMark ○ by hand (recorded as a manual fix)" }
+};
+const NT = k => (NOTE[LANG] || NOTE.ja)[k];
+function remarkOf(o){
+  const k = keyOf(o), r = [];
+  if (stopButOrder(o)) r.push(NT("stop"));
+  if (isHand(k)){ const m = MARKS[k]; r.push(`${NT("hand")} ${timeJa(m.t)} ${String(m.dev || "").replace(/（手修正）$/, "")}`); }
+  return r.join("／");
+}
+function remarksOfDay(){
+  const seen = new Map();
+  for (const o of DATA.orders) if (o.route === ST.route && o.rDate === ST.day && remarkOf(o)) seen.set(keyOf(o), o);
+  return [...seen.values()].sort((a,b) => (a.bin + a.dst + a.uke + a.oSeq).localeCompare(b.bin + b.dst + b.uke + b.oSeq))
+    .map(o => `${T("bin")} ${o.bin}　${o.dstName} ${o.dstK}-${o.uke}　${ordLabel(o)}　仕入先${o.sup}：${remarkOf(o)}`);
+}
+function handMark(k){
+  const o = (IDX.get(k) || [])[0]; if (!o) return;
+  if (!confirm(`${o.dstName} ${o.dstK}-${o.uke}　${ordLabel(o)}　仕入先${o.sup}\n` + NT("ask"))) return;
+  MARKS[k] = { t: nowIso(), dev: ($("devName").value || "端末") + "（手修正）", on: true, z: false, m: 1 };
+  persistMarks(); render(true);
+}
 
 // 新しい月のデータを入れても、それより前の日（90日以内）のデータは残す（カレンダーで遡れるように）
 function mergeHistory(oldD, newD){
@@ -353,10 +392,10 @@ function onScan(raw){
       <div><small>${esc(T("route"))}</small><b class="mid">${esc(o.route)}</b></div>
     </div>
     <div class="dst">${esc(o.dstName)}　${esc(o.dst)}-${esc(o.dstK)}-${esc(o.uke)}　${esc(T("ord"))} ${esc(ordLabel(o))}</div>`;
-  if (o.code0 === "STOP"){
+  if (o.code0 === "STOP" && qstate(k) !== "ok" && !isOn(k)){
     showNotice("warn", `<div class="st">⚠ ${esc(T("stop"))}</div>${big}`); beep("warn"); render(); return;
   }
-  if (qstate(k) === "zero" && !(MARKS[k] && MARKS[k].z)){
+  if (qstate(k) === "zero" && !(MARKS[k] && MARKS[k].z) && !isOn(k)){
     showNotice("warn", `<div class="st">⚠ ${esc(T("zero"))}</div>${big}`); beep("warn"); render(); return;
   }
   if (isOn(k)){
@@ -364,12 +403,13 @@ function onScan(raw){
     showNotice("warn", `<div class="st">⚠ ${esc(T("dup"))}</div>${big}<div class="prog">${esc(timeJa(m.t))}　${esc(m.dev || "")}</div>`);
     beep("warn"); render(); return;
   }
+  const stopNote = o.code0 === "STOP" ? `<div class="prog">⚠ ${esc(NT("stop"))}</div>` : "";
   const wasZero = !!(MARKS[k] && MARKS[k].z);
   MARKS[k] = { t: nowIso(), dev: $("devName").value || "端末", on: true, z: false };
   persistMarks();
   const pr = binProgress(o.route, o.day || o.rDate, o.bin);
   const prog = pr.left === 0 ? `✅ ${T("bin")} ${o.bin}：${T("done")}（${pr.got}/${pr.total}）` : `${T("bin")} ${o.bin}：${pr.got}/${pr.total}　${T("left")} ${pr.left} ${T("count")}`;
-  showNotice("ok", `<div class="st">○ ${esc(T("ok"))}</div>${big}<div class="prog">${esc(prog)}</div>${wasZero ? `<div class="prog">⚠ 0件にしていましたが、チケットがあったので○にしました</div>` : ""}`);
+  showNotice("ok", `<div class="st">○ ${esc(T("ok"))}</div>${big}${stopNote}<div class="prog">${esc(prog)}</div>${wasZero ? `<div class="prog">⚠ 0件にしていましたが、チケットがあったので○にしました</div>` : ""}`);
   beep("ok"); render();
 }
 
@@ -466,10 +506,13 @@ function render(keepNotice){
   $("hint").textContent = ms.length ? "👆 " + T("zeroHint") : "";
   $("missing").innerHTML = !bs.length ? `<b>${esc(T("nodayData"))}</b>`
     : ms.length
-    ? `<b>${esc(T("missing"))}（${esc(T("bin"))} ${esc(ST.bin)}・${ms.length}）</b><br>` + ms.map(o => `<button type="button" class="chip" data-k="${esc(keyOf(o))}"><small>仕入先</small>${esc(o.sup)}　${esc(o.dstName)} ${esc(o.dstK)}-${esc(o.uke)}　${esc(ordLabel(o))}</button>`).join("")
+    ? `<b>${esc(T("missing"))}（${esc(T("bin"))} ${esc(ST.bin)}・${ms.length}）</b><br>` + ms.map(o => `<button type="button" class="chip" data-k="${esc(keyOf(o))}"><small>仕入先</small>${esc(o.sup)}　${esc(o.dstName)} ${esc(o.dstK)}-${esc(o.uke)}　${esc(ordLabel(o))}${stopButOrder(o) ? ` <small class="sn">${esc(NT("stopS"))}</small>` : ""}</button>`).join("")
     : `<span class="all">✅ ${esc(T("bin"))} ${esc(ST.bin)}：${esc(T("done"))}</span>`;
   $("missing").querySelectorAll("button.chip").forEach(c => c.onclick = () => setZero(c.dataset.k));
   renderGrid(bs);
+  const rm = remarksOfDay();
+  $("remarks").innerHTML = rm.length ? `<b>${esc(NT("head"))}（${rm.length}）</b>` + rm.map(x => `<div>・${esc(x)}</div>`).join("") : "";
+  $("handHint").textContent = "👆 " + NT("tap");
 }
 
 function renderGrid(bs){
@@ -496,7 +539,15 @@ function renderGrid(bs){
         const c = (g.cells[b] || [])[i];
         const cls = ["c", b === ST.bin ? "sel" : ""];
         let txt = "";
-        if (c){ txt = ordLabel(c); if (c.code0 === "STOP") cls.push("stop"); else if (qstate(keyOf(c)) === "zero") cls.push("zero"); else if (isOn(keyOf(c))) cls.push("on"); else if (qstate(keyOf(c)) === "unk" && QTY.loadedAt) cls.push("unk"); }
+        if (c){
+          const k = keyOf(c); txt = ordLabel(c);
+          if (isOn(k)) cls.push("on");
+          else if (c.code0 === "STOP" && !stopButOrder(c)) cls.push("stop");
+          else if (qstate(k) === "zero") cls.push("zero");
+          else if (qstate(k) === "unk" && QTY.loadedAt) cls.push("unk");
+          if (stopButOrder(c)){ cls.push("sj"); txt += " ※STOP"; }
+          if (isHand(k)){ cls.push("hand"); txt += " 手"; }
+        }
         h += `<td class="${cls.join(" ")}"${c ? ` data-k="${esc(keyOf(c))}"` : ""}>${esc(txt)}</td>`;
       }
       h += "</tr>";
@@ -504,17 +555,20 @@ function renderGrid(bs){
   }
   h += "</tbody>";
   $("grid").innerHTML = h;
-  // ○のついたセルをタップ → 取り消し（まちがえて読んだときだけ。手で○をつけることはできない）
+  // ○のないマスをタップ → チケットが手元にあるときは手で○（手修正・備考に残る）
+  $("grid").querySelectorAll("td.c[data-k]:not(.on)").forEach(td => td.onclick = () => handMark(td.dataset.k));
+  // ○のついたセルをタップ → 取り消し
   $("grid").querySelectorAll("td.on").forEach(td => td.onclick = () => {
     const k = td.dataset.k;
-    if (confirm("この○を取り消しますか？\n" + td.textContent.replace(" ○", "").replace(" 0件", "") + "\n（まちがって読んだときだけ）")){
+    if (confirm("この○を取り消しますか？\n" + td.textContent + "\n（まちがえたときだけ）")){
       MARKS[k] = { t: nowIso(), dev: $("devName").value || "端末", on: false, z: false };
       persistMarks(); render(true);
     }
   });
   $("grid").querySelectorAll("td.zero").forEach(td => td.onclick = () => {
     const k = td.dataset.k;
-    if (MARKS[k] && MARKS[k].z && confirm("この0件を取り消しますか？\n" + td.textContent.replace(" 0件", ""))){
+    if (!(MARKS[k] && MARKS[k].z)){ handMark(k); return; }
+    if (confirm("この0件を取り消しますか？\n" + td.textContent.replace(" 0件", ""))){
       MARKS[k] = { t: nowIso(), dev: $("devName").value || "端末", on: false, z: false };
       persistMarks(); render(true);
     }
@@ -837,9 +891,10 @@ function buildXlsx(){
         let v = "", st = 9;
         if (c){
           const k = keyOf(c); v = ordLabel(c);
-          if (c.code0 === "STOP"){ st = 6; v += " STOP"; }
+          if (isOn(k)){ st = 4; v += " ○"; if (isHand(k)) v += " 手"; if (stopButOrder(c)) v += " ※"; }
+          else if (stopButOrder(c)){ st = 10; v += " ※STOP"; }
+          else if (c.code0 === "STOP"){ st = 6; v += " STOP"; }
           else if (qstate(k) === "zero"){ st = 5; v += " 0件"; }
-          else if (isOn(k)){ st = 4; v += " ○"; }
         }
         add(r, 3 + bi, v, st);
       });
@@ -847,7 +902,12 @@ function buildXlsx(){
     }
   }
   const lastRow = r - 1;
-  add(r + 1, 0, "○＝チケットを読み込み済み（緑）　0件＝チケットなし（灰色）　空欄＝まだ手元にない／該当なし", 8); merges.push(`A${r+1}:${last}${r+1}`);
+  add(r + 1, 0, "○＝チケットを読み込み済み（緑）　0件＝チケットなし（灰色）　手＝手修正　※＝早見表STOPで受注あり", 8); merges.push(`A${r+1}:${last}${r+1}`);
+  const rm = remarksOfDay();
+  if (rm.length){
+    add(r + 2, 0, NT("head"), 8);
+    rm.forEach((x, i) => { add(r + 3 + i, 0, x, 8); merges.push(`A${r+3+i}:${last}${r+3+i}`); });
+  }
   // sheet xml
   let sx = `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetPr><pageSetUpPr fitToPage="1"/></sheetPr><sheetViews><sheetView workbookViewId="0"/></sheetViews><sheetFormatPr defaultRowHeight="18"/>`;
   sx += `<cols><col min="1" max="1" width="16" customWidth="1"/><col min="2" max="2" width="12" customWidth="1"/><col min="3" max="3" width="8" customWidth="1"/>`;
@@ -930,7 +990,7 @@ function keepFocus(){
   if (!a || a === document.body) scan.focus();
 }
 setInterval(keepFocus, 800);
-document.addEventListener("click", e => { if (!e.target.closest("input,select,button,summary,details,td.on")) scan.focus(); });
+document.addEventListener("click", e => { if (!e.target.closest("input,select,button,summary,details,td.c")) scan.focus(); });
 // 画面キーボードは普通は出さない（⌨で出す）
 $("btnSnd").onclick = () => { SOUND = !SOUND; try{ localStorage.setItem("ticketSound", SOUND ? "on" : "off"); }catch(e){} renderSoundBtn(); if (SOUND){ beep("ok"); } };
 renderSoundBtn();
